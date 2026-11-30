@@ -40,7 +40,7 @@ jobs:
       packages: write
     steps:
       - name: 'Older than 5 days'
-        uses: dataaxiom/ghcr-cleanup-action@v1.2.2
+        uses: dataaxiom/ghcr-cleanup-action@v1.3.0
         with:
           package: 'tailormap'
           token: ${{ secrets.GITHUB_TOKEN }}
