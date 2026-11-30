@@ -24,6 +24,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
 import { AttributeListDataService } from '../services/attribute-list-data.service';
+import { selectLoadApiErrorForSelectedTab, selectLoadErrorForSelectedTab } from '../state/attribute-list.selectors';
 
 describe('AttributeListContent', () => {
 
@@ -70,6 +71,47 @@ describe('AttributeListContent', () => {
       ],
     });
     expect(await screen.findByText('No rows found')).toBeInTheDocument();
+  });
+
+  const renderWithLoadError = async (errorMessage: string, apiErrorMessage?: string) => {
+    const { container } = await render(AttributeListContentComponent, {
+      imports: [ MatDialogModule, MatSnackBarModule ],
+      providers: [
+        { provide: TAILORMAP_API_V1_SERVICE, useValue: getMockApiService() },
+        getMapServiceMock().provider,
+        provideMockStore({
+          initialState: {
+            ...getLoadedStoreNoRows(),
+            core: { loadStatus: 'LOADED', filters: { currentFilterGroups: [] } },
+            map: { layers: [] },
+          },
+          selectors: [
+            { selector: selectLoadErrorForSelectedTab, value: errorMessage },
+            { selector: selectLoadApiErrorForSelectedTab, value: apiErrorMessage },
+          ],
+        }),
+      ],
+    });
+    return container;
+  };
+
+  it('shows the API error message as English text after the load error', async () => {
+    const container = await renderWithLoadError(
+      'Failed to load attribute list data for TEST 1',
+      'Paging is not supported <img src="x" onerror="alert(1)">',
+    );
+    expect(container.querySelector('tm-error-message')).toHaveTextContent('Failed to load attribute list data for TEST 1');
+    const apiMessage = container.querySelector('tm-error-message [lang="en"]');
+    expect(apiMessage).toHaveTextContent('Paging is not supported <img src="x" onerror="alert(1)">');
+    // Interpolated as text, not parsed as HTML
+    expect(container.querySelector('tm-error-message img')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+
+  it('shows only the load error without an API error message', async () => {
+    const container = await renderWithLoadError('Failed to load attribute list data for TEST 1');
+    expect(container.querySelector('tm-error-message')).toHaveTextContent('Failed to load attribute list data for TEST 1');
+    expect(container.querySelector('tm-error-message [lang="en"]')).toBeNull();
   });
 
   it('renders content, loaded and with rows', async () => {

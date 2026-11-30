@@ -235,9 +235,10 @@ describe('AttributeListReducer', () => {
     });
 
     test('clears loadingError for the tab', () => {
-      const state = createState({ tabs: [createTab({ id: 'tab-1', loadingError: 'previous error' })] });
+      const state = createState({ tabs: [createTab({ id: 'tab-1', loadingError: 'previous error', loadingApiError: 'previous API error' })] });
       const result = attributeListReducer(state, AttributeListActions.loadData({ tabId: 'tab-1' }));
       expect(result.tabs[0].loadingError).toBeUndefined();
+      expect(result.tabs[0].loadingApiError).toBeUndefined();
     });
   });
 
@@ -358,6 +359,22 @@ describe('AttributeListReducer', () => {
       }));
       expect(result.tabs[0].loadingData).toBe(false);
       expect(result.tabs[0].loadingError).toBe('load failed');
+      expect(result.tabs[0].loadingApiError).toBeUndefined();
+    });
+
+    test('stores the API error message', () => {
+      const state = createState({
+        tabs: [createTab({ id: 'tab-1', loadingData: true })],
+        data: [createData({ id: 'data-1', tabId: 'tab-1' })],
+      });
+      const result = attributeListReducer(state, AttributeListActions.loadDataFailed({
+        tabId: 'tab-1',
+        data: {
+          id: 'data-1', success: false, errorMessage: 'load failed', apiErrorMessage: 'Paging is not supported',
+          totalCount: null, columns: [], rows: [], pageSize: 10,
+        },
+      }));
+      expect(result.tabs[0].loadingApiError).toBe('Paging is not supported');
     });
 
     test('updates data errorMessage', () => {

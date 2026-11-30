@@ -263,10 +263,7 @@ export class AttributeListDataService implements OnDestroy {
       map((response): LoadAttributeListDataResultModel => {
         if ('apiErrorMessage' in response) {
           const message = $localize `:@@core.attribute-list.failed-loading-data-for:Failed to load attribute list data for ${tab.label}`;
-          return AttributeListDataService.getErrorResult(
-            selectedData.id,
-            response.apiErrorMessage ? `${message}: ${response.apiErrorMessage}` : message,
-          );
+          return AttributeListDataService.getErrorResult(selectedData.id, message, response.apiErrorMessage);
         }
         return {
           id: selectedData.id,
@@ -317,7 +314,7 @@ export class AttributeListDataService implements OnDestroy {
       }));
   }
 
-  private static getErrorResult(id: string, message?: string): LoadAttributeListDataResultModel {
+  private static getErrorResult(id: string, message?: string, apiErrorMessage?: string | null): LoadAttributeListDataResultModel {
     return {
       id,
       totalCount: 0,
@@ -325,6 +322,7 @@ export class AttributeListDataService implements OnDestroy {
       columns: [],
       success: false,
       errorMessage: message || AttributeListDataService.DEFAULT_ERROR_MESSAGE,
+      apiErrorMessage: apiErrorMessage || undefined,
       pageSize: 0,
     };
   }

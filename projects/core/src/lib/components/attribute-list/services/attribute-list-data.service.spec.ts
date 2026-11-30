@@ -116,7 +116,8 @@ describe('AttributeListDataService', () => {
     })));
     const result = await firstValueFrom(service.loadDataForTab$('1'));
     expect(result.success).toBe(false);
-    expect(result.errorMessage).toEqual('Failed to load attribute list data for TEST 1: Paging is not supported for this WFS version');
+    expect(result.errorMessage).toEqual('Failed to load attribute list data for TEST 1');
+    expect(result.apiErrorMessage).toEqual('Paging is not supported for this WFS version');
   });
 
   it('shows the default message for an error without a message', async () => {
@@ -126,6 +127,7 @@ describe('AttributeListDataService', () => {
     const result = await firstValueFrom(service.loadDataForTab$('1'));
     expect(result.success).toBe(false);
     expect(result.errorMessage).toEqual('Failed to load attribute list data for TEST 1');
+    expect(result.apiErrorMessage).toBeUndefined();
   });
 
   it('returns data for tab', async () => {
