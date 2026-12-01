@@ -1,6 +1,25 @@
 import { describe, test, expect } from 'vitest';
 import { get as getProjection, transform } from 'ol/proj.js';
-import { registerProjection } from './projections.helper';
+import { ProjectionsHelper, registerProjection } from './projections.helper';
+
+describe('ensureProjection', () => {
+
+  test('accepts a built-in proj4 projection', () => {
+    expect(() => ProjectionsHelper.ensureProjection('EPSG:4326')).not.toThrow();
+  });
+
+  test('accepts a registered projection and alias', () => {
+    ProjectionsHelper.initProjection('TEST:ensure-projection', '+proj=longlat +datum=WGS84', ['TEST:ensure-alias']);
+    expect(() => ProjectionsHelper.ensureProjection('TEST:ensure-projection')).not.toThrow();
+    expect(() => ProjectionsHelper.ensureProjection('TEST:ensure-alias')).not.toThrow();
+  });
+
+  test('throws an informative error for an unregistered projection', () => {
+    expect(() => ProjectionsHelper.ensureProjection('TEST:missing-projection'))
+      .toThrow('Projection "TEST:missing-projection" is not registered in proj4');
+  });
+
+});
 
 describe('registerProjection', () => {
 
