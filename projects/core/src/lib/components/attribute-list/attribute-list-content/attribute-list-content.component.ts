@@ -8,6 +8,7 @@ import { AttributeListColumnModel } from '../models/attribute-list-column.model'
 import {
   selectCheckedRowsForSelectedTab,
   selectColumnsForSelectedTab, selectDataForSelectedTab, selectHasNoRowsForSelectedTab, selectLoadErrorForSelectedTab,
+  selectLoadApiErrorForSelectedTab,
   selectLoadingDataSelectedTab, selectPagingDataSelectedTab,
   selectRowCountForSelectedTab,
   selectRowsForSelectedTab, selectSelectedRowIdForSelectedTab, selectSelectedTab, selectSelectedTabLayerId, selectSortForSelectedTab,
@@ -63,6 +64,7 @@ export class AttributeListContentComponent implements OnInit {
   public filters$: Observable<AttributeFilterModel[]> = of([]);
   public selectedRowId$: Observable<string | undefined> = of(undefined);
   public errorMessage$: Observable<string | undefined> = of(undefined);
+  public apiErrorMessage$: Observable<string | undefined> = of(undefined);
   public hasRows$: Observable<boolean> = of(false);
   public hasNoRows$: Observable<boolean> = of(true);
   public pagingDataSelectedTab$: Observable<AttributeListPagingDataType> = this.store$.select(selectPagingDataSelectedTab);
@@ -88,6 +90,7 @@ export class AttributeListContentComponent implements OnInit {
 
   public ngOnInit(): void {
     this.errorMessage$ = this.store$.select(selectLoadErrorForSelectedTab);
+    this.apiErrorMessage$ = this.store$.select(selectLoadApiErrorForSelectedTab);
     this.rows$ = this.store$.select(selectRowsForSelectedTab);
     this.sort$ = this.store$.select(selectSortForSelectedTab);
     this.hasRows$ = this.store$.select(selectRowCountForSelectedTab).pipe(map(rowCount => rowCount > 0));

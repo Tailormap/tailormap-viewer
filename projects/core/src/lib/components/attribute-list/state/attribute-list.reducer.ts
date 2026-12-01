@@ -67,7 +67,7 @@ const onLoadData = (
   tabs: AttributeListStateHelper.updateTab(
     state.tabs,
     payload.tabId,
-    tab => ({ ...tab, loadingData: true, loadingError: undefined }),
+    tab => ({ ...tab, loadingData: true, loadingError: undefined, loadingApiError: undefined }),
   ),
 });
 
@@ -112,7 +112,7 @@ const onLoadDataFailed = (
     tabs: AttributeListStateHelper.updateTab(
       state.tabs,
       payload.tabId,
-      tab => ({ ...tab, loadingData: false, loadingError: payload.data.errorMessage }),
+      tab => ({ ...tab, loadingData: false, loadingError: payload.data.errorMessage, loadingApiError: payload.data.apiErrorMessage }),
     ),
     data: AttributeListStateHelper.updateData(
       state.data,

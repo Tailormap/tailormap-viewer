@@ -9,7 +9,12 @@
 
   @if (errorMessage$ | async; as errorMessage) {
     <div class="table-container-error-message">
-      <tm-error-message [friendlyError]="true" [message]="errorMessage"></tm-error-message>
+      <tm-error-message [friendlyError]="true" [message]="errorMessage">
+        @if (apiErrorMessage$ | async; as apiErrorMessage) {
+          <!-- The API error message is English only -->
+          <div lang="en">{{ apiErrorMessage }}</div>
+        }
+      </tm-error-message>
       <div><button mat-flat-button color="primary" (click)="reloadData()" i18n="@@core.common.retry">Retry</button></div>
     </div>
   }

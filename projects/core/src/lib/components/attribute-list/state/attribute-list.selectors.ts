@@ -172,6 +172,11 @@ export const selectLoadErrorForSelectedTab = createSelector(
   (tab): string | undefined => tab?.loadingError,
 );
 
+export const selectLoadApiErrorForSelectedTab = createSelector(
+  selectSelectedTab,
+  (tab): string | undefined => tab?.loadingApiError,
+);
+
 export const selectRowsForSelectedTab = createSelector(
   selectDataForSelectedTab,
   (data): AttributeListRowModel[] => {
