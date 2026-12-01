@@ -11,6 +11,7 @@
         }
         @for (attachment of attachments; track attachment) {
           <div class="attachment-row">
+            <!-- SECURITY: open as a new-tab document only (sandboxed by the backend). Do not render inline without SVG sanitizing. See AttachmentService.getAttachmentUrl / HTM-2438. -->
             <a [href]="attachment.url"
                matTooltipClass="tooltip-pre-line"
                [matTooltip]="attachmentHelper.getAttachmentTooltip(attachment)"
