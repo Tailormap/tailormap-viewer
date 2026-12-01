@@ -8,4 +8,6 @@ export interface AttributeListTabModel {
   initialDataLoaded: boolean;
   loadingData: boolean;
   loadingError?: string;
+  /** Message of the API error response, in English and not localized. */
+  loadingApiError?: string;
 }

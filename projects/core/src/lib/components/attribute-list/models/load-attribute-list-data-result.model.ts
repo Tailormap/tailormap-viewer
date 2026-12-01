@@ -6,6 +6,8 @@ export interface LoadAttributeListDataResultModel {
   layerId?: string;
   success: boolean;
   errorMessage?: string;
+  /** Message of the API error response, in English and not localized. Shown after errorMessage. */
+  apiErrorMessage?: string;
   totalCount: number | null;
   columns: AttributeListColumnModel[];
   rows: AttributeListRowModel[];
