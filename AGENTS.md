@@ -137,6 +137,13 @@ Feature state lives under each library's `state/` folder, e.g. `projects/core/sr
 ### Components & registration
 Viewer UI is organized as feature component groups under `projects/core/src/lib/components` (attribute-list, drawing, edit, feature-info, filter, legend, print, toc, toolbar, etc.). Components register themselves via a `ComponentRegistrationService` / `registered-components-renderer` so the viewer can dynamically place enabled components based on application config from the backend.
 
+### App bootstrap, shared assets and extension ng-add
+Apps (this one, the starter, extension repos) don't have their own root component or provider list: `main.ts` is `bootstrapApplication(TailormapRootComponent, { providers: [ provideTailormap(environment), ...extensions ] })` (`projects/core/src/lib/bootstrap`). Keep that `bootstrapApplication()` call with a literal providers array: `ng add` of an extension adds its provider there.
+
+Files every app serves at its root (favicon, touch icon) are in `projects/core/assets/root`, published with core; apps copy them with an `angular.json` asset entry (`node_modules/@tailormap-viewer/core/assets/root` in other workspaces).
+
+Extension libraries don't write their own ng-add: their `schematics/collection.json` points to the generic one in `projects/core/schematics/ng-add/index.cjs` (plain CommonJS, shipped with core as is, `.cjs` because the built package is `"type": "module"`), configured by a `"tailormap"` field in the library's `package.json` (`provider`, `icons`, `rootAssets`, `styles`, `translations`). The `angular.json` changes are in `angular-json.cjs`, tested by `projects/core/src/lib/schematics/ng-add-angular-json.spec.ts`.
+
 ## Conventions
 
 - **Angular style**: standalone components, directives and pipes (there are no `@NgModule`s; the app bootstraps from `projects/app/src/main.ts`), dependency injection via `inject()` (an `@angular-eslint/prefer-inject` rule is enforced), one responsibility per class/service. Keep components thin — business logic and data access belong in services.
