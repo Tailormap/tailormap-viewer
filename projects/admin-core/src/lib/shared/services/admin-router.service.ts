@@ -40,7 +40,15 @@ export class AdminRouterService {
       });
   }
 
+  /**
+   * Registers a route. A route with a path that is already registered is ignored (with an error in the console), so
+   * registering it again, for instance from an initializer that runs twice, doesn't show its menu item twice.
+   */
   public registerRoute(label: string, route: Route) {
+    if (this.registeredRoutes.some(r => r.route.path === route.path)) {
+      console.error(`Admin route "${route.path}" (${label}) is already registered, ignoring it`);
+      return;
+    }
     this.registeredRoutes.push({ label, route });
     this.hasRegisteredRoutes = true;
   }
