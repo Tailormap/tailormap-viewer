@@ -105,14 +105,13 @@ export class FeatureInfoComponent implements OnInit, OnDestroy {
       this.store$.select(selectVisibleWMSLayersWithoutAttributes),
       this.store$.select(select3dTilesLayers),
       this.store$.select(selectIn3dView),
+      this.featureInfoService.getFeatureInfoDataSourceLayers$(),
     ])
       .pipe(
         take(1),
-        map(([ layers, wmsLayers, tiles3dLayers, in3DView ]) => {
-          if (in3DView) {
-            return layers.length > 0 || wmsLayers.length > 0 || tiles3dLayers.length > 0;
-          }
-          return layers.length > 0 || wmsLayers.length > 0;
+        map(([ layers, wmsLayers, tiles3dLayers, in3DView, dataSourceLayers ]) => {
+          const has2dLayers = layers.length > 0 || wmsLayers.length > 0 || dataSourceLayers.length > 0;
+          return has2dLayers || (in3DView && tiles3dLayers.length > 0);
         }),
       );
   }

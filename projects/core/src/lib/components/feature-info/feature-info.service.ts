@@ -237,7 +237,7 @@ export class FeatureInfoService {
    * Data source layers (non-backend, e.g. user layers) that have feature info enabled. When the layer is also in map state,
    * apply the same visibility, scale and hiddenFunctionality checks as for backend layers.
    */
-  private getFeatureInfoDataSourceLayers$(): Observable<DataSourceLayerModel[]> {
+  public getFeatureInfoDataSourceLayers$(): Observable<DataSourceLayerModel[]> {
     return combineLatest([
       this.dataSourceManager.featureInfoLayers$,
       this.store$.select(selectLayers),

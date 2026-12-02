@@ -74,7 +74,7 @@ describe('FeatureInfoComponent map clicks', () => {
   type MapClick = { mapCoordinates: [number, number]; mouseCoordinates: [number, number] };
 
   /** Each fetchFeatures$ call returns a subject the test resolves itself; records which clicks had their requests cancelled. */
-  const setupClicks = async (hasLayers = () => true) => {
+  const setupClicks = async (hasLayers = () => true, hasDataSourceLayers = () => false) => {
     const mapClick$ = new Subject<MapClick>();
     const mapServiceMock = getMapServiceMock(tool => ({ id: tool, mapClick$ }));
     const responses: Array<Subject<FeatureInfoResponseModel>> = [];
@@ -114,7 +114,13 @@ describe('FeatureInfoComponent map clicks', () => {
             dispatch: mockDispatch,
           },
         },
-        { provide: FeatureInfoService, useValue: { fetchFeatures$ } },
+        {
+          provide: FeatureInfoService,
+          useValue: {
+            fetchFeatures$,
+            getFeatureInfoDataSourceLayers$: () => of(hasDataSourceLayers() ? [{ id: 'ds-1' }] : []),
+          },
+        },
       ],
     });
     const click = (x: number) => mapClick$.next({ mapCoordinates: [ x, x ], mouseCoordinates: [ x, x ] });
@@ -148,6 +154,12 @@ describe('FeatureInfoComponent map clicks', () => {
     expect(cancelled).toEqual([]);
     respond(0, 'layer-1');
     expect(mockDispatch).toHaveBeenCalledWith(featureInfoLoaded({ featureInfo: { ...emptyFeaturesResponse, layerId: 'layer-1' } }));
+  });
+
+  test('queries when only data source layers are visible', async () => {
+    const { click, fetchFeatures$ } = await setupClicks(() => false, () => true);
+    click(1);
+    expect(fetchFeatures$).toHaveBeenCalledTimes(1);
   });
 
 });
