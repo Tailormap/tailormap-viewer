@@ -54,7 +54,7 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "projects/app/src/assets",
+                "input": "projects/core/assets/root",
                 "output": "."
               },
               {

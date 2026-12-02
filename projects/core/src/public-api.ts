@@ -9,6 +9,7 @@ if (typeof window.$localize === 'undefined') {
 }
 
 export * from './lib/core.providers';
+export * from './lib/bootstrap';
 export * from './lib/pages';
 export * from './lib/components';
 export * from './lib/components/drawing/drawing.providers';

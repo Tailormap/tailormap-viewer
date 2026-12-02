@@ -83,7 +83,7 @@ npx tsc --noEmit -p projects/<project>/tsconfig.lib.json  # type-check one libra
 npm run analyze-bundle     # esbuild bundle stats
 ```
 
-Lint config: a single flat `eslint.config.js` at the repo root (ESLint 9 / `@angular-eslint/builder` v22 require flat config; there is no per-project `.eslintrc.js` anymore). It composes `eslint:recommended`, `typescript-eslint`, and `angular-eslint`'s recommended configs, then appends one block per library with that project's `parserOptions.project` tsconfigs and its `no-restricted-imports` rule (built from `.eslint-custom-rules.js`). `npx eslint <file>` now works directly since the flat config is auto-discovered, but prefer `ng lint` as shown above so results match CI.
+Lint config: a single flat `eslint.config.js` at the repo root (ESLint 9 / `@angular-eslint/builder` v22 require flat config; there is no per-project `.eslintrc.js` anymore). It composes `eslint:recommended`, `typescript-eslint`, and `angular-eslint`'s recommended configs, then appends one block per library with that project's `parserOptions.project` tsconfigs and its `no-restricted-imports` rule. The shared rules live in `projects/setup/eslint.config.factory.js` (see Shared project setup below); `eslint.config.js` only lists the projects. `npx eslint <file>` now works directly since the flat config is auto-discovered, but prefer `ng lint` as shown above so results match CI.
 
 Note: the dev server proxies `/api` to `https://snapshot.tailormap.nl` by default (see `proxy.config.js`), so **no local backend or database is needed** for frontend work. Set `PROXY_USE_LOCALHOST=true` to point at a locally running tailormap-api.
 
@@ -102,8 +102,18 @@ This is a single Angular workspace (`angular.json`) with **one application (`app
 | `core` | `@tailormap-viewer/core` | The viewer application logic: map components, tools, NgRx state, routing. Selector prefix `tm`. |
 | `admin-api` | `@tailormap-admin/admin-api` | API client + models for the admin REST API. |
 | `admin-core` | `@tailormap-admin/admin-core` | The admin interface, lazy-loaded at the `/admin` route. Selector prefix `tm-admin`. |
+| `setup` | `@tailormap-viewer/setup` | Shared tsconfig/ESLint/Vitest setup and `tm-upgrade` for workspaces built on Tailormap. Not an Angular project, see below. |
 
 Dependency direction (enforced by lint, see below): `app` → `core` → (`map`, `shared`, `api`); admin libraries build on the same viewer libraries. Libraries must not import from their own alias (no circular refs), and viewer code must not import from `@tailormap-admin/*`.
+
+### Shared project setup (`projects/setup`)
+
+`projects/setup` is the npm package `@tailormap-viewer/setup`, released with the libraries (same version). It is not an Angular project. Workspaces built on Tailormap (starter and extension repos) use it so their setup doesn't drift from the viewer: `tsconfig.base.json` (root `tsconfig.json` extends it), `eslint.config.factory.js`, `vitest-base.config.mjs`, `test-globals.mjs` and `test-setup.mjs`. The viewer itself uses these files through relative paths, so they're tested here first.
+
+Its `tm-upgrade` command writes the viewer's dependency versions (root `package.json`, plus the Tailormap libraries at the release version) into a workspace's `package.json`; `managed-dependencies.json` is generated from the root `package.json` on `npm pack`. So:
+
+- A change to tsconfig, lint or test setup that consumers should get goes in `projects/setup`, not in the root files (those only re-export or extend it, plus viewer-specific paths and projects).
+- A dependency added to, bumped in or removed from the root `package.json` reaches consumers with `tm-upgrade`; nothing else to do. If a dependency is only needed to develop the viewer itself, add it to `viewerOnly` in `projects/setup/bin/generate-managed-dependencies.mjs`.
 
 ## Architecture
 
@@ -111,7 +121,7 @@ Dependency direction (enforced by lint, see below): `app` → `core` → (`map`,
 `projects/core/src/lib/core.routes.ts` defines the top-level routes. `ViewerAppComponent` handles `''`, `app/:name`, and `service/:name` (the map viewer). `/admin` **lazy-loads** `adminRoutes` from `@tailormap-admin/admin-core` via `loadChildren`. There is no separate admin app — viewer and admin ship in the same bundle, admin behind a lazy route + `AdminAuthGuard`.
 
 ### The map abstraction (critical)
-All OpenLayers and Cesium usage is **encapsulated in the `map` library**. ESLint forbids importing `ol` / `ol/*` anywhere outside `map` (`.eslint-custom-rules.js`), with a small allowlist of exceptions. Consuming code interacts with the map only through `MapService` (`projects/map/src/lib/map-service/map.service.ts`), which exposes RxJS observables over manager objects:
+All OpenLayers and Cesium usage is **encapsulated in the `map` library**. ESLint forbids importing `ol` / `ol/*` anywhere outside `map` (`projects/setup/eslint-custom-rules.js`), with a small allowlist of exceptions. Consuming code interacts with the map only through `MapService` (`projects/map/src/lib/map-service/map.service.ts`), which exposes RxJS observables over manager objects:
 
 - `OpenLayersMap` — the concrete map instance, wrapping OL + a `CesiumManager` for 3D.
 - **Manager models** returned as observables: `LayerManagerModel`, `ToolManagerModel`, tooltip, snapping, event managers. New map behavior is typically a new "tool" or an operation on a manager, not direct OL calls in components.
@@ -126,6 +136,15 @@ Feature state lives under each library's `state/` folder, e.g. `projects/core/sr
 
 ### Components & registration
 Viewer UI is organized as feature component groups under `projects/core/src/lib/components` (attribute-list, drawing, edit, feature-info, filter, legend, print, toc, toolbar, etc.). Components register themselves via a `ComponentRegistrationService` / `registered-components-renderer` so the viewer can dynamically place enabled components based on application config from the backend.
+
+### App bootstrap, shared assets and extension ng-add
+Apps (this one, the starter, extension repos) don't have their own root component or provider list: `main.ts` is `bootstrapApplication(TailormapRootComponent, { providers: [ provideTailormap(environment), ...extensions ] })` (`projects/core/src/lib/bootstrap`). Keep that `bootstrapApplication()` call with a literal providers array: `ng add` of an extension adds its provider there.
+
+Files every app serves at its root (favicon, touch icon) are in `projects/core/assets/root`, published with core; apps copy them with an `angular.json` asset entry (`node_modules/@tailormap-viewer/core/assets/root` in other workspaces).
+
+Extension libraries don't write their own ng-add: their `schematics/collection.json` points to the generic one in `projects/core/schematics/ng-add/index.cjs` (plain CommonJS, shipped with core as is, `.cjs` because the built package is `"type": "module"`), configured by a `tm-library.json` next to the library's `package.json` (`provider`, `icons`, `rootAssets`, `styles`, `translations`; schema in `projects/core/schematics/tm-library.schema.json`). `tm-publish-all-libraries` copies `tm-library.json` into the built package, with `tailormapVersion` set to `^<@tailormap-viewer/core version>` from the root `package.json` unless the library sets it; ng-add refuses an installed Tailormap outside that range (release candidates included, see `tailormap-version.cjs`). Extension libraries have no peerDependencies on Tailormap, because npm can't accept a later release candidate for a minimum version. When ng-add runs without `--project` it uses the only application in `angular.json`, and stops if there are several. The `angular.json` changes are in `angular-json.cjs`, tested by `projects/core/src/lib/schematics/ng-add-angular-json.spec.ts`.
+
+`ng add` only runs the ng-add of the package it's given, so the generic ng-add first runs the ng-add of each extension library in the library's `peerDependencies` (installed, with a `tm-library.json` and an ng-add; other peers such as Angular Material are left alone), each library once per run. It skips a provider that main.ts already calls, because Angular's `addRootProvider()` always appends. A library that needs more than `tm-library.json` describes can have its own ng-add factory that chains `ngAdd` from `@tailormap-viewer/core/schematics/ng-add/index.cjs` with its own rules; the peer walk runs whichever ng-add a library has. Helpers in `peer-libraries.cjs`, tested by `ng-add-peer-libraries.spec.ts`.
 
 ## Conventions
 
@@ -145,8 +164,8 @@ Viewer UI is organized as feature component groups under `projects/core/src/lib/
 
 Tests run on **Vitest** via Angular's `@angular/build:unit-test` builder (`ng test <project>`), configured per library in `angular.json`; there is no Jest anymore. Shared config:
 
-- `vitest-base.config.ts` — workspace Vitest config (global setup in `test-globals.ts`, which forces `TZ=UTC`). It sets `isolate: false` on purpose: spec files share one module graph and one set of globals per worker, which halves the test run. Keep it that way; when a spec only passes in isolation, fix the spec so it leaves no state behind for the next file. The spec-file lint rules in `eslint.config.js` flag the known ways a spec leaks state.
-- `test-setup.ts` — runs before every spec file: loads polyfills + `zone.js/testing`, registers `@testing-library/jest-dom` matchers, stubs `ResizeObserver` / `IntersectionObserver` / `EventSource` / `localStorage` / `sessionStorage` / `scrollTo`, in a global `beforeEach` adds `MatIconTestingModule` and disables Material animations, and in a global `afterEach` restores real timers, restores `vi.spyOn` spies and resets every selector a `MockStore` overrode. Specs therefore don't need to import `MatIconTestingModule` or set up these stubs themselves.
+- `vitest-base.config.ts` — re-exports `projects/setup/vitest-base.config.mjs` (global setup in `projects/setup/test-globals.mjs`, which forces `TZ=UTC`). It sets `isolate: false` on purpose: spec files share one module graph and one set of globals per worker, which halves the test run. Keep it that way; when a spec only passes in isolation, fix the spec so it leaves no state behind for the next file. The spec-file lint rules in `eslint.config.js` flag the known ways a spec leaks state.
+- `test-setup.ts` — runs before every spec file: loads the app polyfills, then `projects/setup/test-setup.mjs`, which loads `zone.js/testing`, registers `@testing-library/jest-dom` matchers, stubs `ResizeObserver` / `IntersectionObserver` / `EventSource` / `localStorage` / `sessionStorage` / `scrollTo`, in a global `beforeEach` adds `MatIconTestingModule` and disables Material animations, and in a global `afterEach` restores real timers, restores `vi.spyOn` spies and resets every selector a `MockStore` overrode. Specs therefore don't need to import `MatIconTestingModule` or set up these stubs themselves.
 
 Conventions:
 

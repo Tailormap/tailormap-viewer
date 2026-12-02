@@ -6,7 +6,8 @@
     ["@tailormap-viewer", "map"],
     ["@tailormap-admin", "admin-api"],
     ["@tailormap-admin", "admin-core"],
-    ["@tailormap-viewer", "core"]
+    ["@tailormap-viewer", "core"],
+    ["@tailormap-viewer", "setup"]
   ],
   "apps": [
     "app"

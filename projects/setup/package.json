@@ -1,0 +1,26 @@
+{
+  "name": "@tailormap-viewer/setup",
+  "version": "12.10.0-rc.5",
+  "description": "Shared project setup for Angular workspaces built on Tailormap: tsconfig, ESLint and Vitest config, and tm-upgrade to keep dependencies in sync with the Tailormap viewer release",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://repo.b3p.nl/nexus/repository/npm-public"
+  },
+  "bin": {
+    "tm-upgrade": "bin/tm-upgrade.mjs"
+  },
+  "scripts": {
+    "prepack": "node bin/generate-managed-dependencies.mjs"
+  },
+  "files": [
+    "bin/tm-upgrade.mjs",
+    "eslint.config.factory.js",
+    "eslint-custom-rules.js",
+    "managed-dependencies.json",
+    "test-globals.mjs",
+    "test-setup.mjs",
+    "tsconfig.base.json",
+    "vitest-base.config.mjs",
+    "README.md"
+  ]
+}

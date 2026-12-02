@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "TailormapLibraryNgAdd",
+  "title": "Add a Tailormap extension library to an app",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "The app to add the library to.",
+      "$default": {
+        "$source": "projectName"
+      }
+    }
+  }
+}
