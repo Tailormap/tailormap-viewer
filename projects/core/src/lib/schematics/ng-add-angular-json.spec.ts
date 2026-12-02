@@ -1,27 +1,28 @@
 import { describe, test, expect } from 'vitest';
-import { addLibraryToProject, resolveProjectName } from '../../../schematics/ng-add/angular-json.cjs';
+import { addLibraryToProject, resolveProjectName, TargetLike } from '../../../schematics/ng-add/angular-json.cjs';
 
-const createProject = () => ({
-  i18n: {
+// The shape of a project in the WorkspaceDefinition that updateWorkspace() passes
+const createProject = () => {
+  const build = {
+    builder: '@angular/build:application',
+    options: {
+      assets: [{ glob: '**/*', input: 'node_modules/@tailormap-viewer/core/assets/root', output: '.' }],
+      styles: ['node_modules/@tailormap-viewer/core/assets/tailormap-styles.css'],
+    },
+  };
+  const serve = {
+    builder: '@angular/build:dev-server',
+    options: { prebundle: { exclude: ['@tailormap-viewer/core'] } },
+  };
+  const i18n = {
     sourceLocale: 'en',
     locales: {
-      nl: { translation: ['node_modules/@tailormap-viewer/core/assets/locale/messages.core.nl.xlf'] },
-      de: 'node_modules/@tailormap-viewer/core/assets/locale/messages.core.de.xlf',
+      nl: { translation: ['node_modules/@tailormap-viewer/core/assets/locale/messages.core.nl.xlf'] } as unknown,
+      de: 'node_modules/@tailormap-viewer/core/assets/locale/messages.core.de.xlf' as unknown,
     },
-  },
-  architect: {
-    build: {
-      options: {
-        assets: [{ glob: '**/*', input: 'node_modules/@tailormap-viewer/core/assets/root', output: '.' }],
-        styles: ['node_modules/@tailormap-viewer/core/assets/tailormap-styles.css'],
-      },
-    },
-    serve: {
-      builder: '@angular/build:dev-server',
-      options: { prebundle: { exclude: ['@tailormap-viewer/core'] } },
-    },
-  },
-});
+  };
+  return { extensions: { projectType: 'application', i18n }, build, serve, targets: new Map<string, TargetLike>([[ 'build', build ], [ 'serve', serve ]]) };
+};
 
 describe('addLibraryToProject', () => {
 
@@ -33,32 +34,32 @@ describe('addLibraryToProject', () => {
       styles: ['timeline.css'],
       translations: { nl: 'locale/messages.timeline.nl.xlf', de: 'locale/messages.timeline.de.xlf' },
     });
-    expect(project.architect.build.options.assets).toEqual([
+    expect(project.build.options.assets).toEqual([
       { glob: '**/*', input: 'node_modules/@tailormap-viewer/core/assets/root', output: '.' },
       { glob: '**/*', input: 'node_modules/@acme/timeline/assets/icons', output: 'icons' },
       { glob: '**/*', input: 'node_modules/@acme/timeline/assets/root', output: '.' },
     ]);
-    expect(project.architect.build.options.styles).toEqual([
+    expect(project.build.options.styles).toEqual([
       'node_modules/@tailormap-viewer/core/assets/tailormap-styles.css',
       'node_modules/@acme/timeline/assets/timeline.css',
     ]);
     // Appended after the Tailormap translations, also when the locale was a single string
-    expect(project.i18n.locales.nl).toEqual({ translation: [
+    expect(project.extensions.i18n.locales.nl).toEqual({ translation: [
       'node_modules/@tailormap-viewer/core/assets/locale/messages.core.nl.xlf',
       'node_modules/@acme/timeline/assets/locale/messages.timeline.nl.xlf',
     ] });
-    expect(project.i18n.locales.de).toEqual({ translation: [
+    expect(project.extensions.i18n.locales.de).toEqual({ translation: [
       'node_modules/@tailormap-viewer/core/assets/locale/messages.core.de.xlf',
       'node_modules/@acme/timeline/assets/locale/messages.timeline.de.xlf',
     ] });
-    expect(project.architect.serve.options.prebundle.exclude).toEqual([ '@tailormap-viewer/core', '@acme/timeline' ]);
+    expect(project.serve.options.prebundle.exclude).toEqual([ '@tailormap-viewer/core', '@acme/timeline' ]);
   });
 
   test('changes nothing when run again', () => {
     const project = createProject();
     const config = { icons: true, styles: ['timeline.css'], translations: { nl: 'locale/messages.timeline.nl.xlf' } };
     addLibraryToProject(project, '@acme/timeline', config);
-    const afterFirstRun = JSON.parse(JSON.stringify(project));
+    const afterFirstRun = structuredClone(project);
     expect(addLibraryToProject(project, '@acme/timeline', config)).toEqual([]);
     expect(project).toEqual(afterFirstRun);
   });
@@ -67,7 +68,7 @@ describe('addLibraryToProject', () => {
     const project = createProject();
     const messages = addLibraryToProject(project, '@acme/timeline', { translations: { fr: 'locale/messages.timeline.fr.xlf' } });
     expect(messages).toContain(`No 'fr' locale in angular.json, skipped its translations`);
-    expect(project.i18n.locales).not.toHaveProperty('fr');
+    expect(project.extensions.i18n.locales).not.toHaveProperty('fr');
   });
 
 });

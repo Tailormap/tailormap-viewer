@@ -9,4 +9,14 @@ export interface TailormapLibraryConfig {
 
 export function resolveProjectName(angularJson: { projects?: Record<string, any> }, projectOption?: string): string;
 
-export function addLibraryToProject(project: Record<string, any>, packageName: string, config: TailormapLibraryConfig): string[];
+export interface TargetLike {
+  builder: string;
+  options?: Record<string, any>;
+}
+
+export interface ProjectLike {
+  extensions: Record<string, any>;
+  targets: { get(name: string): TargetLike | undefined };
+}
+
+export function addLibraryToProject(project: ProjectLike, packageName: string, config: TailormapLibraryConfig): string[];

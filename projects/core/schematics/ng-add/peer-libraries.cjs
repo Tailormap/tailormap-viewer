@@ -30,11 +30,11 @@ function hasProviderCall(source, provider) {
 /**
  * The file with the app's bootstrapApplication() call, where addRootProvider() adds providers.
  *
- * @param {Record<string, any>} project The app's entry in angular.json "projects".
+ * @param {import('./angular-json.cjs').ProjectLike} project The app project, from a WorkspaceDefinition.
  * @returns {string | undefined}
  */
 function getMainFile(project) {
-  const options = project.architect?.build?.options;
+  const options = project.targets.get('build')?.options;
   return options?.browser ?? options?.main;
 }
 

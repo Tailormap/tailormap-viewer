@@ -20,7 +20,7 @@
 const { existsSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { chain, externalSchematic, noop } = require('@angular-devkit/schematics');
-const { addRootProvider } = require('@schematics/angular/utility');
+const { addRootProvider, readWorkspace, updateWorkspace } = require('@schematics/angular/utility');
 const { addLibraryToProject, resolveProjectName } = require('./angular-json.cjs');
 const { findPeerLibraries, getMainFile, hasProviderCall } = require('./peer-libraries.cjs');
 const { checkTailormapVersion } = require('./tailormap-version.cjs');
@@ -82,11 +82,15 @@ function isTailormapLibrary(packageName, fromDir) {
 }
 
 /**
- * @param {import('@angular-devkit/schematics').Tree} tree
- * @returns {{ projects: Record<string, any> }}
+ * The app to add to, see resolveProjectName().
+ *
+ * @param {import('@schematics/angular/utility').WorkspaceDefinition} workspace
+ * @param {string} [projectOption]
+ * @returns {string}
  */
-function readAngularJson(tree) {
-  return /** @type {any} */ (tree.readJson('angular.json'));
+function resolveWorkspaceProjectName(workspace, projectOption) {
+  const projects = Object.fromEntries([ ...workspace.projects ].map(([ name, project ]) => [ name, { projectType: project.extensions.projectType } ]));
+  return resolveProjectName({ projects }, projectOption);
 }
 
 /**
@@ -94,7 +98,7 @@ function readAngularJson(tree) {
  * @returns {import('@angular-devkit/schematics').Rule}
  */
 function ngAdd(options) {
-  return (tree, context) => {
+  return async (tree, context) => {
     const packageName = context.schematic.collection.description.name;
     if (addedLibraries.has(packageName)) {
       context.logger.info(`${packageName} already added`);
@@ -114,7 +118,7 @@ function ngAdd(options) {
       throw new Error(`${packageName} ${versionError}. Use a version of ${packageName} built for this Tailormap.`);
     }
     // One project name for this library, the libraries it builds on and addRootProvider() below
-    const projectName = resolveProjectName(readAngularJson(tree), options.project);
+    const projectName = resolveWorkspaceProjectName(await readWorkspace(tree), options.project);
     addedLibraries.add(packageName);
 
     const packageJson = JSON.parse(readFileSync(path.join(packageDir, 'package.json'), 'utf8'));
@@ -137,11 +141,11 @@ function ngAdd(options) {
  * @returns {import('@angular-devkit/schematics').Rule}
  */
 function addToAngularJson(projectName, packageName, config) {
-  return (tree, context) => {
-    const angularJson = readAngularJson(tree);
-    addLibraryToProject(angularJson.projects[projectName], packageName, config).forEach(message => context.logger.info(message));
-    tree.overwrite('angular.json', JSON.stringify(angularJson, null, 2) + '\n');
-  };
+  // updateWorkspace() writes only the changed parts, so the rest of angular.json keeps its formatting
+  return (_tree, context) => updateWorkspace(workspace => {
+    const project = /** @type {import('@schematics/angular/utility').ProjectDefinition} */ (workspace.projects.get(projectName));
+    addLibraryToProject(project, packageName, config).forEach(message => context.logger.info(message));
+  });
 }
 
 /**
@@ -151,12 +155,13 @@ function addToAngularJson(projectName, packageName, config) {
  * @returns {import('@angular-devkit/schematics').Rule}
  */
 function addProvider(projectName, packageName, provider) {
-  return (tree, context) => {
+  return async (tree, context) => {
     if (!provider) {
       context.logger.info(`No provider in ${packageName}/tm-library.json, main.ts not changed`);
       return noop();
     }
-    const mainFile = getMainFile(readAngularJson(tree).projects[projectName]);
+    const project = /** @type {import('@schematics/angular/utility').ProjectDefinition} */ ((await readWorkspace(tree)).projects.get(projectName));
+    const mainFile = getMainFile(project);
     if (mainFile && tree.exists(mainFile) && hasProviderCall(tree.readText(mainFile), provider)) {
       context.logger.info(`${mainFile} already calls ${provider}()`);
       return noop();

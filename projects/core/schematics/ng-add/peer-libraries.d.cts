@@ -1,3 +1,4 @@
+import type { ProjectLike } from './angular-json.cjs';
 export function findPeerLibraries(
   packageJson: { peerDependencies?: Record<string, string> },
   isTailormapLibrary: (packageName: string) => boolean,
@@ -5,4 +6,4 @@ export function findPeerLibraries(
 
 export function hasProviderCall(source: string, provider: string): boolean;
 
-export function getMainFile(project: Record<string, any>): string | undefined;
+export function getMainFile(project: ProjectLike): string | undefined;

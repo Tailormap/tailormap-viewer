@@ -40,9 +40,22 @@ function resolveProjectName(angularJson, projectOption) {
 }
 
 /**
- * Applies the angular.json changes for a library to an app project object. Running it twice changes nothing more.
+ * A target of a project, as in a WorkspaceDefinition from @schematics/angular/utility.
  *
- * @param {Record<string, any>} project The app's entry in angular.json "projects".
+ * @typedef {{ builder: string, options?: Record<string, any> }} TargetLike
+ */
+
+/**
+ * A project, as in a WorkspaceDefinition from @schematics/angular/utility (readWorkspace(), updateWorkspace(), which
+ * writes only the changed parts back to angular.json). extensions holds its other properties, such as i18n.
+ *
+ * @typedef {{ extensions: Record<string, any>, targets: { get(name: string): TargetLike | undefined } }} ProjectLike
+ */
+
+/**
+ * Applies the angular.json changes for a library to an app project. Running it twice changes nothing more.
+ *
+ * @param {ProjectLike} project The app project, from the workspace that updateWorkspace() passes.
  * @param {string} packageName The library's npm package name.
  * @param {TailormapLibraryConfig} config
  * @returns {string[]} What was changed or skipped, for logging.
@@ -50,7 +63,7 @@ function resolveProjectName(angularJson, projectOption) {
 function addLibraryToProject(project, packageName, config) {
   const messages = [];
   const assetPath = `node_modules/${packageName}/assets`;
-  const buildOptions = project.architect?.build?.options;
+  const buildOptions = project.targets.get('build')?.options;
   if (!buildOptions) {
     return [ 'No build options found in angular.json, skipped assets and styles' ];
   }
@@ -79,7 +92,7 @@ function addLibraryToProject(project, packageName, config) {
   }
 
   for (const [ locale, translation ] of Object.entries(config.translations ?? {})) {
-    const locales = project.i18n?.locales;
+    const locales = project.extensions.i18n?.locales;
     if (!locales?.[locale]) {
       messages.push(`No '${locale}' locale in angular.json, skipped its translations`);
       continue;
@@ -97,7 +110,7 @@ function addLibraryToProject(project, packageName, config) {
   // The Vite-based dev server pre-bundles a package's dependencies separately unless the package is excluded. That can
   // create a second instance of a shared dependency (e.g. @tailormap-viewer/shared) next to the one the app uses, so
   // tokens provided in one are not found in the other (NG0201).
-  const serve = project.architect?.serve;
+  const serve = project.targets.get('serve');
   if (serve?.builder === '@angular/build:dev-server') {
     const options = serve.options ?? (serve.options = {});
     if (options.prebundle !== false) {

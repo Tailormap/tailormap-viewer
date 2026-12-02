@@ -49,9 +49,11 @@ describe('hasProviderCall', () => {
 describe('getMainFile', () => {
 
   test('returns the browser entry, or main for older builders', () => {
-    expect(getMainFile({ architect: { build: { options: { browser: 'src/main.ts' } } } })).toBe('src/main.ts');
-    expect(getMainFile({ architect: { build: { options: { main: 'src/main.ts' } } } })).toBe('src/main.ts');
-    expect(getMainFile({})).toBeUndefined();
+    const project = (options?: Record<string, string>) =>
+      ({ extensions: {}, targets: new Map(options ? [[ 'build', { builder: '@angular/build:application', options }]] : []) });
+    expect(getMainFile(project({ browser: 'src/main.ts' }))).toBe('src/main.ts');
+    expect(getMainFile(project({ main: 'src/main.ts' }))).toBe('src/main.ts');
+    expect(getMainFile(project())).toBeUndefined();
   });
 
 });
