@@ -3,7 +3,8 @@
 // Plain CommonJS, so it ships in the core package as is (copied as an asset, no build step) and runs under `ng add`.
 
 /**
- * @typedef {Object} TailormapLibraryConfig The "tailormap" field in an extension library's package.json.
+ * @typedef {Object} TailormapLibraryConfig The tm-library.json of an extension library (schema: ../tm-library.schema.json).
+ * @property {string} [tailormapVersion] Tailormap versions the library works with (semver range), see tailormap-version.cjs.
  * @property {string} [provider] Provider function exported by the library, added to the app's providers in main.ts.
  * @property {boolean} [icons] Copy the library's assets/icons to icons/ in the app.
  * @property {boolean} [rootAssets] Copy the library's assets/root to the root of the app.
@@ -11,6 +12,32 @@
  * @property {Record<string, string>} [translations] Per locale, a translation file relative to the library's assets
  *   folder. Appended after the Tailormap translations, so it can also override their messages.
  */
+
+/**
+ * The app to add a library to: the --project option, or else the only application in angular.json. With several
+ * applications and no --project the choice would be a guess, so this throws (before anything is changed).
+ *
+ * @param {{ projects?: Record<string, any> }} angularJson
+ * @param {string} [projectOption]
+ * @returns {string}
+ */
+function resolveProjectName(angularJson, projectOption) {
+  const projects = angularJson.projects ?? {};
+  if (projectOption) {
+    if (!projects[projectOption]) {
+      throw new Error(`Project '${projectOption}' not found in angular.json`);
+    }
+    return projectOption;
+  }
+  const applications = Object.keys(projects).filter(name => projects[name].projectType === 'application');
+  if (applications.length === 1) {
+    return applications[0];
+  }
+  if (applications.length === 0) {
+    throw new Error('No application found in angular.json');
+  }
+  throw new Error(`angular.json has several applications (${applications.join(', ')}), choose one with --project`);
+}
 
 /**
  * Applies the angular.json changes for a library to an app project object. Running it twice changes nothing more.
@@ -85,4 +112,4 @@ function addLibraryToProject(project, packageName, config) {
   return messages;
 }
 
-module.exports = { addLibraryToProject };
+module.exports = { addLibraryToProject, resolveProjectName };

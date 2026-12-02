@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { addLibraryToProject } from '../../../schematics/ng-add/angular-json.cjs';
+import { addLibraryToProject, resolveProjectName } from '../../../schematics/ng-add/angular-json.cjs';
 
 const createProject = () => ({
   i18n: {
@@ -68,6 +68,34 @@ describe('addLibraryToProject', () => {
     const messages = addLibraryToProject(project, '@acme/timeline', { translations: { fr: 'locale/messages.timeline.fr.xlf' } });
     expect(messages).toContain(`No 'fr' locale in angular.json, skipped its translations`);
     expect(project.i18n.locales).not.toHaveProperty('fr');
+  });
+
+});
+
+describe('resolveProjectName', () => {
+
+  const library = { projectType: 'library' };
+  const application = { projectType: 'application' };
+
+  test('uses the --project option', () => {
+    expect(resolveProjectName({ projects: { app_a: application, app_b: application } }, 'app_b')).toBe('app_b');
+  });
+
+  test('throws for a --project that does not exist', () => {
+    expect(() => resolveProjectName({ projects: { app: application } }, 'default')).toThrow(`Project 'default' not found in angular.json`);
+  });
+
+  test('takes the only application, also when a library comes first', () => {
+    expect(resolveProjectName({ projects: { shared: library, app: application } })).toBe('app');
+  });
+
+  test('throws with several applications and no --project', () => {
+    expect(() => resolveProjectName({ projects: { app_a: application, shared: library, app_b: application } }))
+      .toThrow('angular.json has several applications (app_a, app_b), choose one with --project');
+  });
+
+  test('throws without applications', () => {
+    expect(() => resolveProjectName({ projects: { shared: library } })).toThrow('No application found in angular.json');
   });
 
 });

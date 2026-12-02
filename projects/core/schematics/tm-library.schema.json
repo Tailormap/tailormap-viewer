@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "tm-library.schema.json",
+  "title": "Tailormap extension library",
+  "description": "tm-library.json, next to an extension library's package.json: what an app needs to use the library. Read by the ng-add of @tailormap-viewer/core. Paths are relative to the library's assets folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "tailormapVersion": {
+      "type": "string",
+      "description": "Tailormap versions the library works with, as a semver range checked with release candidates included, e.g. ^12.10.0-rc.5. Set on publish by tm-publish-all-libraries to the @tailormap-viewer/core version the library was built against, unless set here."
+    },
+    "provider": {
+      "type": "string",
+      "description": "Provider function exported by the library, added to the app's providers in main.ts, e.g. provideTimeline."
+    },
+    "icons": {
+      "type": "boolean",
+      "description": "Copy the library's assets/icons to icons/ in the app."
+    },
+    "rootAssets": {
+      "type": "boolean",
+      "description": "Copy the library's assets/root to the root of the app."
+    },
+    "styles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Style files added to the app's styles, e.g. timeline-styles.css."
+    },
+    "translations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Per locale, a translation file added after the Tailormap translations (so it can also override their messages), e.g. { \"nl\": \"locale/messages.timeline.nl.xlf\" }."
+    }
+  }
+}
