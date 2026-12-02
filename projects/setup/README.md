@@ -1,0 +1,32 @@
+# @tailormap-viewer/setup
+
+Shared project setup for Angular workspaces built on Tailormap (tailormap-starter and extension repositories),
+released together with the `@tailormap-viewer/*` libraries.
+
+## Upgrading a workspace
+
+```bash
+npm install -D @tailormap-viewer/setup@latest
+npx tm-upgrade
+npm install
+```
+
+`tm-upgrade` writes the dependency versions of the Tailormap release into `package.json`: the Tailormap libraries,
+Angular, the build, lint and test tooling, and everything else the viewer uses. Dependencies the workspace adds itself
+are left alone. The managed names are recorded per section (`dependencies`, `devDependencies`, `overrides`) in
+`tm-project.json`, so an entry Tailormap drops from a section is removed again.
+
+npm refuses an override for a package that is also a direct dependency with a different spec (`EOVERRIDE`). When one
+of Tailormap's overrides collides with a dependency of the workspace like that, `tm-upgrade` stops without changing
+anything: remove the dependency or give it the same spec.
+
+`npx tm-upgrade --check` changes nothing and exits with code 1 when `package.json` is not in sync (for CI).
+
+## Config files
+
+| File | Use |
+|---|---|
+| `tsconfig.base.json` | `"extends": "@tailormap-viewer/setup/tsconfig.base.json"` in the root `tsconfig.json`, which adds `outDir` and `paths` |
+| `eslint.config.factory.js` | `createTailormapEslintConfig({ rootDir: __dirname, projects: [...] }, ...extraConfigs)` in `eslint.config.js` |
+| `vitest-base.config.mjs` | re-export from the root `vitest-base.config.ts` (the Angular unit-test builder only looks for that name) |
+| `test-setup.mjs` | import from the root `test-setup.ts`, after the app polyfills |

@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// Runs on `npm pack` / `npm publish` (prepack). Writes managed-dependencies.json from the viewer's
+// root package.json, so the viewer's root package.json stays the single source of dependency versions
+// (and Renovate keeps updating it there). tm-upgrade writes these into a workspace's package.json.
+import { readFile, writeFile } from 'node:fs/promises';
+
+const setupDir = new URL('../', import.meta.url);
+const rootPackageJson = JSON.parse(await readFile(new URL('../../package.json', setupDir), 'utf8'));
+const setupPackageJson = JSON.parse(await readFile(new URL('package.json', setupDir), 'utf8'));
+
+// Only needed to develop the viewer itself (scripts in ci/, the viewer's own tooling), not by workspaces built on it.
+const viewerOnly = new Set([
+  '@emnapi/core',
+  '@emnapi/runtime',
+]);
+
+const pick = (deps = {}) => Object.fromEntries(Object.entries(deps).filter(([ name ]) => !viewerOnly.has(name)));
+
+// The Tailormap libraries are released together with this package, so they get its exact version.
+const tailormapLibraries = Object.fromEntries([
+  '@tailormap-viewer/api',
+  '@tailormap-viewer/shared',
+  '@tailormap-viewer/map',
+  '@tailormap-viewer/core',
+  '@tailormap-admin/admin-api',
+  '@tailormap-admin/admin-core',
+].map(name => [ name, setupPackageJson.version ]));
+
+const managed = {
+  version: setupPackageJson.version,
+  dependencies: { ...tailormapLibraries, ...pick(rootPackageJson.dependencies) },
+  devDependencies: {
+    ...pick(rootPackageJson.devDependencies),
+    [setupPackageJson.name]: setupPackageJson.version,
+  },
+  overrides: rootPackageJson.overrides || {},
+  engines: rootPackageJson.engines || {},
+};
+
+await writeFile(new URL('managed-dependencies.json', setupDir), JSON.stringify(managed, null, 2) + '\n');
+console.log(`Wrote managed-dependencies.json for ${setupPackageJson.name}@${setupPackageJson.version}`);
