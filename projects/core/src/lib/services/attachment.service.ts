@@ -15,12 +15,11 @@ export class AttachmentService {
 
   // SECURITY: attachments are user-uploaded and may be an SVG (or HTML) with embedded script.
   // The backend serves them with `Content-Security-Policy: sandbox` + `X-Content-Type-Options:
-  // nosniff`, which neutralizes active content when the URL is opened as a top-level document
-  // (e.g. a `target="_blank"` link, the only way it is used today). That protection does NOT apply
-  // if this URL is rendered INLINE in the SPA (an `<img>`, `<object>`, `innerHTML`, or fetching the
-  // bytes and injecting them). If you add an inline attachment/SVG preview, sanitize the SVG
-  // client-side first (DomSanitizer / the existing SvgHelper), never render raw attachment bytes.
-  // See tailormap-api AttachmentsController and HTM-2438.
+  // nosniff`, so opening the URL as a document (new tab, `<iframe>`, `<object>`) can't run script
+  // in our origin. Showing it as an image (`<img>`, CSS background, also via a `data:` URL bound
+  // with `[src]`) is safe too: browsers never run script in SVG images. Never fetch the bytes and
+  // inject the markup into the DOM (`innerHTML`, `bypassSecurityTrust*`, `MatIconRegistry`)
+  // without sanitizing it first. See tailormap-api AttachmentsController and HTM-2438.
   public getAttachmentUrl(layerId: string, attachment: AttachmentMetadataModel) {
     return this.api.getAttachmentUrl({ applicationId: this.viewerId() || '', layerId, attachmentId: attachment.attachmentId });
   }

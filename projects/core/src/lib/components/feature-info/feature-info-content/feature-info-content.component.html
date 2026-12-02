@@ -54,7 +54,7 @@
               <div class="attachment-attribute">{{attachmentsForAttribute.attributeName}} ({{attachmentsForAttribute.attachments.length}})</div>
               @for(attachment of attachmentsForAttribute.attachments; track attachment) {
                 <div class="attachment-row">
-                  <!-- SECURITY: open as a new-tab document only (sandboxed by the backend). Do not render inline without SVG sanitizing. See AttachmentService.getAttachmentUrl / HTM-2438. -->
+                  <!-- SECURITY: safe as link or <img>. Never inject fetched attachment markup into the DOM. See AttachmentService.getAttachmentUrl / HTM-2438. -->
                   <a [href]="attachmentHelper.getAttachmentUrl(layer.id, attachment)"
                      matTooltipClass="tooltip-pre-line"
                      [matTooltip]="attachmentHelper.getAttachmentTooltip(attachment)"
