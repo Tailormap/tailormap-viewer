@@ -11,6 +11,7 @@
         }
         @for (attachment of attachments; track attachment) {
           <div class="attachment-row">
+            <!-- SECURITY: safe as link or <img>. Never inject fetched attachment markup into the DOM. See AttachmentService.getAttachmentUrl / HTM-2438. -->
             <a [href]="attachment.url"
                matTooltipClass="tooltip-pre-line"
                [matTooltip]="attachmentHelper.getAttachmentTooltip(attachment)"
