@@ -1,27 +1,28 @@
 import { describe, test, expect, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
 import { provideMockStore } from '@ngrx/store/testing';
 import { MapService } from '@tailormap-viewer/map';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SnappingService } from './snapping.service';
 import { DataSourceManagerService } from '../../../services';
 import { LoadGeometriesService } from '../../../services/load-geometries.service';
-import { DataSourceLayerModel } from '../../../models';
+import { ManagedDataSourceLayerModel } from '../../../models';
 import { selectComponentsConfig, selectCQLFilters, selectViewerId } from '../../../state';
 
-const layer1: DataSourceLayerModel = {
+const layer1: ManagedDataSourceLayerModel = {
   id: 'layer1',
   layerName: 'layer1',
   title: 'Layer One',
   filterable: true,
   hasAttributes: true,
+  isDefaultSource: true,
 };
 
-const layer2: DataSourceLayerModel = { ...layer1, id: 'layer2', layerName: 'layer2', title: 'Layer Two' };
+const layer2: ManagedDataSourceLayerModel = { ...layer1, id: 'layer2', layerName: 'layer2', title: 'Layer Two' };
 
 const setup = () => {
-  const layersWithAttributes$ = new BehaviorSubject<DataSourceLayerModel[]>([ layer1, layer2 ]);
+  const layersWithAttributes$ = new BehaviorSubject<ManagedDataSourceLayerModel[]>([ layer1, layer2 ]);
   const mapServiceMock = {
     getMapViewDetails$: () => of({ extent: null }),
     allowSnapping: vi.fn(),
@@ -62,6 +63,15 @@ describe('SnappingService', () => {
     service.toggleLayer(layer1);
     expect(service.isSnappingActive()).toBe(false);
     expect(mapServiceMock.allowSnapping).toHaveBeenLastCalledWith(false);
+  });
+
+  test('only filters default source layers on configured layers', async () => {
+    const { service, layersWithAttributes$ } = setup();
+    const otherSourceLayer = { ...layer1, id: 'user-layer', isDefaultSource: false };
+    layersWithAttributes$.next([ layer1, layer2, otherSourceLayer ]);
+    service.configuredLayers.next(['layer2']);
+    const selectable = await firstValueFrom(service.selectableLayers$);
+    expect(selectable.map(l => l.id)).toEqual([ 'layer2', 'user-layer' ]);
   });
 
   test('disables snapping when the snapping layer is no longer selectable', () => {

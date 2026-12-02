@@ -42,7 +42,8 @@ export class SnappingService {
       return available;
     }
     const configuredLayers = new Set(configured);
-    return available.filter(layer => configuredLayers.has(layer.id));
+    // Only default source layers can be configured in the admin, layers from other sources are always selectable
+    return available.filter(layer => !layer.isDefaultSource || configuredLayers.has(layer.id));
   }));
 
   private snappingLayers = new BehaviorSubject<DataSourceLayerModel[]>([]);
