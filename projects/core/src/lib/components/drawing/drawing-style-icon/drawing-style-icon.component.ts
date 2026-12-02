@@ -1,10 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, input, computed } from '@angular/core';
-import { DomSanitizer } from '@angular/platform-browser';
+import { ChangeDetectionStrategy, Component, input, computed } from '@angular/core';
 import { DrawingHelper, DrawingStyleSvgHelper, DrawingFeatureStyleModel, DrawingFeatureTypeEnum } from '../../../map';
 import { TailormapApiConstants } from '@tailormap-viewer/api';
 import { NgOptimizedImage } from '@angular/common';
 import { MatIcon } from '@angular/material/icon';
-import { SvgHelper } from '@tailormap-viewer/shared';
 
 @Component({
   selector: 'tm-drawing-style-icon',
@@ -18,23 +16,27 @@ import { SvgHelper } from '@tailormap-viewer/shared';
   ],
 })
 export class DrawingStyleIconComponent {
-  private domSanitizer = inject(DomSanitizer);
-
   public type = input<DrawingFeatureTypeEnum | null>(null);
   public featureStyle = input<DrawingFeatureStyleModel | null>(null);
 
-  public svg = computed(() => {
+  /**
+   * The style preview as a `data:` URL for an `<img>`. Rendering it as an image instead of inline
+   * markup means the browser never runs script in it, so the (user-controlled) style values in the
+   * SVG need no sanitizing.
+   */
+  public svgUrl = computed(() => {
     const type = this.type();
     const featureStyle = this.featureStyle();
     if (!type || !featureStyle) {
-      return '';
+      return null;
     }
-    return this.domSanitizer.bypassSecurityTrustHtml(SvgHelper.getCleanSvg(DrawingStyleSvgHelper.getSvg({
+    const svg = DrawingStyleSvgHelper.getSvg({
       viewBoxWidth: 24,
       viewBoxHeight: 24,
       type,
       styleConfig: featureStyle,
-    })));
+    });
+    return 'data:image/svg+xml,' + encodeURIComponent(svg);
   });
 
   public pointSvgIcon = computed(() => {

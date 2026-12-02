@@ -4,8 +4,6 @@
   </div>
 } @else if (type() === 'POINT') {
   <mat-icon [style]="markerStyle()" [svgIcon]="pointSvgIcon()"></mat-icon>
-} @else {
-  <mat-icon>
-    <span [innerHTML]="svg()"></span>
-  </mat-icon>
+} @else if (svgUrl(); as svgUrl) {
+  <img [src]="svgUrl" alt="" class="style-icon" />
 }
