@@ -1,6 +1,8 @@
 import { BehaviorSubject, combineLatest, Observable, of, switchMap, take } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { DataSourceApiServiceModel, DataSourceLayerModel, DataSourceModel } from '../models/data-source.model';
+import {
+  DataSourceApiServiceModel, DataSourceLayerModel, DataSourceModel, DEFAULT_DATA_SOURCE_ID, ManagedDataSourceLayerModel,
+} from '../models/data-source.model';
 import { Service } from '@angular/core';
 import { GetFeaturesParams, GetLayerDetailsParams } from '../models';
 import { FeaturesResponseModel, LayerDetailsModel } from '@tailormap-viewer/api';
@@ -15,21 +17,27 @@ export class DataSourceManagerService {
 
   private sources$ = new BehaviorSubject<DataSourceModel[]>([]);
 
-  protected sourcesWithLayer$: Observable<Array<{ source: DataSourceModel; layers: DataSourceLayerModel[] }>> = this.sources$.asObservable().pipe(
+  /**
+   * Copies of the layers provided by the sources, keyed on the provided object, so an unchanged layer keeps
+   * the same object (identity) across emissions and the copies are garbage collected with the source layers.
+   */
+  private managedLayers = new WeakMap<DataSourceLayerModel, ManagedDataSourceLayerModel>();
+
+  protected sourcesWithLayer$: Observable<Array<{ source: DataSourceModel; layers: ManagedDataSourceLayerModel[] }>> = this.sources$.asObservable().pipe(
     switchMap(sources => {
       if (sources.length === 0) {
         return of([]);
       }
       return combineLatest(sources.map(source => source.availableLayers$.pipe(map(layers => ({
         source,
-        layers,
+        layers: layers.map(layer => this.toManagedLayer(source, layer)),
       })))));
     }),
   );
 
-  public filterableLayers$: Observable<DataSourceLayerModel[]> = this.getLayers$(l => l.filterable);
-  public layersWithAttributes$: Observable<DataSourceLayerModel[]> = this.getLayers$(l => l.hasAttributes);
-  public featureInfoLayers$: Observable<DataSourceLayerModel[]> = this.getLayers$(l => !!l.featureInfo);
+  public filterableLayers$: Observable<ManagedDataSourceLayerModel[]> = this.getLayers$(l => l.filterable);
+  public layersWithAttributes$: Observable<ManagedDataSourceLayerModel[]> = this.getLayers$(l => l.hasAttributes);
+  public featureInfoLayers$: Observable<ManagedDataSourceLayerModel[]> = this.getLayers$(l => !!l.featureInfo);
 
   public addSource(source: DataSourceModel): void {
     this.sources$.next([
@@ -51,10 +59,19 @@ export class DataSourceManagerService {
     return this.executeDataLoaderAction(params.layerId, 'getLayerDetails$', params, null);
   }
 
-  public getLayers$(layerFilter: (layer: DataSourceLayerModel) => boolean): Observable<DataSourceLayerModel[]> {
+  public getLayers$(layerFilter: (layer: ManagedDataSourceLayerModel) => boolean): Observable<ManagedDataSourceLayerModel[]> {
     return this.sourcesWithLayer$.pipe(
       map(sourcesWithLayers => sourcesWithLayers.map(s => s.layers.filter(l => layerFilter(l))).flat()),
     );
+  }
+
+  private toManagedLayer(source: DataSourceModel, layer: DataSourceLayerModel): ManagedDataSourceLayerModel {
+    let managedLayer = this.managedLayers.get(layer);
+    if (!managedLayer) {
+      managedLayer = { ...layer, isDefaultSource: source.id === DEFAULT_DATA_SOURCE_ID };
+      this.managedLayers.set(layer, managedLayer);
+    }
+    return managedLayer;
   }
 
   private executeDataLoaderAction<K extends DataLoaderAction, E = DataLoaderResult<K>>(

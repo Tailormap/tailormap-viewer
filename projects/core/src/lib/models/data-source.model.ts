@@ -15,6 +15,17 @@ export interface DataSourceLayerModel {
 }
 
 /**
+ * A layer as emitted by the `DataSourceManagerService`, with fields the manager sets. Data sources provide plain
+ * `DataSourceLayerModel`s, so they cannot set these fields themselves.
+ */
+export interface ManagedDataSourceLayerModel extends DataSourceLayerModel {
+  /**
+   * True when the layer comes from the default (tailormap-api) data source, and so can be configured in the admin.
+   */
+  readonly isDefaultSource: boolean;
+}
+
+/**
  * Id of the data source for layers of the tailormap-api backend.
  */
 export const DEFAULT_DATA_SOURCE_ID = 'tm-default-layers';
