@@ -5,6 +5,10 @@ import { NgZone } from '@angular/core';
 import { HttpXsrfTokenExtractor } from '@angular/common/http';
 import { firstValueFrom, of } from 'rxjs';
 import { OpenLayersMap } from '../openlayers-map/openlayers-map';
+import { Vector as VectorLayer } from 'ol/layer';
+import { Vector as VectorSource } from 'ol/source';
+import { Point } from 'ol/geom';
+import { fromLonLat, get as getProjection } from 'ol/proj';
 
 // Note: `vi.mock` on relative imports is not supported by the Angular unit-test builder
 // ("Please use Angular TestBed for mocking dependencies"), so OpenLayersMap is stubbed via
@@ -49,6 +53,30 @@ describe('MapService', () => {
     const manager = await firstValueFrom(service.getLayerManager$());
     expect(manager).toBeDefined();
     expect(typeof manager.refreshLayer).toBe('function');
+  });
+
+  describe('renderFeatures$', () => {
+
+    const renderFeature = async (geometry: string, crs?: string) => {
+      const vectorLayer = new VectorLayer({ source: new VectorSource() });
+      vi.spyOn(OpenLayersMap.prototype, 'getLayerManager$').mockReturnValue(of({ addLayer: () => vectorLayer, removeLayer: vi.fn() } as any));
+      vi.spyOn(OpenLayersMap.prototype, 'getProjection$').mockReturnValue(of(getProjection('EPSG:3857')!));
+      const service = TestBed.inject(MapService);
+      await firstValueFrom(service.renderFeatures$('test-layer', of({ __fid: '1', attributes: {}, geometry, crs })));
+      return (vectorLayer.getSource()?.getFeatures()[0]?.getGeometry() as Point).getCoordinates();
+    };
+
+    test('converts a feature with a crs to the projection of the map', async () => {
+      const [ x, y ] = await renderFeature('POINT(5 52)', 'EPSG:4326');
+      const [ expectedX, expectedY ] = fromLonLat([ 5, 52 ]);
+      expect(x).toBeCloseTo(expectedX);
+      expect(y).toBeCloseTo(expectedY);
+    });
+
+    test('leaves a feature without a crs in the projection of the map', async () => {
+      expect(await renderFeature('POINT(556597 6800125)')).toEqual([ 556597, 6800125 ]);
+    });
+
   });
 
 });

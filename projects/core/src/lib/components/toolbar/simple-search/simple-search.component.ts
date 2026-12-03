@@ -2,10 +2,9 @@ import { afterEveryRender, ChangeDetectionStrategy, Component, DestroyRef, OnIni
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { EMPTY, Observable, of, startWith, Subject, tap, timer } from 'rxjs';
 import { SimpleSearchService } from './simple-search.service';
-import { debounceTime, filter, takeUntil, withLatestFrom, switchMap } from 'rxjs/operators';
+import { debounceTime, filter, takeUntil, switchMap } from 'rxjs/operators';
 import { MapService } from '@tailormap-viewer/map';
 import { FeatureStylingHelper } from '../../../shared/helpers/feature-styling.helper';
-import { FeatureHelper } from '@tailormap-viewer/map';
 import { BaseComponentTypeEnum, FeatureModel, SimpleSearchConfigModel } from '@tailormap-viewer/api';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { SearchResultModel, SearchResultItemModel } from './models';
@@ -201,23 +200,15 @@ export class SimpleSearchComponent implements OnInit {
       pointType: 'circle',
       pointStrokeWidth: 0,
     });
+    // renderFeatures$() converts the result from its crs to the projection of the map
     const feature$: Observable<FeatureModel> = of({
       __fid: 'search-result-highlight-feature',
       geometry: searchResult.geometry,
       crs: searchResult.projectionCode,
       attributes: {},
     });
-    return feature$.pipe(
-      withLatestFrom(this.mapService.getProjectionCode$()),
-      switchMap(([ feature, projectionCode ]) => {
-        if (feature.geometry && feature.crs && feature.crs !== projectionCode) {
-          feature.geometry = FeatureHelper.transformGeometry(feature.geometry, feature.crs, projectionCode);
-          feature.crs = projectionCode;
-        }
-        return this.mapService.renderFeatures$('search-result-highlight', of(feature), style, { zoomToFeature: true, updateWhileAnimating: true });
-      }),
-      takeUntil(timer(5000)),
-    );
+    return this.mapService.renderFeatures$('search-result-highlight', feature$, style, { zoomToFeature: true, updateWhileAnimating: true })
+      .pipe(takeUntil(timer(5000)));
   }
 
   public scrollTo($event: MouseEvent, id: string) {
