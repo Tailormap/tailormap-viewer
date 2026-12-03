@@ -1,6 +1,9 @@
 # Docker Compose overrides for continuous deployment of a PR with a different BASE_HREF, serving only the static frontend without the
-# backend API controllers. Traefik labels configure Tailormap to run on a path prefix. The Angular frontend uses `/api/` (absolute URL) to
-# the backend, not a relative URL so the backend of Tailormap for the main branch is used.
+# backend API controllers. Traefik labels configure Tailormap to run on a path prefix. The Angular frontend uses the API relative to the
+# BASE_HREF (`${BASE_HREF}api/`), Traefik routes that path to the backend of the snapshot deployment of the main branch (the Traefik
+# service of the Compose project 'tailormap-snapshot', see docker-compose.traefik.yml), with the BASE_HREF prefix stripped.
+#
+# To deploy a PR together with a pull request of the tailormap-api, use ci/docker-compose.pr-api.yml instead.
 
 # Usage (see also the GitHub Actions workflows in .github):
 # cat << EOF > env-pr
@@ -28,6 +31,12 @@ services:
       - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-tailormap}.middlewares=${COMPOSE_PROJECT_NAME:-tailormap}-stripprefix"
       - "traefik.http.services.${COMPOSE_PROJECT_NAME:-tailormap}.loadbalancer.server.port=8080"
       - "traefik.http.middlewares.${COMPOSE_PROJECT_NAME:-tailormap}-stripprefix.stripprefix.prefixes=${BASE_HREF}"
+      # Route the API requests to the snapshot deployment. This rule is longer than the rule above so Traefik gives it a higher priority.
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-tailormap}-api.rule=Host(`${HOST:-localhost}`) && PathPrefix(`${BASE_HREF}api/`)"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-tailormap}-api.tls=true"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-tailormap}-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-tailormap}-api.middlewares=${COMPOSE_PROJECT_NAME:-tailormap}-stripprefix"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-tailormap}-api.service=${API_TRAEFIK_SERVICE:-tailormap-snapshot}@docker"
     restart: unless-stopped
     depends_on: !reset []
 
