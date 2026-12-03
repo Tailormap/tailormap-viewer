@@ -42,12 +42,14 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "externalDependencies": [ "canvg" ],
             "preserveSymlinks": true,
             "outputPath": {
               "base": "dist/app"
             },
             "index": "projects/app/src/index.html",
             "polyfills": [
+              "zone.js",
               "projects/app/src/polyfills.ts",
               "@angular/localize/init"
             ],
@@ -80,33 +82,19 @@
             ],
             "scripts": [],
             "allowedCommonJsDependencies": [
-              "xml-utils",
-              "pbf",
-              "html2canvas",
-              "core-js",
-              "raf",
-              "rgbcolor",
-              "lru-cache",
-              "web-worker",
-              "dompurify",
-              "rbush",
-              "cssesc",
-              "font-family-papandreou",
-              "earcut",
-              "svgpath",
-              "lerc",
-              "color-name",
-              "localforage",
-              "fastpriorityqueue",
-              "color-convert",
-              "lodash.debounce",
-              "lodash.throttle",
-              "extend",
-              "urijs",
-              "mersenne-twister",
               "bitmap-sdf",
               "grapheme-splitter",
-              "nosleep.js"
+              "lerc",
+              "mersenne-twister",
+              "nosleep.js",
+              "protobufjs",
+              "urijs",
+              "cssesc",
+              "font-family-papandreou",
+              "svgpath",
+              "html2canvas",
+              "fastpriorityqueue",
+              "extend"
             ],
             "i18nMissingTranslation": "error",
             "browser": "projects/app/src/main.ts"

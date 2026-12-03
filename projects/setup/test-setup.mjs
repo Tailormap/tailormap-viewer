@@ -1,6 +1,6 @@
-// Shared Vitest setup file. A workspace's own `test-setup.ts` imports its app polyfills (which load
-// zone.js) and then this file. Plain JS because the Angular unit-test builder does not compile
-// TypeScript from node_modules.
+// Shared Vitest setup file. A workspace's own `test-setup.ts` imports its app polyfills and then this file.
+// zone.js itself is loaded by the unit-test builder, from the "polyfills" option of the app in angular.json.
+// Plain JS because the Angular unit-test builder does not compile TypeScript from node_modules.
 import 'zone.js/testing';
 import '@testing-library/jest-dom/vitest';
 import { TextEncoder, TextDecoder } from 'util';

@@ -9,6 +9,8 @@
  * @property {boolean} [icons] Copy the library's assets/icons to icons/ in the app.
  * @property {boolean} [rootAssets] Copy the library's assets/root to the root of the app.
  * @property {string[]} [styles] Style files, relative to the library's assets folder.
+ * @property {string[]} [allowedCommonJsDependencies] CommonJS dependencies of the library, added to the app's
+ *   allowedCommonJsDependencies so the build doesn't warn about them.
  * @property {Record<string, string>} [translations] Per locale, a translation file relative to the library's assets
  *   folder. Appended after the Tailormap translations, so it can also override their messages.
  */
@@ -88,6 +90,14 @@ function addLibraryToProject(project, packageName, config) {
     if (!styles.includes(file)) {
       styles.push(file);
       messages.push(`Added style ${file}`);
+    }
+  }
+
+  for (const dependency of config.allowedCommonJsDependencies ?? []) {
+    const allowed = buildOptions.allowedCommonJsDependencies ?? (buildOptions.allowedCommonJsDependencies = []);
+    if (!allowed.includes(dependency)) {
+      allowed.push(dependency);
+      messages.push(`Allowed CommonJS dependency ${dependency}`);
     }
   }
 

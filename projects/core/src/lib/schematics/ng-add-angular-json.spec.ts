@@ -8,6 +8,7 @@ const createProject = () => {
     options: {
       assets: [{ glob: '**/*', input: 'node_modules/@tailormap-viewer/core/assets/root', output: '.' }],
       styles: ['node_modules/@tailormap-viewer/core/assets/tailormap-styles.css'],
+      allowedCommonJsDependencies: ['pbf'],
     },
   };
   const serve = {
@@ -32,6 +33,7 @@ describe('addLibraryToProject', () => {
       icons: true,
       rootAssets: true,
       styles: ['timeline.css'],
+      allowedCommonJsDependencies: [ 'pbf', 'sql.js' ],
       translations: { nl: 'locale/messages.timeline.nl.xlf', de: 'locale/messages.timeline.de.xlf' },
     });
     expect(project.build.options.assets).toEqual([
@@ -43,6 +45,8 @@ describe('addLibraryToProject', () => {
       'node_modules/@tailormap-viewer/core/assets/tailormap-styles.css',
       'node_modules/@acme/timeline/assets/timeline.css',
     ]);
+    // An entry the app already has is not added again
+    expect(project.build.options.allowedCommonJsDependencies).toEqual([ 'pbf', 'sql.js' ]);
     // Appended after the Tailormap translations, also when the locale was a single string
     expect(project.extensions.i18n.locales.nl).toEqual({ translation: [
       'node_modules/@tailormap-viewer/core/assets/locale/messages.core.nl.xlf',
@@ -57,7 +61,7 @@ describe('addLibraryToProject', () => {
 
   test('changes nothing when run again', () => {
     const project = createProject();
-    const config = { icons: true, styles: ['timeline.css'], translations: { nl: 'locale/messages.timeline.nl.xlf' } };
+    const config = { icons: true, styles: ['timeline.css'], allowedCommonJsDependencies: ['sql.js'], translations: { nl: 'locale/messages.timeline.nl.xlf' } };
     addLibraryToProject(project, '@acme/timeline', config);
     const afterFirstRun = structuredClone(project);
     expect(addLibraryToProject(project, '@acme/timeline', config)).toEqual([]);

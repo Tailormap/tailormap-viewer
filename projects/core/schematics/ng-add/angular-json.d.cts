@@ -4,6 +4,7 @@ export interface TailormapLibraryConfig {
   icons?: boolean;
   rootAssets?: boolean;
   styles?: string[];
+  allowedCommonJsDependencies?: string[];
   translations?: Record<string, string>;
 }
 

@@ -32,6 +32,13 @@
       },
       "description": "Style files added to the app's styles, e.g. timeline-styles.css."
     },
+    "allowedCommonJsDependencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "CommonJS dependencies of the library, added to the app's allowedCommonJsDependencies so the build doesn't warn about them, e.g. [\"sql.js\"]."
+    },
     "translations": {
       "type": "object",
       "additionalProperties": {

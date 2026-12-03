@@ -3,7 +3,7 @@ import {
   BookmarkAttributeFilterModel, BookmarkFilterGroup, BookmarkPresetFilterModel, BookmarkSpatialFilterModel, CompactFilterBookmarkFragment,
 } from './application-bookmark-fragments';
 import { AttributeFilterModel, FilterGroupModel, FilterTypeEnum, SpatialFilterModel } from '@tailormap-viewer/api';
-import equal from 'fast-deep-equal';
+import { deepEqual } from 'fast-equals';
 import { FilterTypeHelper } from '../../filter';
 
 export class FilterBookmarkHelper {
@@ -188,7 +188,7 @@ export class FilterBookmarkHelper {
     if (currentPresetFilters.length > 0) {
       for (const currentPresetFilter of currentPresetFilters) {
         const configuredPresetFilter = filterState.configuredFilterGroups.find(fg => fg.id === currentPresetFilter.id && fg.source === 'PRESET');
-        if (!configuredPresetFilter || equal(currentPresetFilter, configuredPresetFilter)) {
+        if (!configuredPresetFilter || deepEqual(currentPresetFilter, configuredPresetFilter)) {
           continue;
         }
         const bookmarkFilter: BookmarkFilterGroup<BookmarkPresetFilterModel> = { id: currentPresetFilter.id, f: [] };
@@ -197,7 +197,7 @@ export class FilterBookmarkHelper {
         }
         for (const filter of currentPresetFilter.filters) {
           const configuredFilter = configuredPresetFilter.filters.find(f => f.id === filter.id);
-          if (!configuredFilter || equal(filter, configuredFilter)) {
+          if (!configuredFilter || deepEqual(filter, configuredFilter)) {
             continue;
           }
           const bf: BookmarkPresetFilterModel = { id: filter.id };
@@ -208,7 +208,7 @@ export class FilterBookmarkHelper {
             if (filter.condition !== configuredFilter.condition) {
               bf.c = filter.condition;
             }
-            if (!equal(filter.value, configuredFilter.value)) {
+            if (!deepEqual(filter.value, configuredFilter.value)) {
               bf.v = filter.value;
             }
           }
