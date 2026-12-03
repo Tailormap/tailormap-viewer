@@ -156,8 +156,9 @@ and how to change them.
 
 ## Adding extra functionality
 
-See the [tailormap-starter](https://github.com/Tailormap/tailormap-starter/) and [tailormap-hello-world](https://github.com/Tailormap/tailormap-hello-world/)
-repositories which demonstrate how you can add functionality to Tailormap by developing it in a separate repository.
+See the [tailormap-starter](https://github.com/Tailormap/tailormap-starter/) repository, which demonstrates how you can add functionality
+to Tailormap by developing it in a separate repository. Its configuration comes from the `@tailormap-viewer/setup` package (see
+[projects/setup](projects/setup/README.md)), which also upgrades it to a new Tailormap release.
 
 General GIS viewer functionality that fits in most viewers can be added in this repository by creating a pull request. If you add
 functionality that is very specific to your use case, or is not open source it is best to develop it in a separate repository and publish it as a NPM package with an Angular library.
