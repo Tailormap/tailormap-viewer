@@ -14,6 +14,10 @@ export class BaseComponentConfigHelper {
     BaseComponentConfigHelper.componentsDisabledByDefault.add(component);
   }
 
+  public static removeDefaultDisabledComponent(component: string) {
+    BaseComponentConfigHelper.componentsDisabledByDefault.delete(component);
+  }
+
   public static isComponentDisabledByDefault(component: string) {
     return BaseComponentConfigHelper.componentsDisabledByDefault.has(component);
   }
