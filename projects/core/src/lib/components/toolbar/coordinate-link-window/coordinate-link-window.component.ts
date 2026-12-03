@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { CoordinateHelper, MapClickToolConfigModel, MapClickToolModel, MapService, ToolTypeEnum } from '@tailormap-viewer/map';
+import { MapClickToolConfigModel, MapClickToolModel, MapService, ProjectionsHelper, ToolTypeEnum } from '@tailormap-viewer/map';
 import { selectComponentsConfigForType, selectComponentTitle } from '../../../state/core.selectors';
 import { BaseComponentTypeEnum, CoordinateLinkWindowConfigModel, CoordinateLinkWindowConfigUrlModel } from '@tailormap-viewer/api';
 import { combineLatest, filter, map, Observable, of, switchMap, tap } from 'rxjs';
@@ -150,7 +150,7 @@ export class CoordinateLinkWindowComponent implements OnInit, OnDestroy {
           }
           return this.mapService.getProjectionCode$()
             .pipe(take(1), map(mapProjection => {
-              return CoordinateHelper.projectCoordinates(mapCoordinates, mapProjection, currentUrl.projection);
+              return ProjectionsHelper.projectCoordinates(mapCoordinates, mapProjection, currentUrl.projection);
             }));
         }),
       ).subscribe(coordinates => {
@@ -183,7 +183,7 @@ export class CoordinateLinkWindowComponent implements OnInit, OnDestroy {
     return new Promise((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          const [ x, y ] = CoordinateHelper.projectCoordinates(
+          const [ x, y ] = ProjectionsHelper.projectCoordinates(
             [ pos.coords.longitude, pos.coords.latitude ],
             'EPSG:4326',
             projection,

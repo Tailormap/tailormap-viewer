@@ -4,7 +4,7 @@ import { CoordinateLinkWindowComponent } from './coordinate-link-window.componen
 import { of, Subject } from 'rxjs';
 import { CoordinateLinkWindowConfigModel } from '@tailormap-viewer/api';
 import { Store } from '@ngrx/store';
-import { CoordinateHelper } from '@tailormap-viewer/map';
+import { ProjectionsHelper } from '@tailormap-viewer/map';
 import userEvent from '@testing-library/user-event';
 import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
 
@@ -53,8 +53,8 @@ describe('CoordinateLinkWindowComponent', () => {
 
   test('should render button and open window on map click', async () => {
     // override window.open and projectCoordinates
-    const projectCoordinates = CoordinateHelper.projectCoordinates;
-    CoordinateHelper.projectCoordinates = vi.fn((mapCoordinates, mapProjection, targetProjection) => {
+    const projectCoordinates = ProjectionsHelper.projectCoordinates;
+    ProjectionsHelper.projectCoordinates = vi.fn((mapCoordinates, mapProjection, targetProjection) => {
       if (targetProjection === 'EPSG:4326') {
         return [ 52, 52 ];
       }
@@ -80,12 +80,12 @@ describe('CoordinateLinkWindowComponent', () => {
     );
     // restore window.open and projectCoordinates
     window.open = windowOpen;
-    CoordinateHelper.projectCoordinates = projectCoordinates;
+    ProjectionsHelper.projectCoordinates = projectCoordinates;
   });
 
   test('should open window with GPS and click coordinates on map click', async () => {
-    const projectCoordinates = CoordinateHelper.projectCoordinates;
-    CoordinateHelper.projectCoordinates = vi.fn((mapCoordinates, mapProjection, targetProjection) => {
+    const projectCoordinates = ProjectionsHelper.projectCoordinates;
+    ProjectionsHelper.projectCoordinates = vi.fn((mapCoordinates, mapProjection, targetProjection) => {
       if (targetProjection === 'EPSG:4326') {
         return [ 52, 52 ];
       }
@@ -111,7 +111,7 @@ describe('CoordinateLinkWindowComponent', () => {
     );
 
     window.open = windowOpen;
-    CoordinateHelper.projectCoordinates = projectCoordinates;
+    ProjectionsHelper.projectCoordinates = projectCoordinates;
   });
 
 });
