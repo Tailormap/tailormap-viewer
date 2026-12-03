@@ -45,8 +45,12 @@ jobs:
           COMPOSE_FILE: docker-compose.yml:docker-compose.traefik.yml:ci/docker-compose.pr.yml
           COMPOSE_PROJECT_NAME: tailormap-${{ env.VERSION_TAG }}
           VERSION: ${{ env.VERSION_TAG }}
+        # A PR deployed with a tailormap-api pull request (ci/docker-compose.pr-api.yml) also has database and Solr containers and
+        # volumes. ci/docker-compose.pr.yml resets those services, so the containers are removed as orphans. Remove any volumes of the
+        # project which are left explicitly.
         run: |
           docker compose down --rmi all --volumes --remove-orphans
+          docker volume ls --quiet --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}" | xargs --no-run-if-empty docker volume rm
           docker image prune --force
 
       - name: 'Remove GitHub deployment and environment'
