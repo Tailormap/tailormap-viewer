@@ -172,16 +172,19 @@ export class MapService {
         followsLayerOrder: config?.followsLayerOrder,
       }, vectorLayerStyle),
       featureGeometry$,
+      this.getProjectionCode$(),
     ])
       .pipe(
-        tap(([ vectorLayer, featureGeometry ]) => {
+        tap(([ vectorLayer, featureGeometry, projectionCode ]) => {
           if (!vectorLayer) {
             return;
           }
           vectorLayer.getSource()?.getFeatures().forEach(feature => {
             vectorLayer.getSource()?.removeFeature(feature);
           });
-          const featureModels = FeatureHelper.getFeatures(featureGeometry, vectorLayer.getSource()?.getProjection()?.getCode());
+          // A FeatureModel with a crs is converted to the projection of the source, or else of the map (a vector source has none by default)
+          const targetProjection = vectorLayer.getSource()?.getProjection()?.getCode() ?? projectionCode;
+          const featureModels = FeatureHelper.getFeatures(featureGeometry, targetProjection);
           featureModels.forEach(feature => {
             vectorLayer.getSource()?.addFeature(feature);
           });
