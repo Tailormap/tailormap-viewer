@@ -7,7 +7,24 @@ import equal from 'fast-deep-equal';
 import { FilterTypeHelper } from '../../filter';
 
 export class FilterBookmarkHelper {
-  public static fragmentFromFilterState(filterState: FilterState): CompactFilterBookmarkFragment {
+  /**
+   * Filters on user layers (origin 'user') are left out, like the user layers themselves: their ids are removed from each filter
+   * group, and a group with only user layers is dropped.
+   */
+  public static fragmentFromFilterState(filterState: FilterState, userLayerIds: Set<string> = new Set()): CompactFilterBookmarkFragment {
+    if (userLayerIds.size > 0) {
+      const currentFilterGroups = filterState.currentFilterGroups.flatMap(fg => {
+        const layerIds = fg.layerIds.filter(id => !userLayerIds.has(id));
+        if (layerIds.length === fg.layerIds.length) {
+          return [fg];
+        }
+        const filters = fg.filters.map(f => FilterTypeHelper.isSpatialFilter(f)
+          ? { ...f, geometryColumns: f.geometryColumns.filter(gc => !userLayerIds.has(gc.layerId)) }
+          : f);
+        return layerIds.length > 0 ? [{ ...fg, layerIds, filters }] : [];
+      });
+      filterState = { ...filterState, currentFilterGroups };
+    }
     const bookmarkData: CompactFilterBookmarkFragment = {};
     FilterBookmarkHelper.addAttributeFilterGroupsToBookmark(bookmarkData, filterState);
     FilterBookmarkHelper.addSpatialFilterGroupsToBookmark(bookmarkData, filterState);

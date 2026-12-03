@@ -296,11 +296,15 @@ export class ApplicationBookmarkService {
     return combineLatest([
       this.store$.select(selectFilterState),
       this.store$.select(selectLoadStatus),
+      this.store$.select(selectLayers),
     ]).pipe(
       filter(([ , loadStatus ]) => loadStatus === LoadingStateEnum.LOADED),
       takeUntilDestroyed(this.destroyRef),
       debounceTime(250),
-      map(([filterState]) => FilterBookmarkHelper.fragmentFromFilterState(filterState)),
+      map(([ filterState, , layers ]) => FilterBookmarkHelper.fragmentFromFilterState(
+        filterState,
+        new Set(layers.filter(l => l.origin === 'user').map(l => l.id)),
+      )),
     );
   }
 
