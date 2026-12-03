@@ -3,7 +3,7 @@ import { Selection3dModel } from '../../models/selection3d.model';
 import { Observable, Subject } from 'rxjs';
 import { AttributeType } from '@tailormap-viewer/api';
 import { ColorHelper } from '@tailormap-viewer/shared';
-import { CoordinateHelper } from '../../helpers/coordinate.helper';
+import { ProjectionsHelper } from '../../helpers/projections.helper';
 
 export class CesiumEventManager {
 
@@ -53,11 +53,16 @@ export class CesiumEventManager {
     let pos: { x: number; y: number; z: number };
 
     if (projection2D) {
-      const coordinatesInProjection = CoordinateHelper.projectCoordinates(
-        [ cartographicPosition.longitude * 180 / Math.PI, cartographicPosition.latitude * 180 / Math.PI ],
-        '+proj=longlat +ellps=WGS84 +datum=WGS84 +units=degrees +no_defs',
-        projection2D,
-      );
+      const coordinatesInProjection = ProjectionsHelper.projectCoordinates([
+        cartographicPosition.longitude * 180 / Math.PI,
+          cartographicPosition.latitude * 180 / Math.PI ],
+        // `+proj=longlat +ellps=WGS84 +datum=WGS84 +units=degrees +no_defs` represents geographic WGS 84,
+        // commonly identified as **EPSG:4326**. In this code, coordinates are passed as `[longitude, latitude]`;
+        // EPSG:4326’s formal axis order is latitude, longitude, but the PROJ string and typical GIS usage here
+        // use longitude, latitude.
+        // '+proj=longlat +ellps=WGS84 +datum=WGS84 +units=degrees +no_defs',
+        'WGS84',
+        projection2D);
       pos = { x: coordinatesInProjection[0], y: coordinatesInProjection[1], z: cartographicPosition.height };
     } else {
       const projection = new Cesium.WebMercatorProjection;

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { CoordinateHelper, MapService, MousePositionToolConfigModel, MousePositionToolModel, ToolTypeEnum } from '@tailormap-viewer/map';
+import { MapService, MousePositionToolConfigModel, MousePositionToolModel, ProjectionsHelper, ToolTypeEnum } from '@tailormap-viewer/map';
 import { combineLatest, map, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
 import {
   BaseComponentTypeEnum,
@@ -107,7 +107,7 @@ export class MouseCoordinatesComponent implements OnInit, OnDestroy {
       try {
         const projectedCoordinates = targetProjection === mapProjection
           ? mapCoordinates
-          : CoordinateHelper.projectCoordinates(mapCoordinates, mapProjection, targetProjection);
+          : ProjectionsHelper.projectCoordinates(mapCoordinates, mapProjection, targetProjection);
 
         return [{
           id: display.id || `coordinate-display-${index}`,

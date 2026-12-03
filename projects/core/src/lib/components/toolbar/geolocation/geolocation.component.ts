@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { CoordinateHelper, MapService } from '@tailormap-viewer/map';
+import { CoordinateHelper, MapService, ProjectionsHelper } from '@tailormap-viewer/map';
 import { Subject, take } from 'rxjs';
 import { BaseComponentTypeEnum, FeatureModel, GeolocationConfigModel } from '@tailormap-viewer/api';
 import { ApplicationStyleService } from '../../../services/application-style.service';
@@ -93,7 +93,7 @@ export class GeolocationComponent implements OnInit {
     this.mapService.getProjectionCode$()
       .pipe(take(1))
       .subscribe(projectionCode => {
-          const location = CoordinateHelper.projectCoordinates([ pos.coords.longitude, pos.coords.latitude ], 'EPSG:4326', projectionCode);
+          const location = ProjectionsHelper.projectCoordinates([ pos.coords.longitude, pos.coords.latitude ], 'EPSG:4326', projectionCode);
 
           const pointWkt = `POINT(${location[0]} ${location[1]})`;
           const circleWkt = CoordinateHelper.circleFromWGS84CoordinatesAndRadius([ pos.coords.longitude, pos.coords.latitude ], pos.coords.accuracy, projectionCode);

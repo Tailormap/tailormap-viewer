@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef, signal } from '@angular/core';
 import { Subject, switchMap, takeUntil, tap } from 'rxjs';
 import {
-  CoordinateHelper, MapClickToolConfigModel, MapClickToolModel, MapService, ToolTypeEnum,
+  MapClickToolConfigModel, MapClickToolModel, MapService, ProjectionsHelper, ToolTypeEnum,
 } from '@tailormap-viewer/map';
 import { map, take } from 'rxjs/operators';
 import { ApplicationStyleService } from '../../../services/application-style.service';
@@ -76,7 +76,7 @@ export class StreetviewComponent implements OnInit, OnDestroy {
             { __fid: 'streetview-point', geometry: `POINT(${mapClick.mapCoordinates[0]} ${mapClick.mapCoordinates[1]})`, attributes: {} },
           ]);
 
-          const coords = CoordinateHelper.projectCoordinates(
+          const coords = ProjectionsHelper.projectCoordinates(
             [ mapClick.mapCoordinates[0], mapClick.mapCoordinates[1] ],
             this.mapCRS,
             'EPSG:4326');
