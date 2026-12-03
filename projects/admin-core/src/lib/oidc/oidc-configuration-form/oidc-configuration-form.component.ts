@@ -14,7 +14,7 @@ import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular
 import { NgClass } from '@angular/common';
 import { SelectUploadComponent } from '../../shared/components/select-upload/select-upload-button/select-upload.component';
 import { AutoFocusDirective } from '@tailormap-viewer/shared';
-import { UploadCategoryEnum } from "@tailormap-viewer/api";
+import { TailormapApiConstants, UploadCategoryEnum } from '@tailormap-viewer/api';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { SelectUploadTexts } from '../../shared/components/select-upload/select-upload-dialog/select-upload-dialog.component';
 
@@ -66,7 +66,7 @@ export class OIDCConfigurationFormComponent implements OnInit, OnDestroy {
   }
 
   public get redirectUrl(): string | undefined {
-      return `${window.location.protocol}//${window.location.host}/api/oauth2/callback`;
+      return `${window.location.protocol}//${window.location.host}${TailormapApiConstants.BASE_URL}/oauth2/callback`;
   }
 
   public get daysUntilExpiry(): number {
