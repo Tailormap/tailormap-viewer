@@ -66,8 +66,8 @@
   },
   "devDependencies": {
     "@angular-eslint/builder": "^22.5.0",
-    "@angular/build": "~22.2.5",
-    "@angular/cli": "~22.2.5",
+    "@angular/build": "^22.2.5",
+    "@angular/cli": "^22.2.5",
     "@angular/compiler-cli": "^22.2.3",
     "@angular/localize": "^22.2.3",
     "@stylistic/eslint-plugin": "^5.10.0",
@@ -90,7 +90,7 @@
     "ng-extract-i18n-merge": "^3.4.0",
     "ng-packagr": "^22.2.0",
     "semver": "^7.8.6",
-    "typescript": "^6.0.3",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.70.0",
     "vitest": "^4.1.12"
   },
