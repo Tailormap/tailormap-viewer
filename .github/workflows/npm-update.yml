@@ -1,0 +1,57 @@
+name: 'npm update'
+
+# Weekly PR with the result of `npm update` (package-lock.json within the ranges in package.json). The PR description
+# lists what changed and what `npm outdated` still reports, for updating by hand. The PR is created or updated on a fixed
+# branch, so there is at most one open.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Wednesday 8:00 CET (9:00 CEST), cron is in UTC
+    - cron: '0 7 * * WED'
+
+permissions:
+  contents: read
+
+env: # Keep this in sync with test-and-deploy.yml
+  NODE_VERSION: "lts/Lithium"
+
+jobs:
+  npm-update:
+    name: 'npm update'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: 'Install'
+        run: npm ci
+
+      - name: 'npm update'
+        run: |
+          cp package-lock.json "$RUNNER_TEMP/package-lock.before.json"
+          npm update
+          node .github/scripts/npm-update-report.mjs "$RUNNER_TEMP/package-lock.before.json" > "$RUNNER_TEMP/pr-body.md"
+          cat "$RUNNER_TEMP/pr-body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 'Create or update pull request'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          # A PR created with GITHUB_TOKEN doesn't trigger the 'Test and deploy' workflow. Set the NPM_UPDATE_TOKEN secret
+          # (fine-grained PAT or GitHub App token with contents and pull-requests write) to have CI run on the PR.
+          token: ${{ secrets.NPM_UPDATE_TOKEN || secrets.GITHUB_TOKEN }}
+          branch: 'npm-update'
+          delete-branch: true
+          commit-message: 'npm update'
+          title: 'npm update'
+          body-path: ${{ runner.temp }}/pr-body.md
+          labels: |
+            dependencies
