@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef, signal } from '@angular/core';
 import { Subject, switchMap, takeUntil, tap } from 'rxjs';
 import {
-  MapClickToolConfigModel, MapClickToolModel, MapService, ProjectionsHelper, ToolTypeEnum,
+  MapClickToolConfigModel, MapClickToolModel, MapService, ToolTypeEnum,
 } from '@tailormap-viewer/map';
 import { map, take } from 'rxjs/operators';
 import { ApplicationStyleService } from '../../../services/application-style.service';
@@ -71,16 +71,16 @@ export class StreetviewComponent implements OnInit, OnDestroy {
           this.tool = tool.id;
         }),
         switchMap(({ tool }) => tool.mapClick$),
-        map(mapClick => {
+        switchMap(mapClick => {
           this.streetviewLocation.next([
             { __fid: 'streetview-point', geometry: `POINT(${mapClick.mapCoordinates[0]} ${mapClick.mapCoordinates[1]})`, attributes: {} },
           ]);
 
-          const coords = ProjectionsHelper.projectCoordinates(
+          return this.mapService.projectCoordinates$(
             [ mapClick.mapCoordinates[0], mapClick.mapCoordinates[1] ],
             this.mapCRS,
-            'EPSG:4326');
-          return { lon: coords[0], lat: coords[1] };
+            'EPSG:4326',
+          ).pipe(map(coords => ({ lon: coords[0], lat: coords[1] })));
         })).subscribe(
       wgsCoord => {
         const url = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${wgsCoord.lat}%2C${wgsCoord.lon}`;

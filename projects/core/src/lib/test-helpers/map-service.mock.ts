@@ -1,6 +1,12 @@
-import { BehaviorSubject, Observable, of, Subject } from 'rxjs';
-import { MapService, MapViewDetailsModel, ToolTypeEnum } from '@tailormap-viewer/map';
+import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
+import { MapService, MapViewDetailsModel, ProjectionsHelper, ToolTypeEnum } from '@tailormap-viewer/map';
+import { TailormapApiV1ServiceModel } from '@tailormap-viewer/api';
 import { vi } from 'vitest';
+
+// An API that knows no projections, so only the projections registered with proj4 can be used
+const noProjectionsApi = {
+  getProjectionWKT$: () => throwError(() => new Error('Not found')),
+} as unknown as TailormapApiV1ServiceModel;
 
 export const getMapServiceMock = (
   createdTool: ((type: ToolTypeEnum) => any) | null = null,
@@ -59,6 +65,8 @@ export const getMapServiceMock = (
     zoomOut: vi.fn(),
     zoomToInitialExtent: vi.fn(),
     getProjectionCode$: vi.fn(() => of(projectionCode || 'EPSG:4326')),
+    projectCoordinates$: vi.fn((coords: [number, number], fromProjection: string, toProjection: string) =>
+      ProjectionsHelper.projectCoordinates$(coords, fromProjection, toProjection, noProjectionsApi)),
     getLayerManager$: vi.fn(() => of({ getLegendUrl: (layerId: string) => `layer-${layerId}-url-from-service` })),
     getPointerDrag$: vi.fn(() => new Subject().asObservable()),
     switch3D: vi.fn(),

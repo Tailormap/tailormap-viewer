@@ -9,6 +9,7 @@ import { Vector as VectorLayer } from 'ol/layer';
 import { Vector as VectorSource } from 'ol/source';
 import { Point } from 'ol/geom';
 import { fromLonLat, get as getProjection } from 'ol/proj';
+import { TAILORMAP_API_V1_SERVICE, TailormapApiV1MockService } from '@tailormap-viewer/api';
 
 // Note: `vi.mock` on relative imports is not supported by the Angular unit-test builder
 // ("Please use Angular TestBed for mocking dependencies"), so OpenLayersMap is stubbed via
@@ -29,6 +30,7 @@ describe('MapService', () => {
       providers: [
         { provide: NgZone, useFactory: () => new NgZone({}) },
         { provide: HttpXsrfTokenExtractor, useValue: ngHttpXsrfTokenExtractor },
+        { provide: TAILORMAP_API_V1_SERVICE, useClass: TailormapApiV1MockService },
         MapService,
       ],
     });
