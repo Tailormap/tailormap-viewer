@@ -62,7 +62,7 @@ export class CesiumEventManager {
         // EPSG:4326’s formal axis order is latitude, longitude, but the PROJ string and typical GIS usage here
         // use longitude, latitude.
         // '+proj=longlat +ellps=WGS84 +datum=WGS84 +units=degrees +no_defs',
-        'WGS84',
+'EPSG:4326',
         projection2D,
         this.api,
       ).pipe(map(([ x, y ]) => ({ x, y, z: cartographicPosition.height })))
