@@ -1,7 +1,11 @@
 import { register } from 'ol/proj/proj4.js';
 import { Proj4Helper } from './proj4.helper';
+import { catchError, finalize, map, Observable, of, shareReplay } from 'rxjs';
+import { TailormapApiV1ServiceModel } from '@tailormap-viewer/api';
 
 export class ProjectionsHelper {
+
+  private static pendingProjectionRequests = new Map<string, Observable<boolean>>();
 
   public static initProjection(
     projection: string,
@@ -15,12 +19,42 @@ export class ProjectionsHelper {
     register(Proj4Helper.proj4);
   }
 
+  /**
+   * Make sure a projection is registered with proj4 and OpenLayers. If it is not registered yet, the WKT definition is
+   * fetched from the API and registered. Concurrent requests for the same projection share a single API call.
+   *
+   * @returns an observable emitting true when the projection is (now) registered, false if it could not be fetched
+   */
+  public static ensureProjection$(projection: string, api: TailormapApiV1ServiceModel): Observable<boolean> {
+    if (Proj4Helper.proj4.defs(projection)) {
+      return of(true);
+    }
+    const pending = ProjectionsHelper.pendingProjectionRequests.get(projection);
+    if (pending) {
+      return pending;
+    }
+    const request$ = api.getProjectionWKT$(projection).pipe(
+      map(response => {
+        if (!response?.value) {
+          return false;
+        }
+        ProjectionsHelper.initProjection(projection, response.value);
+        return !!Proj4Helper.proj4.defs(projection);
+      }),
+      catchError(() => of(false)),
+      finalize(() => ProjectionsHelper.pendingProjectionRequests.delete(projection)),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    ProjectionsHelper.pendingProjectionRequests.set(projection, request$);
+    return request$;
+  }
+
+  /**
+   * Synchronously check a projection is registered. Use ensureProjection$() first to fetch and register an unknown
+   * projection from the API.
+   */
   public static ensureProjection(projection: string) {
     if (!Proj4Helper.proj4.defs(projection)) {
-      // TODO this can call out to the API to fetch the definition for a projection and register it if it is not registered,
-      //      but for now we just throw an error.
-      //      The API will be created as part of https://b3partners.atlassian.net/browse/HTM-2456 after the API is
-      //      built, see https://b3partners.atlassian.net/browse/HTM-2455
       throw new Error(`Projection "${projection}" is not registered in proj4`);
     }
   }
