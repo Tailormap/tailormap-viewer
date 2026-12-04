@@ -1,5 +1,7 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import { get as getProjection, transform } from 'ol/proj.js';
+import { firstValueFrom, of, throwError } from 'rxjs';
+import { TailormapApiV1ServiceModel } from '@tailormap-viewer/api';
 import { ProjectionsHelper, registerProjection } from './projections.helper';
 
 describe('ensureProjection', () => {
@@ -56,6 +58,44 @@ describe('projectCoordinates', () => {
       .toThrow('Projection "TEST:missing-source" is not registered in proj4');
     expect(() => ProjectionsHelper.projectCoordinates([ 0, 0 ], 'EPSG:4326', 'TEST:missing-target'))
       .toThrow('Projection "TEST:missing-target" is not registered in proj4');
+  });
+
+});
+
+describe('ensureProjection$', () => {
+
+  // eslint-disable-next-line max-len
+  const utm32Wkt = 'PROJCS["ETRS89 / UTM zone 32N",GEOGCS["ETRS89",DATUM["European_Terrestrial_Reference_System_1989",SPHEROID["GRS 1980",6378137,298.257222101]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",9],PARAMETER["scale_factor",0.9996],PARAMETER["false_easting",500000],PARAMETER["false_northing",0],UNIT["metre",1]]';
+
+  const createApi = (getProjectionWKT$: TailormapApiV1ServiceModel['getProjectionWKT$']) =>
+    ({ getProjectionWKT$: vi.fn(getProjectionWKT$) }) as unknown as TailormapApiV1ServiceModel & { getProjectionWKT$: ReturnType<typeof vi.fn> };
+
+  test('does not call the API for a registered projection', async () => {
+    const api = createApi(() => of({ key: 'EPSG:4326', value: '', object: '' }));
+    expect(await firstValueFrom(ProjectionsHelper.ensureProjection$('EPSG:4326', api))).toBe(true);
+    expect(api.getProjectionWKT$).not.toHaveBeenCalled();
+  });
+
+  test('fetches and registers an unknown projection once', async () => {
+    const api = createApi(code => of({ key: code, value: utm32Wkt, object: utm32Wkt }));
+    const [ first, second ] = await Promise.all([
+      firstValueFrom(ProjectionsHelper.ensureProjection$('TEST:fetched-utm32', api)),
+      firstValueFrom(ProjectionsHelper.ensureProjection$('TEST:fetched-utm32', api)),
+    ]);
+    expect(first).toBe(true);
+    expect(second).toBe(true);
+    expect(api.getProjectionWKT$).toHaveBeenCalledTimes(1);
+    expect(api.getProjectionWKT$).toHaveBeenCalledWith('TEST:fetched-utm32');
+    expect(() => ProjectionsHelper.ensureProjection('TEST:fetched-utm32')).not.toThrow();
+    const [ x, y ] = ProjectionsHelper.projectCoordinates([ 9, 0 ], 'EPSG:4326', 'TEST:fetched-utm32');
+    expect(x).toBeCloseTo(500000, 0);
+    expect(y).toBeCloseTo(0, 0);
+  });
+
+  test('emits false when the API call fails', async () => {
+    const api = createApi(() => throwError(() => new Error('404')));
+    expect(await firstValueFrom(ProjectionsHelper.ensureProjection$('TEST:unknown-remote', api))).toBe(false);
+    expect(() => ProjectionsHelper.ensureProjection('TEST:unknown-remote')).toThrow();
   });
 
 });
