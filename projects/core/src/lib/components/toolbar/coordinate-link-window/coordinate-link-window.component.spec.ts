@@ -4,7 +4,6 @@ import { CoordinateLinkWindowComponent } from './coordinate-link-window.componen
 import { of, Subject } from 'rxjs';
 import { CoordinateLinkWindowConfigModel } from '@tailormap-viewer/api';
 import { Store } from '@ngrx/store';
-import { ProjectionsHelper } from '@tailormap-viewer/map';
 import userEvent from '@testing-library/user-event';
 import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
 
@@ -26,7 +25,10 @@ const setup = async (withConfig?: boolean) => {
   const mapServiceMock = getMapServiceMock(tool => ({
     id: 'map-click',
     mapClick$: mapClickSubject.asObservable(),
-  }), 'EPSG:28992');
+  }), 'EPSG:28992', {
+    projectCoordinates$: vi.fn((mapCoordinates: [number, number], _mapProjection: string, targetProjection: string) =>
+      of(targetProjection === 'EPSG:4326' ? [ 52, 52 ] : mapCoordinates)),
+  });
   await render(CoordinateLinkWindowComponent, {
     imports: [],
     providers: [
@@ -52,14 +54,7 @@ describe('CoordinateLinkWindowComponent', () => {
   });
 
   test('should render button and open window on map click', async () => {
-    // override window.open and projectCoordinates
-    const projectCoordinates = ProjectionsHelper.projectCoordinates;
-    ProjectionsHelper.projectCoordinates = vi.fn((mapCoordinates, mapProjection, targetProjection) => {
-      if (targetProjection === 'EPSG:4326') {
-        return [ 52, 52 ];
-      }
-      return mapCoordinates;
-    });
+    // override window.open
     const windowOpen = window.open;
     window.open = vi.fn();
     // run tests
@@ -78,19 +73,11 @@ describe('CoordinateLinkWindowComponent', () => {
     expect(window.open).toHaveBeenCalledWith(
       'http://test2.com/#@52,52,18', '_blank', 'popup=1, noopener, noreferrer',
     );
-    // restore window.open and projectCoordinates
+    // restore window.open
     window.open = windowOpen;
-    ProjectionsHelper.projectCoordinates = projectCoordinates;
   });
 
   test('should open window with GPS and click coordinates on map click', async () => {
-    const projectCoordinates = ProjectionsHelper.projectCoordinates;
-    ProjectionsHelper.projectCoordinates = vi.fn((mapCoordinates, mapProjection, targetProjection) => {
-      if (targetProjection === 'EPSG:4326') {
-        return [ 52, 52 ];
-      }
-      return mapCoordinates;
-    });
     const windowOpen = window.open;
     window.open = vi.fn();
     Object.defineProperty(navigator, 'geolocation', {
@@ -111,7 +98,6 @@ describe('CoordinateLinkWindowComponent', () => {
     );
 
     window.open = windowOpen;
-    ProjectionsHelper.projectCoordinates = projectCoordinates;
   });
 
 });

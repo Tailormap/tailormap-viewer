@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { MapService, MousePositionToolConfigModel, MousePositionToolModel, ProjectionsHelper, ToolTypeEnum } from '@tailormap-viewer/map';
-import { combineLatest, map, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
+import { MapService, MousePositionToolConfigModel, MousePositionToolModel, ToolTypeEnum } from '@tailormap-viewer/map';
+import { catchError, combineLatest, forkJoin, map, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
 import {
   BaseComponentTypeEnum,
   MOUSE_COORDINATES_MAP_PROJECTION,
@@ -61,15 +61,15 @@ export class MouseCoordinatesComponent implements OnInit, OnDestroy {
             return this.getDefaultCoordinates$(mouseMove.mapCoordinates);
           }
 
-          const configuredCoordinates = this.getConfiguredCoordinates(
+          return this.getConfiguredCoordinates$(
             mouseMove.mapCoordinates,
             config.displays,
             mapProjection,
+          ).pipe(
+            switchMap(configuredCoordinates => configuredCoordinates.length > 0
+              ? of(configuredCoordinates)
+              : this.getDefaultCoordinates$(mouseMove.mapCoordinates)),
           );
-
-          return configuredCoordinates.length > 0
-            ? of(configuredCoordinates)
-            : this.getDefaultCoordinates$(mouseMove.mapCoordinates);
         }),
       );
   }
@@ -94,30 +94,29 @@ export class MouseCoordinatesComponent implements OnInit, OnDestroy {
       );
   }
 
-  private getConfiguredCoordinates(
+  private getConfiguredCoordinates$(
     mapCoordinates: [number, number],
     displays: MouseCoordinatesDisplayConfigModel[],
     mapProjection: string,
-  ): MouseCoordinatesDisplayValue[] {
-    return displays.flatMap((display, index) => {
+  ): Observable<MouseCoordinatesDisplayValue[]> {
+    return forkJoin(displays.map((display, index): Observable<MouseCoordinatesDisplayValue[]> => {
       const targetProjection = display.projection === MOUSE_COORDINATES_MAP_PROJECTION
         ? mapProjection
         : display.projection;
 
-      try {
-        const projectedCoordinates = targetProjection === mapProjection
-          ? mapCoordinates
-          : ProjectionsHelper.projectCoordinates(mapCoordinates, mapProjection, targetProjection);
+      const projectedCoordinates$ = targetProjection === mapProjection
+        ? of(mapCoordinates)
+        : this.mapService.projectCoordinates$(mapCoordinates, mapProjection, targetProjection);
 
-        return [{
+      return projectedCoordinates$.pipe(
+        map(projectedCoordinates => [{
           id: display.id || `coordinate-display-${index}`,
           label: display.label?.trim() || targetProjection,
           coordinates: this.formatCoordinates(projectedCoordinates, targetProjection, display.format),
-        }];
-      } catch {
-        return [];
-      }
-    });
+        }]),
+        catchError(() => of([])),
+      );
+    })).pipe(map(values => values.flat()));
   }
 
   private formatCoordinates(

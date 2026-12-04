@@ -1,13 +1,16 @@
 import type { Cartesian3, Cartographic, Cesium3DTileFeature, PostProcessStage, Scene, Camera, Cartesian2 } from 'cesium';
 import { Selection3dModel } from '../../models/selection3d.model';
-import { Observable, Subject } from 'rxjs';
-import { AttributeType } from '@tailormap-viewer/api';
+import { map, Observable, of, Subject } from 'rxjs';
+import { AttributeType, TailormapApiV1ServiceModel } from '@tailormap-viewer/api';
 import { ColorHelper } from '@tailormap-viewer/shared';
 import { ProjectionsHelper } from '../../helpers/projections.helper';
 
 export class CesiumEventManager {
 
   private map3DClickEvent: Subject<Selection3dModel> = new Subject<Selection3dModel>();
+
+  constructor(private api: TailormapApiV1ServiceModel) {
+  }
 
   public initClickEvent(
     scene3D: Scene,
@@ -50,24 +53,34 @@ export class CesiumEventManager {
     const pickedFeature: Cesium3DTileFeature | unknown = scene3D.pick(windowPosition);
     const positionEarthCentered: Cartesian3 = scene3D.pickPosition(windowPosition);
     const cartographicPosition: Cartographic = Cesium.Ellipsoid.WGS84.cartesianToCartographic(positionEarthCentered);
-    let pos: { x: number; y: number; z: number };
-
-    if (projection2D) {
-      const coordinatesInProjection = ProjectionsHelper.projectCoordinates([
+    const position$: Observable<{ x: number; y: number; z: number }> = projection2D
+      ? ProjectionsHelper.projectCoordinates$([
         cartographicPosition.longitude * 180 / Math.PI,
-          cartographicPosition.latitude * 180 / Math.PI ],
+        cartographicPosition.latitude * 180 / Math.PI ],
         // `+proj=longlat +ellps=WGS84 +datum=WGS84 +units=degrees +no_defs` represents geographic WGS 84,
         // commonly identified as **EPSG:4326**. In this code, coordinates are passed as `[longitude, latitude]`;
         // EPSG:4326’s formal axis order is latitude, longitude, but the PROJ string and typical GIS usage here
         // use longitude, latitude.
         // '+proj=longlat +ellps=WGS84 +datum=WGS84 +units=degrees +no_defs',
         'WGS84',
-        projection2D);
-      pos = { x: coordinatesInProjection[0], y: coordinatesInProjection[1], z: cartographicPosition.height };
-    } else {
-      const projection = new Cesium.WebMercatorProjection;
-      pos = projection.project(cartographicPosition);
-    }
+        projection2D,
+        this.api,
+      ).pipe(map(([ x, y ]) => ({ x, y, z: cartographicPosition.height })))
+      : of(new Cesium.WebMercatorProjection().project(cartographicPosition));
+    position$.subscribe({
+      next: pos => this.handlePickedFeature(scene3D, silhouette, getLayerId, windowPosition, pickedFeature, pos),
+      error: err => console.error('Could not project the clicked 3D position', err),
+    });
+  }
+
+  private handlePickedFeature(
+    scene3D: Scene,
+    silhouette: PostProcessStage,
+    getLayerId: (index: number) => string | null,
+    windowPosition: Cartesian2,
+    pickedFeature: Cesium3DTileFeature | unknown,
+    pos: { x: number; y: number; z: number },
+  ): void {
     if (!this.isCesium3DTileFeature(pickedFeature)) {
       silhouette.selected = [];
       this.map3DClickEvent.next({ position: pos, mouseCoordinates: windowPosition });
