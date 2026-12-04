@@ -6,10 +6,14 @@ released together with the `@tailormap-viewer/*` libraries.
 ## Upgrading a workspace
 
 ```bash
-npm install -D @tailormap-viewer/setup@latest
+npm install -D -E @tailormap-viewer/setup@latest
 npx tm-upgrade
-npm install
+npm update
 ```
+
+Workspaces have this as `npm run upgrade-tailormap [-- <version>]`. `npm update` installs the new versions and also
+updates the other packages in `package-lock.json` within their version ranges, so each Tailormap upgrade refreshes the
+lock file. Prefer it over deleting `package-lock.json`, which re-resolves the whole tree at once.
 
 `tm-upgrade` writes the dependency versions of the Tailormap release into `package.json`: the Tailormap libraries,
 Angular, the build, lint and test tooling, and everything else the viewer uses. Dependencies the workspace adds itself
