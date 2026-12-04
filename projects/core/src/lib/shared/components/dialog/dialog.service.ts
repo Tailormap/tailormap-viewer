@@ -71,6 +71,27 @@ export class DialogService {
     });
     this.layoutService.setLeftPadding(maxDialogLeftWidth);
     this.layoutService.setRightPadding(maxDialogRightWidth);
+    this.updateToggleLabels(maxDialogLeftWidth, maxDialogRightWidth);
+  }
+
+  /**
+   * Hides the labels on the background toggle (via the `hide-toggle-labels` class) when the dialogs push the toggle
+   * and the controls on the top left into each other. Uses offsetLeft/offsetWidth because those ignore the CSS transforms
+   * that move the controls next to the dialogs (which are still transitioning at this point); the transforms are added here,
+   * matching the `has-dialog-left` / `has-dialog-right` rules in the base layout.
+   */
+  private updateToggleLabels(dialogLeft: number, dialogRight: number) {
+    const toggleControls = this.rootElement.querySelector<HTMLElement>('.map-controls-right:has(tm-background-layer-toggle)');
+    if (!toggleControls) {
+      return;
+    }
+    const leftControls = this.rootElement.querySelector<HTMLElement>('.map-controls-left:not(.map-controls-left--on-bottom)');
+    const bodyMargin = parseFloat(getComputedStyle(this.rootElement).getPropertyValue('--body-margin')) || 0;
+    // Measure with labels visible, the class is set again before the browser paints
+    this.rootElement.classList.remove('hide-toggle-labels');
+    const leftEnd = (leftControls ? leftControls.offsetLeft + leftControls.offsetWidth : 0) + dialogLeft;
+    const toggleStart = toggleControls.offsetLeft - (dialogRight > 0 ? dialogRight + bodyMargin : 0);
+    this.rootElement.classList.toggle('hide-toggle-labels', leftEnd > toggleStart);
   }
 
 }

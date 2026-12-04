@@ -56,6 +56,13 @@
   margin-right: 8px;
 }
 
+:host-context(.hide-toggle-labels) .hide-on-small-screens {
+  display: none;
+}
+
+:host-context(.hide-toggle-labels) .small-icon-button-container {
+  display: block;
+}
 
 @media screen and (max-width: 750px) {
   .hide-on-small-screens {
