@@ -16,7 +16,6 @@
     "@angular/material-luxon-adapter": "^22.2.5",
     "@angular/platform-browser": "^22.2.3",
     "@angular/router": "^22.2.3",
-    "@ngrx/operators": "^22.0.0",
     "@ngrx/store": "^22.0.0",
     "@ngrx/store-devtools": "^22.0.0",
     "@stardazed/zlib": "^1.0.1",

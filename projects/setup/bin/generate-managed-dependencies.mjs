@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs on `npm pack` / `npm publish` (prepack). Writes managed-dependencies.json from the viewer's
-// root package.json, so the viewer's root package.json stays the single source of dependency versions
-// (and Renovate keeps updating it there). tm-upgrade writes these into a workspace's package.json.
+// root package.json, so the viewer's root package.json stays the single source of dependency versions.
+// tm-upgrade writes these into a workspace's package.json.
 import { readFile, writeFile } from 'node:fs/promises';
 
 const setupDir = new URL('../', import.meta.url);
@@ -10,8 +10,9 @@ const setupPackageJson = JSON.parse(await readFile(new URL('package.json', setup
 
 // Only needed to develop the viewer itself (scripts in ci/, the viewer's own tooling), not by workspaces built on it.
 const viewerOnly = new Set([
-  '@emnapi/core',
-  '@emnapi/runtime',
+  // Only the ng-add spec imports semver; ng-add itself uses the semver that comes with the Angular CLI.
+  'semver',
+  '@types/semver',
 ]);
 
 const pick = (deps = {}) => Object.fromEntries(Object.entries(deps).filter(([ name ]) => !viewerOnly.has(name)));
