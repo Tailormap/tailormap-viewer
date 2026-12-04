@@ -2,6 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { FlatTreeModel, NodePositionChangedEventModel } from './models';
 import { BrowserHelper } from '../../helpers';
+import { enableDragDropTouch } from '@dragdroptouch/drag-drop-touch';
 
 export const treeNodeBaseClass = 'tree-node-wrapper';
 
@@ -27,6 +28,13 @@ export interface DropZoneOptions {
 
 @Injectable()
 export class TreeDragDropService implements OnDestroy {
+
+  /**
+   * Many touch browsers don't support HTML5 drag and drop, the drag-drop-touch polyfill translates touch events into
+   * drag events so tree nodes can be reordered. It listens on the whole document, so it is enabled once (each call
+   * would add its listeners again). It does nothing on devices without touch.
+   */
+  private static dragDropTouchEnabled = false;
 
   private treeDragDropEnabled = new BehaviorSubject<boolean>(true);
   public treeDragDropEnabled$ = this.treeDragDropEnabled.asObservable();
@@ -69,6 +77,13 @@ export class TreeDragDropService implements OnDestroy {
     const nodes = treeElement.querySelectorAll(`.${treeNodeBaseClass}`);
     for (let i = 0; i < nodes.length; i++) {
       callback(nodes[i] as HTMLElement);
+    }
+  }
+
+  constructor() {
+    if (!TreeDragDropService.dragDropTouchEnabled) {
+      TreeDragDropService.dragDropTouchEnabled = true;
+      enableDragDropTouch();
     }
   }
 

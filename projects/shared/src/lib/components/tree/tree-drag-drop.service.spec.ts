@@ -1,4 +1,4 @@
-import { describe, beforeAll, it, expect, vi } from 'vitest';
+import { describe, beforeAll, afterEach, it, expect, vi } from 'vitest';
 import { FlatTreeModel } from './models';
 import { TreeDragDropService } from './tree-drag-drop.service';
 
@@ -108,6 +108,29 @@ describe('Tree Drag Drop Service', () => {
       },
     );
     expect(treeEl.classList).not.toContain('mat-tree--drag-active');
+  });
+
+});
+
+describe('Tree Drag Drop Service touch polyfill', () => {
+
+  const touchPointsDescriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, 'maxTouchPoints');
+  const serviceStatics = TreeDragDropService as unknown as { dragDropTouchEnabled: boolean };
+
+  afterEach(() => {
+    if (touchPointsDescriptor) {
+      Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { ...touchPointsDescriptor, configurable: true });
+    }
+  });
+
+  it('adds the touch listeners once on a touch device', () => {
+    Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { configurable: true, get: () => 5 });
+    serviceStatics.dragDropTouchEnabled = false;
+    const addEventListener = vi.spyOn(document, 'addEventListener');
+    new TreeDragDropService();
+    new TreeDragDropService();
+    const touchStartListeners = addEventListener.mock.calls.filter(([type]) => type === 'touchstart');
+    expect(touchStartListeners).toHaveLength(1);
   });
 
 });

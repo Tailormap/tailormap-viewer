@@ -53,5 +53,4 @@
  * APPLICATION IMPORTS
  */
 
-// Drag-drop polyfill to support HTML5 drag and drop on touch devices. Used to reorder tree nodes.
-import './polyfills/drag-drop-touch/DragDropTouch.js';
+// The drag and drop polyfill for touch devices is enabled by the tree in @tailormap-viewer/shared.
