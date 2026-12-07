@@ -16,7 +16,7 @@ import { MatSelect, MatOption } from '@angular/material/select';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton, MatButton } from '@angular/material/button';
-import { AutoFocusDirective } from '@tailormap-viewer/shared';
+import { AutoFocusDirective, InfoMessageComponent } from '@tailormap-viewer/shared';
 
 type ValueListFormType = FormGroup<{ value: FormControl<string>; label: FormControl<string> }>;
 
@@ -40,6 +40,7 @@ type ValueListFormType = FormGroup<{ value: FormControl<string>; label: FormCont
         CdkDragHandle,
         MatIconButton,
         MatButton,
+        InfoMessageComponent,
     ],
 })
 export class FormEditFieldComponent implements OnInit, OnDestroy {
@@ -61,6 +62,9 @@ export class FormEditFieldComponent implements OnInit, OnDestroy {
   public field: FormFieldModel | null = null;
 
   public filteredControlTypes = EditFormFieldHelper.getFilteredControlTypes();
+
+  /** Set when the options of the field come from combination lists, which replace the control and choice list settings. */
+  public combinationListInfo: string | null = null;
 
   public choiceListSources = [
     { value: ChoiceListSourceEnum.LIST, label: $localize `:@@admin-core.form.choice-list-source-list:Values from the list` },
@@ -122,6 +126,7 @@ export class FormEditFieldComponent implements OnInit, OnDestroy {
           this.clearForm();
         }
         this.filteredControlTypes = EditFormFieldHelper.getFilteredControlTypes(field?.name, this.featureType);
+        this.combinationListInfo = EditFormFieldHelper.getCombinationListInfo(field?.name, this.featureType);
         this.store$.dispatch(updateDraftFormFieldValid({ isValid: true }));
         this.cdr.detectChanges();
       });

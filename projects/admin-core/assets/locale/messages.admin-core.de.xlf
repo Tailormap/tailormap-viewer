@@ -2086,6 +2086,10 @@
         <source>A form with this name already exists for this feature type.</source>
         <target>Für diesen Feature-Typ gibt es bereits ein Formular mit diesem Namen.</target>
       </trans-unit>
+      <trans-unit id="admin-core.form.options-from-combination-list" datatype="html">
+        <source>Options from combination list (<x id="attributes" equiv-text="attributes"/>)</source>
+        <target>Optionen aus Kombinationsliste (<x id="attributes" equiv-text="attributes"/>)</target>
+      </trans-unit>
       <trans-unit id="admin-core.form.read-only" datatype="html">
         <source>Read-only</source>
         <target>Schreibgeschützt</target>

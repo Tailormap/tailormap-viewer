@@ -1544,6 +1544,9 @@
       <trans-unit id="admin-core.form.non-unique-name-error" datatype="html">
         <source>A form with this name already exists for this feature type.</source>
       </trans-unit>
+      <trans-unit id="admin-core.form.options-from-combination-list" datatype="html">
+        <source>Options from combination list (<x id="attributes" equiv-text="attributes"/>)</source>
+      </trans-unit>
       <trans-unit id="admin-core.form.read-only" datatype="html">
         <source>Read-only</source>
       </trans-unit>

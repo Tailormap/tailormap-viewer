@@ -1,5 +1,5 @@
 import {
-  AttributeType, ChoiceListValueModel, FormFieldModel, FormFieldControlTypeEnum, FormFieldControlTypeHelper,
+  AttributeType, ChoiceListValueModel, CombinationListModel, FormFieldModel, FormFieldControlTypeEnum, FormFieldControlTypeHelper,
 } from '@tailormap-viewer/api';
 import { AttributeDescriptorModel, FeatureTypeModel } from '@tailormap-admin/admin-api';
 
@@ -98,6 +98,27 @@ export class EditFormFieldHelper {
     return EditFormFieldHelper.controlTypes.filter(controlType => {
       return controlType.allowedForAttributeTypes.includes(attribute.type);
     });
+  }
+
+  /**
+   * The combination lists of the feature type which contain the attribute of a field. The options of such a field come from these lists,
+   * so the control and choice list configured for the field are ignored by the viewer.
+   */
+  public static getCombinationLists(fieldName?: string, featureType?: FeatureTypeModel | null): CombinationListModel[] {
+    if (!fieldName) {
+      return [];
+    }
+    return (featureType?.settings?.combinationLists ?? []).filter(list => list.attributes.includes(fieldName));
+  }
+
+  /** Text for the form editor telling the options of a field come from combination lists, or null when they do not. */
+  public static getCombinationListInfo(fieldName?: string, featureType?: FeatureTypeModel | null): string | null {
+    const lists = EditFormFieldHelper.getCombinationLists(fieldName, featureType);
+    if (lists.length === 0) {
+      return null;
+    }
+    const attributes = lists.map(list => list.attributes.join(', ')).join('; ');
+    return $localize `:@@admin-core.form.options-from-combination-list:Options from combination list (${attributes}:attributes:)`;
   }
 
 }

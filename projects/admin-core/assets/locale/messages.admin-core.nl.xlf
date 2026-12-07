@@ -2085,6 +2085,10 @@
         <source>A form with this name already exists for this feature type.</source>
         <target>Er bestaat al een formulier met deze naam voor dit feature type.</target>
       </trans-unit>
+      <trans-unit id="admin-core.form.options-from-combination-list" datatype="html">
+        <source>Options from combination list (<x id="attributes" equiv-text="attributes"/>)</source>
+        <target>Opties uit combinatielijst (<x id="attributes" equiv-text="attributes"/>)</target>
+      </trans-unit>
       <trans-unit id="admin-core.form.read-only" datatype="html">
         <source>Read-only</source>
         <target>Alleen-lezen</target>

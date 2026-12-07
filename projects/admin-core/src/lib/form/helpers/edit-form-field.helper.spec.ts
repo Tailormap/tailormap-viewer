@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { AttributeType, FormFieldControlTypeEnum } from '@tailormap-viewer/api';
 import { EditFormFieldHelper } from './edit-form-field.helper';
+import { getFeatureType } from '@tailormap-admin/admin-api';
 
 describe('EditFormFieldHelper', () => {
 
@@ -63,6 +64,32 @@ describe('EditFormFieldHelper', () => {
       { value: 'x' },
       { value: '' },
     ]);
+  });
+
+  test('finds the combination lists containing the attribute of a field', () => {
+    const groupSpecies = { attributes: [ 'group', 'species' ], rows: [[ 'Birds', 'Sparrow' ]] };
+    const groupStage = { attributes: [ 'group', 'stage' ], rows: [[ 'Birds', 'Adult' ]] };
+    const featureType = getFeatureType({ settings: { combinationLists: [ groupSpecies, groupStage ] } });
+    expect(EditFormFieldHelper.getCombinationLists('species', featureType)).toEqual([groupSpecies]);
+    expect(EditFormFieldHelper.getCombinationLists('group', featureType)).toEqual([ groupSpecies, groupStage ]);
+    expect(EditFormFieldHelper.getCombinationLists('remark', featureType)).toEqual([]);
+    expect(EditFormFieldHelper.getCombinationLists('group', getFeatureType())).toEqual([]);
+    expect(EditFormFieldHelper.getCombinationLists('group', null)).toEqual([]);
+    expect(EditFormFieldHelper.getCombinationLists(undefined, featureType)).toEqual([]);
+  });
+
+  test('describes the combination lists a field gets its options from', () => {
+    const featureType = getFeatureType({
+      settings: {
+        combinationLists: [
+          { attributes: [ 'group', 'species' ], rows: [] },
+          { attributes: [ 'group', 'stage' ], rows: [] },
+        ],
+      },
+    });
+    expect(EditFormFieldHelper.getCombinationListInfo('species', featureType)).toBe('Options from combination list (group, species)');
+    expect(EditFormFieldHelper.getCombinationListInfo('group', featureType)).toBe('Options from combination list (group, species; group, stage)');
+    expect(EditFormFieldHelper.getCombinationListInfo('remark', featureType)).toBeNull();
   });
 
 });
