@@ -7,6 +7,7 @@ import { WMTSLayerModel } from '../models/wmts-layer.model';
 import { Tiles3dLayerModel } from '../models/tiles3d-layer.model';
 import { ServiceLayerModel } from '../models/service-layer.model';
 import { TerrainLayerModel } from '../models/terrain-layer.model';
+import { OgcApiMapTilesLayerModel } from '../models/ogc-api-map-tiles-layer.model';
 
 export class LayerTypesHelper {
 
@@ -36,6 +37,10 @@ export class LayerTypesHelper {
 
   public static isTerrainLayer(layer: LayerModel): layer is TerrainLayerModel {
     return layer.layerType === LayerTypesEnum.QUANTIZEDMESH;
+  }
+
+  public static isOgcApiMapTilesLayer(layer: LayerModel): layer is OgcApiMapTilesLayerModel {
+    return layer.layerType === LayerTypesEnum.OGCAPIMAPTILES;
   }
 
 }

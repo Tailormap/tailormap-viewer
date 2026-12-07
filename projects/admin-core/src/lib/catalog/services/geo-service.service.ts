@@ -75,7 +75,7 @@ export class GeoServiceService {
         hiDpiDisabled: true,
         tilingDisabled: true,
       };
-    } else if (geoService.protocol === GeoServiceProtocolEnum.WMTS) {
+    } else if (geoService.protocol === GeoServiceProtocolEnum.WMTS || geoService.protocol === GeoServiceProtocolEnum.OGCAPITILES) {
       defaultLayerSettings = {
         hiDpiDisabled: true,
       };

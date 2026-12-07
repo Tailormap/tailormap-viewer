@@ -4,4 +4,5 @@ export enum GeoServiceProtocolEnum {
   XYZ = 'xyz',
   TILES3D = 'tiles3d',
   QUANTIZEDMESH = 'quantizedmesh',
+  OGCAPITILES = 'ogcapitiles',
 }

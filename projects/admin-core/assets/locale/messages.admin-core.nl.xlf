@@ -981,6 +981,10 @@
         <source>Enter extra keyword and press enter</source>
         <target>Voer extra trefwoord in en druk op enter</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.enter-ogc-api-tileset-url" datatype="html">
+        <source>Enter the URL of a map tileset, such as</source>
+        <target>Voer de URL van een kaart-tileset in, zoals</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.enter-url-template" datatype="html">
         <source>Enter an URL template such as</source>
         <target>Voer een URL-sjabloon in zoals</target>
@@ -1224,6 +1228,10 @@
       <trans-unit id="admin-core.catalog.not-set" datatype="html">
         <source>Not set</source>
         <target>Niet ingesteld</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.ogcapitiles" datatype="html">
+        <source>OGC API – Tiles</source>
+        <target>OGC API – Tiles</target>
       </trans-unit>
       <trans-unit id="admin-core.catalog.override-legend" datatype="html">
         <source>Override service default legend</source>

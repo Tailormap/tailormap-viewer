@@ -63,6 +63,7 @@ export class GeoServiceFormComponent implements OnInit, OnDestroy {
     GeoServiceProtocolEnum.XYZ,
     GeoServiceProtocolEnum.TILES3D,
     GeoServiceProtocolEnum.QUANTIZEDMESH,
+    GeoServiceProtocolEnum.OGCAPITILES,
   ];
   public serverTypes: AdminServerType[] = [ AdminServerType.AUTO, AdminServerType.GENERIC, AdminServerType.GEOSERVER, AdminServerType.MAPSERVER ];
   private readonly XYZ_CRS_DEFAULT = 'EPSG:3857';
@@ -130,6 +131,10 @@ export class GeoServiceFormComponent implements OnInit, OnDestroy {
 
   public isQuantizedMesh() {
     return this.geoServiceForm.get('protocol')?.value === GeoServiceProtocolEnum.QUANTIZEDMESH;
+  }
+
+  public isOgcApiTiles() {
+    return this.geoServiceForm.get('protocol')?.value === GeoServiceProtocolEnum.OGCAPITILES;
   }
 
   public is3d() {
@@ -236,6 +241,8 @@ export class GeoServiceFormComponent implements OnInit, OnDestroy {
     const values = this.geoServiceForm.getRawValue();
     return FormHelper.isValidValue(values.protocol)
       && FormHelper.isValidValue(values.url)
+      // The backend doesn't read the title of an OGC API - Tiles tileset, so the service title is used as the layer title
+      && (!this.isOgcApiTiles() || FormHelper.isValidValue(values.title))
       && this.geoServiceForm.dirty;
   }
 
@@ -281,6 +288,8 @@ export class GeoServiceFormComponent implements OnInit, OnDestroy {
         return '3D Tiles';
       case GeoServiceProtocolEnum.QUANTIZEDMESH:
         return $localize `:@@admin-core.catalog.quantizedmesh:Quantized Mesh (Terrain model)`;
+      case GeoServiceProtocolEnum.OGCAPITILES:
+        return $localize `:@@admin-core.catalog.ogcapitiles:OGC API – Tiles`;
       default:
         return protocol;
     }

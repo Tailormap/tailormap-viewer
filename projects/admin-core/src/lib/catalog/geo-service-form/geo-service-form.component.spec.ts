@@ -105,4 +105,41 @@ describe('GeoServiceFormComponent', () => {
     expect(progressBar).toHaveAttribute('aria-valuenow', '50');
   });
 
+  test('requires a title, shows a hint and hides authentication for OGC API - Tiles', async () => {
+    const ue = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    const changedFn = vi.fn();
+    await render(GeoServiceFormComponent, {
+      on: { changed: changedFn },
+      providers: [
+        { provide: TailormapAdminApiV1Service, useValue: { getGroups$: vi.fn(() => of([])) } },
+        provideMockStore({ initialState: { [userStateKey]: initialUserState } }),
+        AuthenticatedUserTestHelper.provideAuthenticatedUserServiceWithAdminUser(),
+        { provide: AdminSseService, useValue: createAdminSseServiceMock() },
+      ],
+    });
+    expect(await screen.findByText('Authentication and proxy')).toBeInTheDocument();
+    await ue.click(await screen.findByText('wms'));
+    await ue.click(await screen.findByText('OGC API – Tiles'));
+    expect(await screen.findByText('Enter the URL of a map tileset, such as')).toBeInTheDocument();
+    expect(screen.queryByText('Authentication and proxy')).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Title')).toBeRequired();
+
+    const tilesetUrl = 'https://example.com/ogc/tiles/v1/collections/test/map/tiles/NetherlandsRDNewQuad';
+    await ue.type(await screen.findByPlaceholderText('URL'), tilesetUrl);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(changedFn).toHaveBeenLastCalledWith(null);
+
+    await ue.type(screen.getByPlaceholderText('Title'), 'Test tileset');
+    await vi.waitFor(() => {
+      expect(changedFn).toHaveBeenLastCalledWith({
+        authorizationRules: [],
+        title: 'Test tileset',
+        url: tilesetUrl,
+        protocol: 'ogcapitiles',
+        authentication: null,
+        settings: { useProxy: false, xyzCrs: null, serverType: AdminServerType.AUTO },
+      });
+    });
+  });
+
 });

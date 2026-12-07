@@ -2,7 +2,7 @@ import { Injectable, LOCALE_ID, OnDestroy, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import {
   LayerModel, LayerTypesEnum, MapService, OgcHelper, ServiceLayerModel, WMSLayerModel, WMTSLayerModel, XyzLayerModel, Tiles3dLayerModel,
-  TerrainLayerModel, PROJECTION_REQUIRED_FOR_3D, MapViewerOptionsModel, VectorLayerModel,
+  TerrainLayerModel, OgcApiMapTilesLayerModel, PROJECTION_REQUIRED_FOR_3D, MapViewerOptionsModel, VectorLayerModel,
 } from '@tailormap-viewer/map';
 import { ServerType, ServiceModel, ServiceProtocol } from '@tailormap-viewer/api';
 import {
@@ -251,6 +251,15 @@ export class ApplicationMapService implements OnDestroy {
       const layer: TerrainLayerModel = {
         ...defaultLayerProps,
         layerType: LayerTypesEnum.QUANTIZEDMESH,
+      };
+      return of(layer);
+    }
+    if (service.protocol === ServiceProtocol.OGCAPITILES) {
+      // The url is the URL of the tileset, the browser loads it directly (never proxied)
+      const layer: OgcApiMapTilesLayerModel = {
+        ...defaultLayerProps,
+        layerType: LayerTypesEnum.OGCAPIMAPTILES,
+        webMercatorAvailable: extendedAppLayer.webMercatorAvailable,
       };
       return of(layer);
     }

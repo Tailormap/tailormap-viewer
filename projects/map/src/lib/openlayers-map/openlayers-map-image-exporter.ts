@@ -1,4 +1,4 @@
-import { concatMap, from, map, Observable, of, Subject, take } from 'rxjs';
+import { concatMap, from, map, Observable, of, take, tap } from 'rxjs';
 import { Map as OlMap } from 'ol';
 import { Layer as BaseLayer } from 'ol/layer.js';
 import { View } from 'ol';
@@ -10,13 +10,29 @@ import { MapExportOptions, MapExportResult, OpenlayersExtent } from '../models';
 import { OpenLayersLayerManager } from './open-layers-layer-manager';
 import { NgZone } from '@angular/core';
 import { HttpXsrfTokenExtractor } from '@angular/common/http';
+import { Source } from 'ol/source.js';
+import { unByKey } from 'ol/Observable.js';
+import { waitForSourcesReady$ } from '../helpers/source-ready.helper';
 
 export class OpenLayersMapImageExporter {
+
+  /**
+   * How long to wait for sources that load their metadata asynchronously (such as OGCMapTile) before rendering the export map.
+   */
+  private static readonly SOURCES_READY_TIMEOUT_MS = 10_000;
 
   /**
    * Export a map image to a data URL using OpenLayers. For image layers specify LayerModels in options.layers: new OpenLayers Layer
    * instances are created and hidpi strategies for tiling layers used when the requested image resolution is high. For VectorLayers
    * use existing OpenLayers Layer instances in the options.olLayers.
+   *
+   * Before rendering, this waits until no source is in the 'loading' state anymore (or a timeout passes). Sources such as OGCMapTile
+   * load their metadata asynchronously and stay 'loading' until then. OpenLayers doesn't render their layers in that state, and the
+   * map's 'rendercomplete' check (Map.getLoadingOrNotReady()) only looks at source.loading, not at the source state. Without the wait,
+   * 'rendercomplete' can fire before these layers have any tiles and they would be missing from the export.
+   *
+   * The export starts when the returned observable is subscribed to. The hidden map is cleaned up when the export completes, fails or
+   * is unsubscribed.
    */
   public static exportMapImage$(
     olSize: Size,
@@ -60,112 +76,164 @@ export class OpenLayersMapImageExporter {
     // because sizeRatio is used as the OL pixelRatio
     const imageExportOlSize = [ imageSize[0]/sizeRatio, imageSize[1]/sizeRatio ];
 
-    const target = document.createElement('div');
-    target.style.position = 'absolute';
-    target.style.top = '0';
-    target.style.left = '0';
-    target.style.visibility = 'hidden';
-    target.style.width = `${imageExportOlSize[0]}px`;
-    target.style.height = `${imageExportOlSize[1]}px`;
-    target.style.zIndex = '-10000';
-    document.body.append(target);
+    return new Observable<MapExportResult>(subscriber => {
+      const target = document.createElement('div');
+      target.style.position = 'absolute';
+      target.style.top = '0';
+      target.style.left = '0';
+      target.style.visibility = 'hidden';
+      target.style.width = `${imageExportOlSize[0]}px`;
+      target.style.height = `${imageExportOlSize[1]}px`;
+      target.style.zIndex = '-10000';
+      document.body.append(target);
 
-    const layers = options.layers.map(layer => ({ ...layer, tilePixelRatio: sizeRatio }));
-    const backgroundLayers = options.backgroundLayers.map(layer => ({ ...layer, tilePixelRatio: sizeRatio }));
+      const layers = options.layers.map(layer => ({ ...layer, tilePixelRatio: sizeRatio }));
+      const backgroundLayers = options.backgroundLayers.map(layer => ({ ...layer, tilePixelRatio: sizeRatio }));
 
-    const scaleLineControl = new ScaleLine({
-      units: 'metric',
-      bar: true,
-      steps: 4,
-      minWidth: 80,
-    });
+      const scaleLineControl = new ScaleLine({
+        units: 'metric',
+        bar: true,
+        steps: 4,
+        minWidth: 80,
+      });
 
-    const imageExportOlMap = new OlMap({
-      controls: [scaleLineControl],
-      interactions: [],
-      pixelRatio: sizeRatio,
-      view: new View({
-        projection: olView.getProjection(),
-        resolutions: olView.getResolutions(),
-        center: options.center || olView.getCenter(),
-        resolution: viewResolution,
-      }),
-    });
+      const imageExportOlMap = new OlMap({
+        controls: [scaleLineControl],
+        interactions: [],
+        pixelRatio: sizeRatio,
+        view: new View({
+          projection: olView.getProjection(),
+          resolutions: olView.getResolutions(),
+          center: options.center || olView.getCenter(),
+          resolution: viewResolution,
+        }),
+      });
 
-    const manager = new OpenLayersLayerManager(imageExportOlMap, ngZone, httpXsrfTokenExtractor);
-    manager.init();
-    manager.setBackgroundLayers(backgroundLayers);
-    manager.setLayers(layers);
-    extraLayers.forEach(l => imageExportOlMap.addLayer(l));
+      const manager = new OpenLayersLayerManager(imageExportOlMap, ngZone, httpXsrfTokenExtractor);
+      manager.init();
+      manager.setBackgroundLayers(backgroundLayers);
+      manager.setLayers(layers);
+      extraLayers.forEach(l => imageExportOlMap.addLayer(l));
 
-    const renderedMapCanvasDataURL$ = new Subject<MapExportResult>();
-    imageExportOlMap.once('rendercomplete', () => {
-      try {
-        const imageExportCanvas = document.createElement('canvas');
-        imageExportCanvas.width = width;
-        imageExportCanvas.height = height;
-        const mapContext = imageExportCanvas.getContext('2d');
-        if (!mapContext) {
-          throw new Error('canvas 2D context is null');
+      let cleanedUp = false;
+      const cleanup = () => {
+        if (cleanedUp) {
+          return;
         }
-        const layerCanvasList = Array.from((imageExportOlMap.getTarget() as HTMLElement).querySelectorAll<HTMLCanvasElement>('.ol-layer canvas'));
-        layerCanvasList.forEach(canvas => {
-          OpenLayersMapImageExporter.drawOlCanvasOnImageExportCanvas(canvas, mapContext, width);
+        cleanedUp = true;
+        manager.destroy();
+        imageExportOlMap.dispose();
+        target.remove();
+      };
+
+      const sources = imageExportOlMap.getAllLayers()
+        .map(layer => layer.getSource())
+        .filter((source): source is Source => !!source);
+
+      const subscription = waitForSourcesReady$(sources, OpenLayersMapImageExporter.SOURCES_READY_TIMEOUT_MS)
+        .pipe(
+          tap(() => OpenLayersMapImageExporter.warnForSourcesNotReady(imageExportOlMap)),
+          concatMap(() => OpenLayersMapImageExporter.renderComplete$(imageExportOlMap, target)),
+          map(() => OpenLayersMapImageExporter.drawLayerCanvases(imageExportOlMap, width, height)),
+          concatMap(imageExportCanvas => {
+            // Render controls using html2canvas
+            const scaleBar = imageExportOlMap.getViewport()?.querySelector<HTMLElement>('.ol-scale-bar');
+
+            // Set element visible otherwise html2canvas won't render it
+            target.style.visibility = 'visible';
+
+            const heightExportPixels = height / sizeRatio;
+            const scaleBarMarginFromBottom = 50;
+            const scaleBarMarginFromLeft = 16;
+
+            return from(import('html2canvas')).pipe(
+              map(i => i.default),
+              concatMap((html2canvasImport: typeof html2canvas) => {
+                if (!scaleBar) {
+                  return of(null);
+                }
+                return from(html2canvasImport(scaleBar, {
+                  canvas: imageExportCanvas,
+                  backgroundColor: null,
+                  logging: false,
+                  scale: sizeRatio,
+                  width,
+                  height,
+                  x: -scaleBarMarginFromLeft,
+                  y: -heightExportPixels + scaleBarMarginFromBottom,
+                }));
+              }),
+              take(1),
+              map((): MapExportResult => ({
+                dataURL: imageExportCanvas.toDataURL(),
+                scaleBarPosition: {
+                  // Emit the position of top left of the scale bar in ratio to the image size
+                  x: scaleBarMarginFromLeft / (width / sizeRatio),
+                  y: (heightExportPixels - scaleBarMarginFromBottom) / heightExportPixels,
+                },
+              })),
+            );
+          }),
+        )
+        .subscribe({
+          next: result => {
+            subscriber.next(result);
+            subscriber.complete();
+          },
+          error: e => {
+            console.error(e);
+            subscriber.error(`Unable to export map canvas to image: ${e}`);
+          },
         });
 
-        // Render controls using html2canvas
-        const scaleBar = imageExportOlMap.getViewport()?.querySelector<HTMLElement>('.ol-scale-bar');
+      // Runs when the export completes, fails or is unsubscribed
+      return () => {
+        subscription.unsubscribe();
+        cleanup();
+      };
+    });
+  }
 
-        // Set element visible otherwise html2canvas won't render it
-        target.style.visibility = 'visible';
-
-        const heightExportPixels = height / sizeRatio;
-        const scaleBarMarginFromBottom = 50;
-        const scaleBarMarginFromLeft = 16;
-
-        from(import('html2canvas'))
-          .pipe(
-            map(i => i.default),
-            concatMap((html2canvasImport: typeof html2canvas) => {
-              if (!scaleBar) {
-                return of(null);
-              }
-              return from(html2canvasImport(scaleBar, {
-                canvas: imageExportCanvas,
-                backgroundColor: null,
-                logging: false,
-                scale: sizeRatio,
-                width,
-                height,
-                x: -scaleBarMarginFromLeft,
-                y: -heightExportPixels + scaleBarMarginFromBottom,
-              }));
-            }),
-            take(1),
-          )
-          .subscribe(() => {
-            renderedMapCanvasDataURL$.next({
-              dataURL: imageExportCanvas.toDataURL(),
-              scaleBarPosition: {
-                // Emit the position of top left of the scale bar in ratio to the image size
-                x: scaleBarMarginFromLeft / (width / sizeRatio),
-                y: (heightExportPixels - scaleBarMarginFromBottom) / heightExportPixels,
-              },
-            });
-            renderedMapCanvasDataURL$.complete();
-            manager.destroy();
-            imageExportOlMap.dispose();
-            document.body.removeChild(target);
-          });
-      } catch (e) {
-        console.error(e);
-        renderedMapCanvasDataURL$.error(`Unable to export map canvas to image: ${e}`);
+  /**
+   * Log a warning for each source that is still loading or failed to load. OpenLayers doesn't render the layers of these sources, so the
+   * rest of the map is exported without them.
+   */
+  private static warnForSourcesNotReady(olMap: OlMap) {
+    olMap.getAllLayers().forEach(layer => {
+      const state = layer.getSource()?.getState();
+      if (state === 'loading' || state === 'error') {
+        console.warn(`Map image export: layer "${layer.get('name') ?? layer.get('id')}" is not included, its source is in state "${state}"`);
       }
     });
+  }
 
-    imageExportOlMap.setTarget(target);
+  /**
+   * Set the target of the map, which starts rendering, and emit once on the first 'rendercomplete' event.
+   */
+  private static renderComplete$(olMap: OlMap, target: HTMLElement): Observable<void> {
+    return new Observable<void>(subscriber => {
+      const key = olMap.once('rendercomplete', () => {
+        subscriber.next();
+        subscriber.complete();
+      });
+      olMap.setTarget(target);
+      return () => unByKey(key);
+    });
+  }
 
-    return renderedMapCanvasDataURL$.asObservable();
+  private static drawLayerCanvases(olMap: OlMap, width: number, height: number): HTMLCanvasElement {
+    const imageExportCanvas = document.createElement('canvas');
+    imageExportCanvas.width = width;
+    imageExportCanvas.height = height;
+    const mapContext = imageExportCanvas.getContext('2d');
+    if (!mapContext) {
+      throw new Error('canvas 2D context is null');
+    }
+    const layerCanvasList = Array.from((olMap.getTarget() as HTMLElement).querySelectorAll<HTMLCanvasElement>('.ol-layer canvas'));
+    layerCanvasList.forEach(canvas => {
+      OpenLayersMapImageExporter.drawOlCanvasOnImageExportCanvas(canvas, mapContext, width);
+    });
+    return imageExportCanvas;
   }
 
   private static drawOlCanvasOnImageExportCanvas(

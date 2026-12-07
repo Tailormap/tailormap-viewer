@@ -6,6 +6,7 @@
       placeholder="Title"
       i18n-placeholder="@@admin-core.common.title"
       formControlName="title"
+      [required]="isOgcApiTiles()"
       />
   </mat-form-field>
   <mat-form-field>
@@ -22,6 +23,12 @@
         <span class="monospace">https://tile.openstreetmap.org/{{ "{" }}z&#125;/{{ "{" }}x&#125;/{{ "{" }}y&#125;.png</span>
       </mat-hint>
     }
+    @if (isOgcApiTiles()) {
+      <mat-hint>
+        <ng-container i18n="@@admin-core.catalog.enter-ogc-api-tileset-url">Enter the URL of a map tileset, such as</ng-container>&nbsp;
+        <span class="monospace">…/collections/{{ "{" }}collectionId&#125;/map/tiles/NetherlandsRDNewQuad</span>
+      </mat-hint>
+    }
   </mat-form-field>
   <mat-form-field>
     <mat-select formControlName="protocol">
@@ -36,7 +43,7 @@
       <input matInput type="text" formControlName="xyzCrs"/>
     </mat-form-field>
   }
-  @if (!isXyz() && !isQuantizedMesh()) {
+  @if (!isXyz() && !isQuantizedMesh() && !isOgcApiTiles()) {
     <div class="authorization-panel">
       <mat-expansion-panel>
         <mat-expansion-panel-header>

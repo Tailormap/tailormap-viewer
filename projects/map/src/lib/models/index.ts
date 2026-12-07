@@ -12,6 +12,7 @@ export * from './xyz-layer.model';
 export * from './wms-layer.model';
 export * from './tiles3d-layer.model';
 export * from './terrain-layer.model';
+export * from './ogc-api-map-tiles-layer.model';
 export * from './tools';
 export * from './map-view-details.model';
 export * from './map-style.model';

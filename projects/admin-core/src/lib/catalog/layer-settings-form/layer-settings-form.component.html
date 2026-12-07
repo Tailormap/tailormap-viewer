@@ -68,7 +68,7 @@
       }
     }
   } @else {
-    @if (isWMS || isWMTS || isXYZ) {
+    @if (isWMS || isWMTS || isXYZ || isOGCAPITILES) {
       <div class="form-control">
         <strong i18n="@@admin-core.catalog.connect-feature-source">Connected feature source and type</strong>
         <tm-admin-feature-type-selector [featureSourceId]="layerSettingsForm.get('featureSourceId')?.value"
@@ -157,7 +157,7 @@
     }
   }
 
-  @if ( (isWMS || isWMTS || isXYZ) && (projectionAvailability$ | async); as projectionAvailability) {
+  @if ( (isWMS || isWMTS || isXYZ || isOGCAPITILES) && (projectionAvailability$ | async); as projectionAvailability) {
     <div class="available-crs">
       <tm-admin-projection-availability [projectionAvailability]="projectionAvailability"></tm-admin-projection-availability>
     </div>

@@ -5,4 +5,5 @@ export enum LayerTypesEnum {
   WMTS,
   TILES3D,
   QUANTIZEDMESH,
+  OGCAPIMAPTILES,
 }

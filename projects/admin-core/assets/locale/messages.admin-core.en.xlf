@@ -737,6 +737,9 @@
       <trans-unit id="admin-core.catalog.enter-keyword" datatype="html">
         <source>Enter extra keyword and press enter</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.enter-ogc-api-tileset-url" datatype="html">
+        <source>Enter the URL of a map tileset, such as</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.enter-url-template" datatype="html">
         <source>Enter an URL template such as</source>
       </trans-unit>
@@ -919,6 +922,9 @@
       </trans-unit>
       <trans-unit id="admin-core.catalog.not-set" datatype="html">
         <source>Not set</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.ogcapitiles" datatype="html">
+        <source>OGC API – Tiles</source>
       </trans-unit>
       <trans-unit id="admin-core.catalog.override-legend" datatype="html">
         <source>Override service default legend</source>

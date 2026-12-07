@@ -83,6 +83,7 @@ export class LayerSettingsFormComponent implements OnInit {
     this.isXYZ = protocol === GeoServiceProtocolEnum.XYZ;
     this.isTILES3D = protocol === GeoServiceProtocolEnum.TILES3D;
     this.isQUANTIZEDMESH = protocol === GeoServiceProtocolEnum.QUANTIZEDMESH;
+    this.isOGCAPITILES = protocol === GeoServiceProtocolEnum.OGCAPITILES;
     this._protocol = protocol;
   }
 
@@ -184,6 +185,7 @@ export class LayerSettingsFormComponent implements OnInit {
   public isXYZ = false;
   public isTILES3D = false;
   public isQUANTIZEDMESH = false;
+  public isOGCAPITILES = false;
   public hiDpiModes = TileLayerHiDpiModeEnum;
   public isServiceAuthorisationLoggedIn$ = of(false);
 
