@@ -17,7 +17,7 @@ import { waitForSourcesReady$ } from '../helpers/source-ready.helper';
 export class OpenLayersMapImageExporter {
 
   /**
-   * How long to wait for sources that load their metadata asynchronously (such as OGCMapTile) before rendering the export map.
+   * How long to wait for sources that load their metadata asynchronously (such as the OGC API - Tiles source) before rendering the export map.
    */
   private static readonly SOURCES_READY_TIMEOUT_MS = 10_000;
 
@@ -26,7 +26,7 @@ export class OpenLayersMapImageExporter {
    * instances are created and hidpi strategies for tiling layers used when the requested image resolution is high. For VectorLayers
    * use existing OpenLayers Layer instances in the options.olLayers.
    *
-   * Before rendering, this waits until no source is in the 'loading' state anymore (or a timeout passes). Sources such as OGCMapTile
+   * Before rendering, this waits until no source is in the 'loading' state anymore (or a timeout passes). Sources such as the OGC API - Tiles source
    * load their metadata asynchronously and stay 'loading' until then. OpenLayers doesn't render their layers in that state, and the
    * map's 'rendercomplete' check (Map.getLoadingOrNotReady()) only looks at source.loading, not at the source state. Without the wait,
    * 'rendercomplete' can fire before these layers have any tiles and they would be missing from the export.

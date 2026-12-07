@@ -7,7 +7,7 @@ import { unByKey } from 'ol/Observable.js';
  * Wait until none of the sources is in the 'loading' state anymore, or until the timeout passes. Emits once and completes. Emits
  * right away when no source is loading.
  *
- * Some sources, such as OGCMapTile, load their metadata asynchronously and are in the 'loading' state until then. OpenLayers doesn't
+ * Some sources, such as the OGC API - Tiles source, load their metadata asynchronously and are in the 'loading' state until then. OpenLayers doesn't
  * render the layer of such a source, and the 'rendercomplete' event of the map doesn't wait for it, so wait for it with this function
  * before relying on 'rendercomplete'.
  */

@@ -1,7 +1,7 @@
 import { Layer as BaseLayer } from 'ol/layer.js';
 import { Projection } from 'ol/proj.js';
 import { Tile as TileLayer, Image as ImageLayer } from 'ol/layer.js';
-import { ImageWMS, WMTS, XYZ, TileWMS, OGCMapTile } from 'ol/source.js';
+import { ImageWMS, WMTS, XYZ, TileWMS } from 'ol/source.js';
 import { optionsFromCapabilities } from 'ol/source/WMTS.js';
 import { XyzLayerModel } from '../models/xyz-layer.model';
 import { LayerTypesHelper } from './layer-types.helper';
@@ -26,6 +26,7 @@ import { get as getProjection } from 'ol/proj.js';
 import { PROJECTION_REQUIRED_FOR_3D } from '../models/3d-projection.const';
 import { ServiceLayerModel } from '../models';
 import { OlMapScaleHelper } from './ol-map-scale.helper';
+import { OgcApiMapTileSource } from '../openlayers-map/ogc-api-map-tile-source';
 
 export interface LayerProperties {
   id: string;
@@ -75,7 +76,7 @@ export class OlLayerHelper {
     projection: Projection,
     ngZone: NgZone,
     httpXsrfTokenExtractor: HttpXsrfTokenExtractor,
-  ): TileLayer<TileWMS> | ImageLayer<ImageWMS> | TileLayer<XYZ> | TileLayer<WMTS> | TileLayer<OGCMapTile> | null {
+  ): TileLayer<TileWMS> | ImageLayer<ImageWMS> | TileLayer<XYZ> | TileLayer<WMTS> | TileLayer<OgcApiMapTileSource> | null {
     if (LayerTypesHelper.isXyzLayer(layer)) {
       return OlLayerHelper.createXYZLayer(layer, projection);
     }
@@ -226,18 +227,14 @@ export class OlLayerHelper {
   }
 
   /**
-   * Create a layer for an OGC API - Tiles map tileset. The OGCMapTile source loads the tileset and TileMatrixSet JSON itself, so the
-   * layer draws only when the source state is 'ready'. The map projection is passed, so OpenLayers doesn't need to recognise the CRS of
-   * the TileMatrixSet: the admin only offers the layer to applications in the CRS of the tileset.
-   *
-   * 'image/png' is a preferred media type: without it OpenLayers takes the last known image type of the tileset's item links, which may
-   * be JPEG (no transparency). When there is no PNG item link, OpenLayers falls back to another image type.
+   * Create a layer for an OGC API - Tiles map tileset. The source loads the tileset and TileMatrixSet JSON itself, so the layer draws only
+   * when the source state is 'ready'. The map projection is passed, so OpenLayers doesn't need to recognise the CRS of the TileMatrixSet:
+   * the admin only offers the layer to applications in the CRS of the tileset.
    */
-  public static createOgcApiMapTilesLayer(layer: OgcApiMapTilesLayerModel, projection: Projection): TileLayer<OGCMapTile> {
-    const source = new OGCMapTile({
+  public static createOgcApiMapTilesLayer(layer: OgcApiMapTilesLayerModel, projection: Projection): TileLayer<OgcApiMapTileSource> {
+    const source = new OgcApiMapTileSource({
       url: layer.url,
       projection,
-      mediaType: 'image/png',
       crossOrigin: layer.crossOrigin,
       attributions: layer.attribution ? [layer.attribution] : undefined,
     });
@@ -255,7 +252,7 @@ export class OlLayerHelper {
    * Log a warning once when a source that loads its metadata asynchronously fails to load it, for instance because of a wrong URL or a
    * CORS error. OpenLayers doesn't render a layer with a source in the 'error' state, so the user only sees an empty layer.
    */
-  private static warnOnSourceError(source: OGCMapTile, layer: ServiceLayerModel) {
+  private static warnOnSourceError(source: OgcApiMapTileSource, layer: ServiceLayerModel) {
     const listener = () => {
       const state = source.getState();
       if (state === 'loading') {
@@ -263,7 +260,7 @@ export class OlLayerHelper {
       }
       source.un('change', listener);
       if (state === 'error') {
-        console.warn(`Error loading OGC API - Tiles tileset for layer "${layer.name}" from URL ${layer.url}`);
+        console.warn(`Error loading OGC API - Tiles tileset for layer "${layer.name}" from URL ${layer.url}:`, source.getLoadError());
       }
     };
     source.on('change', listener);

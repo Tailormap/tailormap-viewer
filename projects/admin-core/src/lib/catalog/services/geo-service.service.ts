@@ -146,12 +146,12 @@ export class GeoServiceService {
               // Remove the service from the catalog
               if (success) {
                 return this.catalogService.removeItemFromCatalog$(catalogNodeId, geoServiceId, CatalogItemKindEnum.GEO_SERVICE)
-                  .pipe(map(response => !!response && !!success));
+                  .pipe(map(response => !!response && success));
               }
               return of(false);
             }),
             // Return whether everything was successful
-            map(success => ({ success: !!success })),
+            map(success => ({ success: success })),
           );
         }),
       );

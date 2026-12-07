@@ -1,8 +1,9 @@
 import { LayerModel } from './layer.model';
 import { Vector as VectorLayer, Image as ImageLayer, Tile as TileLayer } from 'ol/layer.js';
-import { ImageWMS, WMTS, XYZ, TileWMS, OGCMapTile } from 'ol/source.js';
+import { ImageWMS, WMTS, XYZ, TileWMS } from 'ol/source.js';
+import { OgcApiMapTileSource } from '../openlayers-map/ogc-api-map-tile-source';
 
-export type LayerTypes = VectorLayer | TileLayer<TileWMS> | ImageLayer<ImageWMS> | TileLayer<XYZ> | TileLayer<WMTS> | TileLayer<OGCMapTile> | null;
+export type LayerTypes = VectorLayer | TileLayer<TileWMS> | ImageLayer<ImageWMS> | TileLayer<XYZ> | TileLayer<WMTS> | TileLayer<OgcApiMapTileSource> | null;
 
 export interface LayerManagerModel {
   setBackgroundLayers(layers: LayerModel[], useProjection?: string): void;
