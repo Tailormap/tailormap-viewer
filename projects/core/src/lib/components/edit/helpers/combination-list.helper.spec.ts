@@ -1,0 +1,130 @@
+import { describe, test, expect } from 'vitest';
+import { CombinationListHelper } from './combination-list.helper';
+import { abcList, groupAmountList, groupLists, surveyorEmailList } from './combination-list.mock';
+
+describe('CombinationListHelper', () => {
+
+  describe('toValue', () => {
+    test('converts values to strings', () => {
+      expect(CombinationListHelper.toValue(3)).toBe('3');
+      expect(CombinationListHelper.toValue('3')).toBe('3');
+      expect(CombinationListHelper.toValue('Birds')).toBe('Birds');
+    });
+
+    test('empty values are null', () => {
+      expect(CombinationListHelper.toValue('')).toBeNull();
+      expect(CombinationListHelper.toValue('  ')).toBeNull();
+      expect(CombinationListHelper.toValue(null)).toBeNull();
+      expect(CombinationListHelper.toValue(undefined)).toBeNull();
+    });
+  });
+
+  test('getAttributes', () => {
+    expect(CombinationListHelper.getAttributes([ ...groupLists, abcList ]))
+      .toEqual(new Set([ 'group', 'species', 'behaviour', 'stage', 'material', 'a', 'b', 'c' ]));
+    expect(CombinationListHelper.getAttributes([])).toEqual(new Set());
+  });
+
+  describe('getOptions', () => {
+    test('first attribute has all its values, in order of first occurrence', () => {
+      expect(CombinationListHelper.getOptions('group', {}, groupLists)).toEqual([ 'Birds', 'Mammals', 'Survey' ]);
+    });
+
+    test('nothing filled before the attribute: all values, each once', () => {
+      expect(CombinationListHelper.getOptions('species', {}, groupLists)).toEqual([ 'House sparrow', 'Blackbird', 'Badger', 'Hedgehog' ]);
+    });
+
+    test('filtered by the filled attribute before it', () => {
+      expect(CombinationListHelper.getOptions('species', { group: 'Mammals' }, groupLists)).toEqual([ 'Badger', 'Hedgehog' ]);
+    });
+
+    test('not filtered by a filled attribute after it', () => {
+      expect(CombinationListHelper.getOptions('group', { species: 'Badger' }, groupLists)).toEqual([ 'Birds', 'Mammals', 'Survey' ]);
+    });
+
+    test('no options when no row fits', () => {
+      expect(CombinationListHelper.getOptions('stage', { group: 'Mammals' }, groupLists)).toEqual([]);
+    });
+
+    test('an empty value matches', () => {
+      expect(CombinationListHelper.getOptions('stage', { group: null }, groupLists)).toEqual([ 'Egg', 'Adult' ]);
+    });
+
+    test('filtered by all filled attributes before it', () => {
+      expect(CombinationListHelper.getOptions('c', { a: '1' }, [abcList])).toEqual([ 'p', 'q' ]);
+      expect(CombinationListHelper.getOptions('c', { a: '1', b: 'y' }, [abcList])).toEqual(['q']);
+      expect(CombinationListHelper.getOptions('c', { b: 'x' }, [abcList])).toEqual([ 'p', 'q' ]);
+    });
+
+    test('an attribute in no list has no options', () => {
+      expect(CombinationListHelper.getOptions('remark', {}, groupLists)).toEqual([]);
+    });
+
+    test('an attribute in two lists has the values that fit both', () => {
+      const lists = [
+        { attributes: [ 'group', 'species' ], rows: [[ 'Birds', 'Blackbird' ], [ 'Mammals', 'Badger' ], [ 'Mammals', 'Hedgehog' ]] },
+        { attributes: [ 'habitat', 'species' ], rows: [[ 'Forest', 'Badger' ], [ 'Forest', 'Blackbird' ]] },
+      ];
+      expect(CombinationListHelper.getOptions('species', { group: 'Mammals', habitat: 'Forest' }, lists)).toEqual(['Badger']);
+      expect(CombinationListHelper.getOptions('species', { group: 'Mammals' }, lists)).toEqual([ 'Badger', 'Hedgehog' ]);
+    });
+  });
+
+  describe('getNoLongerFitting', () => {
+    test('filled attributes after the changed one that no longer fit', () => {
+      const values = { group: 'Mammals', species: 'Blackbird', behaviour: 'Dead', stage: 'Egg' };
+      expect(CombinationListHelper.getNoLongerFitting('group', values, groupLists)).toEqual([ 'species', 'stage' ]);
+    });
+
+    test('attributes before the changed one are not checked', () => {
+      expect(CombinationListHelper.getNoLongerFitting('species', { group: 'Birds', species: 'Badger' }, groupLists)).toEqual([]);
+    });
+
+    test('checked left to right as if the earlier ones were already cleared', () => {
+      expect(CombinationListHelper.getNoLongerFitting('a', { a: '2', b: 'y', c: 'q' }, [abcList])).toEqual(['b']);
+    });
+
+    test('empty attributes are never returned', () => {
+      expect(CombinationListHelper.getNoLongerFitting('group', { group: 'Mammals', species: null, stage: '' }, groupLists)).toEqual([]);
+    });
+
+    test('values are compared as strings', () => {
+      expect(CombinationListHelper.getNoLongerFitting('group', { group: 'Birds', amount: CombinationListHelper.toValue(3) }, [groupAmountList]))
+        .toEqual([]);
+    });
+  });
+
+  describe('getAutoFill', () => {
+    test('fills a fillable attribute with exactly one option', () => {
+      expect(CombinationListHelper.getAutoFill({ surveyor: 'One' }, [surveyorEmailList], new Set(['email'])))
+        .toEqual({ email: 'one@example.com' });
+    });
+
+    test('does not fill with more than one option', () => {
+      expect(CombinationListHelper.getAutoFill({ surveyor: 'Four' }, [surveyorEmailList], new Set(['email']))).toEqual({});
+    });
+
+    test('does not fill an attribute that is not fillable', () => {
+      expect(CombinationListHelper.getAutoFill({ surveyor: 'One' }, [surveyorEmailList], new Set())).toEqual({});
+    });
+
+    test('repeats until stable', () => {
+      expect(CombinationListHelper.getAutoFill({ a: '2' }, [abcList], new Set([ 'b', 'c' ]))).toEqual({ b: 'x', c: 'q' });
+    });
+
+    test('an empty attribute that is not fillable matches', () => {
+      expect(CombinationListHelper.getAutoFill({ a: '2' }, [abcList], new Set(['c']))).toEqual({ c: 'q' });
+    });
+
+    test('does not fill when nothing is filled before the attribute', () => {
+      const lists = [{ attributes: [ 'a', 'b' ], rows: [[ '1', 'x' ]] }];
+      expect(CombinationListHelper.getAutoFill({}, lists, new Set([ 'a', 'b' ]))).toEqual({});
+    });
+
+    test('does not overwrite a filled attribute', () => {
+      expect(CombinationListHelper.getAutoFill({ surveyor: 'One', email: 'other@example.com' }, [surveyorEmailList], new Set(['email'])))
+        .toEqual({});
+    });
+  });
+
+});
