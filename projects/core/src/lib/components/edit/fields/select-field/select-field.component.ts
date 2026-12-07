@@ -1,4 +1,6 @@
-import { Component, ChangeDetectionStrategy, Input, forwardRef, DestroyRef, OnInit, Output, EventEmitter, ChangeDetectorRef, inject } from '@angular/core';
+import {
+  Component, ChangeDetectionStrategy, Input, forwardRef, DestroyRef, OnInit, Output, EventEmitter, ChangeDetectorRef, inject, input, effect,
+} from '@angular/core';
 import { ViewerEditFormFieldModel } from '../../models/viewer-edit-form-field.model';
 import { ChoiceListSourceEnum, ChoiceListValueModel, UniqueValuesService } from '@tailormap-viewer/api';
 import { Store } from '@ngrx/store';
@@ -13,6 +15,7 @@ import { MatInput } from '@angular/material/input';
 import { MatAutocompleteTrigger, MatAutocomplete } from '@angular/material/autocomplete';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { EditModelHelper } from '../../helpers/edit-model.helper';
 
 @Component({
     selector: 'tm-select-field',
@@ -51,6 +54,12 @@ export class SelectFieldComponent implements OnInit, ControlValueAccessor {
   @Input({ required: true })
   public layerId: string = '';
 
+  /**
+   * The options for an attribute in a combination list, from the edit form. They change when other fields change. Null for
+   * other attributes.
+   */
+  public combinationOptions = input<string[] | null>(null);
+
   @Output()
   public changed = new EventEmitter<string | number | boolean | null>();
 
@@ -68,13 +77,20 @@ export class SelectFieldComponent implements OnInit, ControlValueAccessor {
   private onChange: any | null = null;
   private onTouched: any | null = null;
 
-  public formControl = new FormControl<string | number | boolean>('');
+  public formControl = new FormControl<string | number | boolean | null>('');
+
+  constructor() {
+    effect(() => this.setCombinationOptions(this.combinationOptions()));
+  }
 
   public ngOnInit() {
     const value = this.item?.value ?? '';
-    this.allowFreeInput = !!this.item?.choiceList?.allowFreeInput;
-    this.useUniqueValues = this.item?.choiceList?.source === ChoiceListSourceEnum.UNIQUE_VALUES;
-    if (this.useUniqueValues) {
+    this.allowFreeInput = !!this.item?.choiceList?.allowFreeInput && !this.item?.inCombinationList;
+    this.useUniqueValues = this.item?.choiceList?.source === ChoiceListSourceEnum.UNIQUE_VALUES && !this.item?.inCombinationList;
+    if (this.item?.inCombinationList) {
+      this.formControl.setValue(value, { emitEvent: false });
+      this.setCombinationOptions(this.combinationOptions());
+    } else if (this.useUniqueValues) {
       this.options = SelectFieldComponent.withCurrentValue([], value);
     } else {
       this.options = SelectFieldComponent.withCurrentValue(this.item?.choiceList?.values || [], value);
@@ -106,12 +122,33 @@ export class SelectFieldComponent implements OnInit, ControlValueAccessor {
     return [{ value }, ...options ];
   }
 
+  /** Sets the options from the combination lists, parsed to the attribute type, keeping the current value visible. */
+  private setCombinationOptions(combinationOptions: string[] | null) {
+    if (!this.item?.inCombinationList) {
+      return;
+    }
+    const attributeType = this.item.attributeType;
+    const options = (combinationOptions || [])
+      .map(option => EditModelHelper.parseValue(attributeType, option))
+      .filter(option => option !== null)
+      .map(option => ({ value: option }));
+    this.options = SelectFieldComponent.withCurrentValue(options, this.formControl.value);
+    this.optionsLoaded = true;
+    this.cdr.markForCheck();
+  }
+
   public displayLabel = (result: string | number | boolean): string => {
     const option = this.options.find(o => o.value === result);
     return option ? (option.label || `${option.value}`) : `${result}`;
   };
 
-  public writeValue(value: string | number | boolean): void {
+  public writeValue(value: string | number | boolean | null): void {
+      if (this.item?.inCombinationList) {
+        // The edit form can set a value which is not one of the current options (auto-fill before the options are updated).
+        // Render it as an option first: mat-select only shows a value which is an option when the value is written.
+        this.options = SelectFieldComponent.withCurrentValue(this.options, value);
+        this.cdr.detectChanges();
+      }
       this.formControl.patchValue(value);
   }
 
@@ -137,7 +174,12 @@ export class SelectFieldComponent implements OnInit, ControlValueAccessor {
       return;
     }
     const isOption = this.options.findIndex(o => o.value === value) !== -1;
-    if (!this.allowFreeInput && !isOption && typeof this.item.value !== 'undefined') {
+    const isEmpty = value === null || value === '';
+    if (this.item.inCombinationList) {
+      // The edit form sets values which fit the combination lists (or clears them) before it sets the new options
+      this.options = SelectFieldComponent.withCurrentValue(this.options, value);
+      this.cdr.markForCheck();
+    } else if (!this.allowFreeInput && !isOption && !isEmpty && typeof this.item.value !== 'undefined') {
       value = this.item.value;
       this.formControl.patchValue(value, { emitEvent: false });
       return;

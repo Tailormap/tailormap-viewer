@@ -18,10 +18,12 @@ const getItem = (overrides?: Partial<ViewerEditFormFieldModel>): ViewerEditFormF
   ...overrides,
 });
 
-const setup = async (item: ViewerEditFormFieldModel, uniqueValues: string[] = []) => {
+const setup = async (item: ViewerEditFormFieldModel, uniqueValues: string[] = [], combinationOptions: string[] | null = null) => {
   const getUniqueValues$ = vi.fn(() => of({ values: uniqueValues, filterApplied: false }));
+  const changed = vi.fn();
   const { fixture } = await render(SelectFieldComponent, {
-    inputs: { item, layerId: '1' },
+    inputs: { item, layerId: '1', combinationOptions },
+    on: { changed },
     providers: [
       provideMockStore({ selectors: [{ selector: selectViewerId, value: 'app/default' }] }),
       { provide: UniqueValuesService, useValue: { getUniqueValues$, createKey: vi.fn() } },
@@ -29,8 +31,10 @@ const setup = async (item: ViewerEditFormFieldModel, uniqueValues: string[] = []
   });
   fixture.detectChanges();
   await fixture.whenStable();
-  return { getUniqueValues$ };
+  return { getUniqueValues$, fixture, changed };
 };
+
+const getCombinationItem = (overrides?: Partial<ViewerEditFormFieldModel>) => getItem({ choiceList: undefined, inCombinationList: true, ...overrides });
 
 describe('SelectFieldComponent', () => {
 
@@ -82,6 +86,57 @@ describe('SelectFieldComponent', () => {
     expect(await screen.findByRole('option', { name: 'vink' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'merel' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'ignored' })).not.toBeInTheDocument();
+  });
+
+  describe('with combination options', () => {
+
+    test('shows the combination options and an empty option', async () => {
+      await setup(getCombinationItem({ value: 'Blackbird' }), [], [ 'House sparrow', 'Blackbird' ]);
+      expect(screen.getByRole('combobox')).toHaveTextContent('Blackbird');
+      await userEvent.click(screen.getByRole('combobox'));
+      const options = await screen.findAllByRole('option');
+      expect(options.map(o => o.textContent?.trim())).toEqual([ 'None', 'House sparrow', 'Blackbird' ]);
+    });
+
+    test('shows the new options when the input changes', async () => {
+      const { fixture } = await setup(getCombinationItem({ value: undefined }), [], [ 'House sparrow', 'Blackbird' ]);
+      fixture.componentRef.setInput('combinationOptions', [ 'Badger', 'Hedgehog' ]);
+      fixture.detectChanges();
+      await userEvent.click(screen.getByRole('combobox'));
+      const options = await screen.findAllByRole('option');
+      expect(options.map(o => o.textContent?.trim())).toEqual([ 'None', 'Badger', 'Hedgehog' ]);
+    });
+
+    test('keeps showing a current value which is not one of the options', async () => {
+      await setup(getCombinationItem({ value: 'Badger' }), [], [ 'House sparrow', 'Blackbird' ]);
+      expect(screen.getByRole('combobox')).toHaveTextContent('Badger');
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(await screen.findByRole('option', { name: 'Badger' })).toBeInTheDocument();
+    });
+
+    test('parses the options to the attribute type', async () => {
+      const { changed } = await setup(getCombinationItem({ value: 1, attributeType: AttributeType.INTEGER }), [], [ '1', '3' ]);
+      await userEvent.click(screen.getByRole('combobox'));
+      await userEvent.click(await screen.findByRole('option', { name: '3' }));
+      expect(changed).toHaveBeenCalledWith(3);
+    });
+
+    test('choosing the empty option clears the value', async () => {
+      const { changed } = await setup(getCombinationItem({ value: 'Blackbird' }), [], [ 'House sparrow', 'Blackbird' ]);
+      await userEvent.click(screen.getByRole('combobox'));
+      await userEvent.click(await screen.findByRole('option', { name: 'None' }));
+      expect(changed).toHaveBeenCalledWith(null);
+      expect(screen.getByRole('combobox')).not.toHaveTextContent('Blackbird');
+    });
+
+    test('accepts a value set from outside which is not one of the options yet', async () => {
+      const { fixture, changed } = await setup(getCombinationItem({ value: 'Blackbird' }), [], [ 'House sparrow', 'Blackbird' ]);
+      fixture.componentInstance.writeValue('Badger');
+      fixture.detectChanges();
+      expect(changed).toHaveBeenCalledWith('Badger');
+      expect(screen.getByRole('combobox')).toHaveTextContent('Badger');
+    });
+
   });
 
 });
