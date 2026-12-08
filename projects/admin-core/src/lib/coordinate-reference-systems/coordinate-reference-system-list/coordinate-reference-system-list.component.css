@@ -1,0 +1,70 @@
+:host {
+  /* Fill the admin-content area and let only the table scroll, so the filters and paginator stay in view */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page-details-title,
+.filters,
+.progress,
+tm-error-message,
+mat-paginator {
+  flex: 0 0 auto;
+}
+
+.table-container {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.filter-field {
+  flex: 1 1 300px;
+  max-width: 500px;
+}
+
+.type-field {
+  margin-top: 0;
+  flex: 0 0 180px;
+}
+
+.progress {
+  height: 4px;
+}
+
+mat-header-cell {
+  font-weight: bold;
+}
+
+.mat-column-code {
+  flex: 0 0 120px;
+}
+
+.mat-column-type {
+  flex: 0 0 110px;
+}
+
+.mat-column-unit {
+  flex: 0 0 80px;
+}
+
+.mat-column-name,
+.mat-column-areaOfUse {
+  flex: 1 1 0;
+  padding-right: 8px;
+}
+
+.no-data {
+  padding: 16px 24px;
+}
+.crs-table {
+}

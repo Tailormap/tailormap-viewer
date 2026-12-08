@@ -1882,6 +1882,58 @@
         <source>Snapping tooltip</source>
         <target>Fang-Tooltip</target>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.area-of-use" datatype="html">
+        <source>Area of use</source>
+        <target>Anwendungsbereich</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.code" datatype="html">
+        <source>Code</source>
+        <target>Code</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.error-loading" datatype="html">
+        <source>Error while loading coordinate reference systems</source>
+        <target>Fehler beim Laden der Koordinatenreferenzsysteme</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.filter" datatype="html">
+        <source>Filter on code or name</source>
+        <target>Nach Code oder Name filtern</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.name" datatype="html">
+        <source>Name</source>
+        <target>Name</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.no-results" datatype="html">
+        <source>No coordinate reference systems found</source>
+        <target>Keine Koordinatenreferenzsysteme gefunden</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
+        <source>Select page of coordinate reference systems</source>
+        <target>Seite mit Koordinatenreferenzsystemen auswählen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.title" datatype="html">
+        <source>Coordinate reference systems</source>
+        <target>Koordinatenreferenzsysteme</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type" datatype="html">
+        <source>Type</source>
+        <target>Typ</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-all" datatype="html">
+        <source>All</source>
+        <target>Alle</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-geographic" datatype="html">
+        <source>Geographic</source>
+        <target>Geografisch</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-projected" datatype="html">
+        <source>Projected</source>
+        <target>Projiziert</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.unit" datatype="html">
+        <source>Unit</source>
+        <target>Einheit</target>
+      </trans-unit>
       <trans-unit id="admin-core.copy-extent-to-clipboard" datatype="html">
         <source>Copy extent to clipboard</source>
         <target>Ausdehnung in die Zwischenablage kopieren</target>
@@ -2221,6 +2273,10 @@
       <trans-unit id="admin-core.navigation.catalog" datatype="html">
         <source>Catalog</source>
         <target>Katalog</target>
+      </trans-unit>
+      <trans-unit id="admin-core.navigation.coordinate-reference-systems" datatype="html">
+        <source>Coordinate reference systems</source>
+        <target>Koordinatenreferenzsysteme</target>
       </trans-unit>
       <trans-unit id="admin-core.navigation.forms" datatype="html">
         <source>Forms</source>

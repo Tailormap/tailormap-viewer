@@ -1,0 +1,69 @@
+<h2 class="page-details-title" i18n="@@admin-core.coordinate-reference-systems.title">Coordinate reference systems</h2>
+
+<div class="filters">
+  <mat-form-field class="filter-field">
+    <mat-label i18n="@@admin-core.coordinate-reference-systems.filter">Filter on code or name</mat-label>
+    <input matInput type="search" [formControl]="filterControl"/>
+  </mat-form-field>
+  <mat-form-field class="type-field">
+    <mat-label i18n="@@admin-core.coordinate-reference-systems.type">Type</mat-label>
+    <mat-select [formControl]="typeControl">
+      <mat-option [value]="null" i18n="@@admin-core.coordinate-reference-systems.type-all">All</mat-option>
+      <mat-option value="projected">{{ typeLabels.projected }}</mat-option>
+      <mat-option value="geographic">{{ typeLabels.geographic }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="progress">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+</div>
+
+<tm-error-message [message]="errorMessage()"></tm-error-message>
+
+@if (!errorMessage()) {
+  <div class="table-container">
+    <mat-table [dataSource]="coordinateReferenceSystems()" class="crs-table">
+      <ng-container matColumnDef="code">
+        <mat-header-cell *matHeaderCellDef i18n="@@admin-core.coordinate-reference-systems.code">Code</mat-header-cell>
+        <mat-cell *matCellDef="let crs">{{ crs.code }}</mat-cell>
+      </ng-container>
+      <ng-container matColumnDef="name">
+        <mat-header-cell *matHeaderCellDef i18n="@@admin-core.coordinate-reference-systems.name">Name</mat-header-cell>
+        <mat-cell *matCellDef="let crs">{{ crs.name }}</mat-cell>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <mat-header-cell *matHeaderCellDef i18n="@@admin-core.coordinate-reference-systems.type">Type</mat-header-cell>
+        <mat-cell *matCellDef="let crs">{{ getTypeLabel(crs.type) }}</mat-cell>
+      </ng-container>
+      <ng-container matColumnDef="unit">
+        <mat-header-cell *matHeaderCellDef i18n="@@admin-core.coordinate-reference-systems.unit">Unit</mat-header-cell>
+        <mat-cell *matCellDef="let crs">{{ crs.unit }}</mat-cell>
+      </ng-container>
+      <ng-container matColumnDef="areaOfUse">
+        <mat-header-cell *matHeaderCellDef i18n="@@admin-core.coordinate-reference-systems.area-of-use">Area of use</mat-header-cell>
+        <mat-cell *matCellDef="let crs">{{ crs.areaOfUse }}</mat-cell>
+      </ng-container>
+
+      <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
+      <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
+      <div *matNoDataRow class="no-data">
+        @if (!loading()) {
+          <span i18n="@@admin-core.coordinate-reference-systems.no-results">No coordinate reference systems found</span>
+        }
+      </div>
+    </mat-table>
+  </div>
+
+  <mat-paginator [length]="total()"
+                 [pageIndex]="pageIndex()"
+                 [pageSize]="pageSize()"
+                 [pageSizeOptions]="pageSizeOptions"
+                 [showFirstLastButtons]="true"
+                 (page)="onPageChange($event)"
+                 i18n-aria-label="@@admin-core.coordinate-reference-systems.select-page"
+                 aria-label="Select page of coordinate reference systems">
+  </mat-paginator>
+}
