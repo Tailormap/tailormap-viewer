@@ -2,7 +2,7 @@ import { inject, Service } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { TailormapAdminApiV1Service } from '@tailormap-admin/admin-api';
-import { CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel } from '../models/coordinate-reference-system.model';
+import { CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel } from '../models/crs-info.model';
 
 /** Retrieves the coordinate reference systems from the CoordinateReferenceSystemAdminController. */
 @Service()

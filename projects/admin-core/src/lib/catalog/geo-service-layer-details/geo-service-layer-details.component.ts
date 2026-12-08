@@ -1,11 +1,12 @@
 import { Component, OnInit, ChangeDetectionStrategy, OnDestroy, inject } from '@angular/core';
-import { BehaviorSubject, distinctUntilChanged, map, Observable, of, Subject, switchMap, take, tap } from 'rxjs';
+import { BehaviorSubject, combineLatest, distinctUntilChanged, map, Observable, of, Subject, switchMap, take, tap } from 'rxjs';
 import {
   selectGeoServiceAndLayerByLayerId, selectGeoServiceLayersByGeoServiceId, selectGeoServiceLayerSettingsByLayerId,
 } from '../state/catalog.selectors';
 import { ActivatedRoute } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { GeoServiceService } from '../services/geo-service.service';
+import { ConfigService } from '../../config/services/config.service';
 import { LayerSettingsModel } from '@tailormap-admin/admin-api';
 import { GeoServiceLayerSettingsModel } from '../models/geo-service-layer-settings.model';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
@@ -39,6 +40,7 @@ export class GeoServiceLayerDetailsComponent implements OnInit, OnDestroy {
   private store$ = inject(Store);
   private geoServiceService = inject(GeoServiceService);
   private adminSnackbarService = inject(AdminSnackbarService);
+  private configService = inject(ConfigService);
 
   public selectUploadTexts: SelectUploadTexts = {
     title: $localize `:@@admin-core.select-upload.select-legend:Select legend`,
@@ -102,13 +104,14 @@ export class GeoServiceLayerDetailsComponent implements OnInit, OnDestroy {
         if (!serviceAndLayer) {
           return of(null);
         }
-        return this.store$.select(selectGeoServiceLayersByGeoServiceId(serviceAndLayer.service.id))
-          .pipe(
-            take(1),
-            map(layersInService => {
-              return AdminProjectionsHelper.getProjectionAvailabilityForServiceLayer(serviceAndLayer.layer, layersInService);
-            }),
-          );
+        return combineLatest([
+          this.store$.select(selectGeoServiceLayersByGeoServiceId(serviceAndLayer.service.id)).pipe(take(1)),
+          this.configService.getSelectedCoordinateReferenceSystems$(),
+        ]).pipe(
+          map(([ layersInService, projections ]) => {
+            return AdminProjectionsHelper.getProjectionAvailabilityForServiceLayer(serviceAndLayer.layer, layersInService, projections);
+          }),
+        );
       }),
     );
   }

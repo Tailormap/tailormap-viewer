@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Input, computed, inject } from '@angular/core';
 import { BaseComponentTypeEnum, CoordinateLinkWindowConfigModel, CoordinateLinkWindowConfigUrlModel } from '@tailormap-viewer/api';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ComponentConfigurationService } from '../../services/component-configuration.service';
 import { ConfigurationComponentModel } from '../configuration-component.model';
 import { debounceTime } from 'rxjs';
-import { AdminProjectionsHelper } from '../../helpers/admin-projections-helper';
+import { ConfigService } from '../../../config/services/config.service';
 import { nanoid } from 'nanoid';
 import { BaseComponentConfigComponent } from '../base-component-config/base-component-config.component';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
@@ -45,6 +45,7 @@ type UrlFormType = FormGroup<{
 export class CoordinateLinkWindowComponentConfigComponent implements ConfigurationComponentModel<CoordinateLinkWindowConfigModel> {
   private componentConfigService = inject(ComponentConfigurationService);
   private destroyRef = inject(DestroyRef);
+  private selectedProjections = toSignal(inject(ConfigService).getSelectedCoordinateReferenceSystems$(), { initialValue: [] });
 
 
   @Input()
@@ -71,10 +72,10 @@ export class CoordinateLinkWindowComponentConfigComponent implements Configurati
     return this.formGroup.get('urls') as FormArray<UrlFormType>;
   }
 
-  public projections = [
+  public projections = computed(() => [
     { code: 'EPSG:4326', label: 'EPSG:4326 (WGS84)' },
-    ...AdminProjectionsHelper.projections.map(p => ({ code: p.code, label: p.label })),
-  ];
+    ...this.selectedProjections().map(p => ({ code: p.code, label: p.name })),
+  ]);
 
   constructor() {
     this.formGroup.valueChanges

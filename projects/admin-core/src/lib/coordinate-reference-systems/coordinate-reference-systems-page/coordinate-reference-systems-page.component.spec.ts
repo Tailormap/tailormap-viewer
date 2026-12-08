@@ -6,16 +6,16 @@ import { ConfigModel } from '@tailormap-admin/admin-api';
 import { ConfigService } from '../../config/services/config.service';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
 import { CoordinateReferenceSystemService } from '../services/coordinate-reference-system.service';
-import { CoordinateReferenceSystemModel, CoordinateReferenceSystemPageModel } from '../models/coordinate-reference-system.model';
+import { CrsInfoModel, CoordinateReferenceSystemPageModel } from '../models/crs-info.model';
 import { CoordinateReferenceSystemsPageComponent } from './coordinate-reference-systems-page.component';
 
-const amersfoort: CoordinateReferenceSystemModel = {
+const amersfoort: CrsInfoModel = {
   code: 'EPSG:28992', name: 'Amersfoort / RD New', type: 'projected', unit: 'm', areaOfUse: 'Netherlands - onshore.',
 };
-const webMercator: CoordinateReferenceSystemModel = {
+const webMercator: CrsInfoModel = {
   code: 'EPSG:3857', name: 'WGS 84 / Pseudo-Mercator', type: 'projected', unit: 'm', areaOfUse: 'World.',
 };
-const wgs84: CoordinateReferenceSystemModel = {
+const wgs84: CrsInfoModel = {
   code: 'EPSG:4326', name: 'WGS 84', type: 'geographic', unit: '°', areaOfUse: 'World.',
 };
 
