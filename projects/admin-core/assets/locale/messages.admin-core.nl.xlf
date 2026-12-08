@@ -1909,6 +1909,10 @@
         <source>No coordinate reference systems selected</source>
         <target>Geen coördinaatreferentiesystemen geselecteerd</target>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.selected-description" datatype="html">
+        <source>The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</source>
+        <target>De volgende coördinaatreferentiesystemen zijn geselecteerd voor gebruik in Tailormap. Het eerste in de lijst wordt gebruikt als het standaard coördinaatreferentiesysteem.</target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.remove" datatype="html">
         <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
         <target><x id="PH" equiv-text="code"/> uit de selectie verwijderen</target>

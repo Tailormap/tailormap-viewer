@@ -1412,6 +1412,9 @@
       <trans-unit id="admin-core.coordinate-reference-systems.no-selection" datatype="html">
         <source>No coordinate reference systems selected</source>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.selected-description" datatype="html">
+        <source>The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</source>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.remove" datatype="html">
         <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
       </trans-unit>

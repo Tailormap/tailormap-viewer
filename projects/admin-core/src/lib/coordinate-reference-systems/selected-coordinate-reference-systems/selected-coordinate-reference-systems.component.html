@@ -3,6 +3,7 @@
 @if (coordinateReferenceSystems().length === 0) {
   <p class="no-selection" i18n="@@admin-core.coordinate-reference-systems.no-selection">No coordinate reference systems selected</p>
 } @else {
+  <p i18n="@@admin-core.coordinate-reference-systems.selected-description">The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</p>
   <ol #selectedList
       class="selected-list"
       cdkDropList
