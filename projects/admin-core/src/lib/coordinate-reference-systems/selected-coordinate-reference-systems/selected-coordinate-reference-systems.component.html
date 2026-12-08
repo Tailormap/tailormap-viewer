@@ -10,27 +10,11 @@
       (cdkDropListDropped)="drop($event)"
       i18n-aria-label="@@admin-core.coordinate-reference-systems.selected-title"
       aria-label="Selected coordinate reference systems">
-    @for (crs of coordinateReferenceSystems(); track crs.code; let idx = $index, first = $first, last = $last) {
+    @for (crs of coordinateReferenceSystems(); track crs.code; let idx = $index) {
       <li class="selected-item" cdkDrag cdkDragLockAxis="y">
-        <mat-icon class="drag-handle" cdkDragHandle svgIcon="reorder" aria-hidden="true"></mat-icon>
         <span class="code">{{ crs.code }}</span>
         <span class="name">{{ crs.name }}</span>
-        <button mat-icon-button
-                type="button"
-                [disabled]="first"
-                (click)="moveUp(idx)"
-                [matTooltip]="getMoveUpLabel(crs.code)"
-                [attr.aria-label]="getMoveUpLabel(crs.code)">
-          <mat-icon svgIcon="chevron_top"></mat-icon>
-        </button>
-        <button mat-icon-button
-                type="button"
-                [disabled]="last"
-                (click)="moveDown(idx)"
-                [matTooltip]="getMoveDownLabel(crs.code)"
-                [attr.aria-label]="getMoveDownLabel(crs.code)">
-          <mat-icon svgIcon="chevron_bottom"></mat-icon>
-        </button>
+        <mat-icon class="drag-handle" cdkDragHandle svgIcon="reorder" aria-hidden="true"></mat-icon>
         <button mat-icon-button
                 type="button"
                 class="remove-button"

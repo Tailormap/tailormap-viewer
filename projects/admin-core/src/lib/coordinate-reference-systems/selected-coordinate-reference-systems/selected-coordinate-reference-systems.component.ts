@@ -59,28 +59,12 @@ export class SelectedCoordinateReferenceSystemsComponent {
     return saved.length !== current.length || saved.some((code, idx) => code !== current[idx]);
   });
 
-  public getMoveUpLabel(code: string): string {
-    return $localize `:@@admin-core.coordinate-reference-systems.move-up:Move ${code} up`;
-  }
-
-  public getMoveDownLabel(code: string): string {
-    return $localize `:@@admin-core.coordinate-reference-systems.move-down:Move ${code} down`;
-  }
-
   public getRemoveLabel(code: string): string {
     return $localize `:@@admin-core.coordinate-reference-systems.remove:Remove ${code} from the selection`;
   }
 
   public drop(event: CdkDragDrop<CoordinateReferenceSystemModel[]>) {
     this.move(event.previousIndex, event.currentIndex);
-  }
-
-  public moveUp(index: number) {
-    this.move(index, index - 1);
-  }
-
-  public moveDown(index: number) {
-    this.move(index, index + 1);
   }
 
   /**
@@ -130,7 +114,7 @@ export class SelectedCoordinateReferenceSystemsComponent {
 
   private move(fromIndex: number, toIndex: number) {
     const list = this.coordinateReferenceSystems();
-    if (fromIndex === toIndex || toIndex < 0 || toIndex >= list.length) {
+    if (fromIndex === toIndex) {
       return;
     }
     const updated = [...list];
