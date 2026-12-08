@@ -1403,12 +1403,6 @@
       <trans-unit id="admin-core.coordinate-reference-systems.filter" datatype="html">
         <source>Filter on code or name</source>
       </trans-unit>
-      <trans-unit id="admin-core.coordinate-reference-systems.move-down" datatype="html">
-        <source>Move <x id="PH" equiv-text="code"/> down</source>
-      </trans-unit>
-      <trans-unit id="admin-core.coordinate-reference-systems.move-up" datatype="html">
-        <source>Move <x id="PH" equiv-text="code"/> up</source>
-      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.name" datatype="html">
         <source>Name</source>
       </trans-unit>

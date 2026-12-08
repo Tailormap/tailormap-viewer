@@ -1897,14 +1897,6 @@
         <source>Filter on code or name</source>
         <target>Filter op code of naam</target>
       </trans-unit>
-      <trans-unit id="admin-core.coordinate-reference-systems.move-down" datatype="html">
-        <source>Move <x id="PH" equiv-text="code"/> down</source>
-        <target><x id="PH" equiv-text="code"/> omlaag verplaatsen</target>
-      </trans-unit>
-      <trans-unit id="admin-core.coordinate-reference-systems.move-up" datatype="html">
-        <source>Move <x id="PH" equiv-text="code"/> up</source>
-        <target><x id="PH" equiv-text="code"/> omhoog verplaatsen</target>
-      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.name" datatype="html">
         <source>Name</source>
         <target>Naam</target>

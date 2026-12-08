@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { of } from 'rxjs';
 import { ConfigModel } from '@tailormap-admin/admin-api';
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { CoordinateReferenceSystemModel } from '../models/coordinate-reference-system.model';
 import { SelectedCoordinateReferenceSystemsComponent } from './selected-coordinate-reference-systems.component';
 import { ConfigService } from '../../config/services/config.service';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
@@ -35,6 +37,9 @@ const setup = async (initialConfig: ConfigModel | null) => {
 const getCodes = () => within(screen.getByRole('list')).getAllByRole('listitem')
   .map(item => item.querySelector('.code')?.textContent?.trim());
 
+const getDropEvent = (previousIndex: number, currentIndex: number) =>
+  ({ previousIndex, currentIndex }) as CdkDragDrop<CoordinateReferenceSystemModel[]>;
+
 describe('SelectedCoordinateReferenceSystemsComponent', () => {
 
   test('shows the configured coordinate reference systems in order', async () => {
@@ -51,11 +56,11 @@ describe('SelectedCoordinateReferenceSystemsComponent', () => {
   });
 
   test('saves the changed order', async () => {
-    const { configService, adminSnackbarService } = await setup(config);
-    expect(screen.getByRole('button', { name: 'Move EPSG:28992 up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move EPSG:3857 down' })).toBeDisabled();
+    const { configService, adminSnackbarService, component, fixture } = await setup(config);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Move EPSG:3857 up' }));
+    component.drop(getDropEvent(1, 0));
+    fixture.detectChanges();
     expect(getCodes()).toEqual([ 'EPSG:3857', 'EPSG:28992' ]);
 
     const saveButton = screen.getByRole('button', { name: 'Save' });
@@ -73,10 +78,12 @@ describe('SelectedCoordinateReferenceSystemsComponent', () => {
   });
 
   test('moving back to the saved order disables save', async () => {
-    await setup(config);
-    await userEvent.click(screen.getByRole('button', { name: 'Move EPSG:28992 down' }));
+    const { component, fixture } = await setup(config);
+    component.drop(getDropEvent(0, 1));
+    fixture.detectChanges();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Move EPSG:28992 up' }));
+    component.drop(getDropEvent(1, 0));
+    fixture.detectChanges();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
