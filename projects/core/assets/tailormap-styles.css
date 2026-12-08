@@ -270,6 +270,15 @@ mat-form-field + mat-form-field {
   0 3px 14px 2px rgba(0, 0, 0, 0.12);
 }
 
+/* By default the drag preview is appended to the body, outside the elements that set the font. A preview with
+   cdkDragPreviewContainer="parent" stays inside its component and inherits the font from there. */
+body > .cdk-drag-preview {
+  font-family: var(--font-family);
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--text-color);
+}
+
 .cdk-drag-placeholder {
   opacity: 0;
 }
