@@ -14,6 +14,8 @@ export class ConfigService {
 
   public static DEFAULT_APPLICATION_KEY = 'default-app';
 
+  public static COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY: string = 'selected-coordinate-reference-systems';
+
   private configSubject = new BehaviorSubject(new Map<string, ConfigModel>());
 
   public getConfig$(key: string, filterUntilLoaded = false): Observable<ConfigModel | null> {
