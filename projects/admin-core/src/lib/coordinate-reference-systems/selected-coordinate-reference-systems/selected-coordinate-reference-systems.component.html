@@ -30,6 +30,14 @@
                 [attr.aria-label]="getMoveDownLabel(crs.code)">
           <mat-icon svgIcon="chevron_bottom"></mat-icon>
         </button>
+        <button mat-icon-button
+                type="button"
+                class="remove-button"
+                (click)="remove(idx)"
+                [matTooltip]="getRemoveLabel(crs.code)"
+                [attr.aria-label]="getRemoveLabel(crs.code)">
+          <mat-icon svgIcon="trash_filled"></mat-icon>
+        </button>
       </li>
     }
   </ol>
