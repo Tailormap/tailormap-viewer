@@ -4,7 +4,7 @@ import { moveItemInArray } from '@angular/cdk/drag-drop';
 import { ConfigModel } from '@tailormap-admin/admin-api';
 import { ConfigService } from '../../config/services/config.service';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
-import { CoordinateReferenceSystemModel } from '../models/coordinate-reference-system.model';
+import { CrsInfoModel } from '../models/crs-info.model';
 import {
   ReorderEvent, SelectedCoordinateReferenceSystemsComponent,
 } from '../selected-coordinate-reference-systems/selected-coordinate-reference-systems.component';
@@ -30,9 +30,9 @@ export class CoordinateReferenceSystemsPageComponent {
 
   private config = toSignal(this.configService.getConfig$(ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY), { initialValue: null });
 
-  private savedCoordinateReferenceSystems = computed<CoordinateReferenceSystemModel[]>(() => {
+  private savedCoordinateReferenceSystems = computed<CrsInfoModel[]>(() => {
     const jsonValue = this.config()?.jsonValue;
-    return Array.isArray(jsonValue) ? jsonValue as CoordinateReferenceSystemModel[] : [];
+    return Array.isArray(jsonValue) ? jsonValue as CrsInfoModel[] : [];
   });
 
   /** The selection as edited by the user, reset to the saved selection when the configuration (re)loads or is saved. */
@@ -49,7 +49,7 @@ export class CoordinateReferenceSystemsPageComponent {
   });
 
   /** Adds a CRS to the bottom of the selection, unless it is already selected. */
-  public add(crs: CoordinateReferenceSystemModel) {
+  public add(crs: CrsInfoModel) {
     if (this.selectedCodes().has(crs.code)) {
       return;
     }

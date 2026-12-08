@@ -12,8 +12,8 @@ import { catchError, debounceTime, distinctUntilChanged, map, Observable, of, st
 import { ErrorMessageComponent } from '@tailormap-viewer/shared';
 import { CoordinateReferenceSystemService } from '../services/coordinate-reference-system.service';
 import {
-  CoordinateReferenceSystemModel, CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel, CoordinateReferenceSystemType,
-} from '../models/coordinate-reference-system.model';
+  CrsInfoModel, CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel, CoordinateReferenceSystemType,
+} from '../models/crs-info.model';
 
 type CoordinateReferenceSystemResult =
   | { status: 'loading' }
@@ -49,7 +49,7 @@ export class CoordinateReferenceSystemListComponent {
   /** Codes of the selected CRSes, to show which rows are already selected. */
   public selectedCodes = input<ReadonlySet<string>>(new Set());
   /** Emits the CRS of a clicked (or activated with the keyboard) row, to add it to the selection. */
-  public addToSelection = output<CoordinateReferenceSystemModel>();
+  public addToSelection = output<CrsInfoModel>();
   private coordinateReferenceSystemService = inject(CoordinateReferenceSystemService);
   private filter = toSignal(this.filterControl.valueChanges.pipe(
     debounceTime(CoordinateReferenceSystemListComponent.FILTER_DEBOUNCE_TIME),
@@ -108,7 +108,7 @@ export class CoordinateReferenceSystemListComponent {
     return this.typeLabels[type as CoordinateReferenceSystemType] ?? type;
   }
 
-  public onRowActivated(crs: CoordinateReferenceSystemModel, event?: Event) {
+  public onRowActivated(crs: CrsInfoModel, event?: Event) {
     event?.preventDefault();
     this.addToSelection.emit(crs);
   }

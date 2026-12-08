@@ -1,11 +1,12 @@
-import { Component, OnInit, ChangeDetectionStrategy, Input, Output, EventEmitter, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, Input, Output, EventEmitter, OnDestroy, inject, effect, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators, ReactiveFormsModule } from '@angular/forms';
 import { BoundsModel, I18nSettingsModel, UiSettingsModel, ValidatorsHelper } from '@tailormap-viewer/api';
 import { ApplicationModel, GroupModel, AuthorizationRuleGroup, AUTHORIZATION_RULE_ANONYMOUS } from '@tailormap-admin/admin-api';
 import { Observable, debounceTime, filter, Subject, takeUntil, map, distinctUntilChanged } from 'rxjs';
 import { FormHelper } from '../../helpers/form.helper';
 import { GroupService } from '../../user/services/group.service';
-import { AdminProjectionsHelper } from '../helpers/admin-projections-helper';
+import { ConfigService } from '../../config/services/config.service';
 import { UpdateDraftApplicationModel } from '../models/update-draft-application.model';
 import { LanguageHelper, AutoFocusDirective } from '@tailormap-viewer/shared';
 import { selectApplications } from '../state/application.selectors';
@@ -66,7 +67,7 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
   @Output()
   public validApplicationChanged = new EventEmitter<boolean>();
 
-  public projections = AdminProjectionsHelper.projections;
+  public projections = toSignal(inject(ConfigService).getSelectedCoordinateReferenceSystems$(), { initialValue: [] });
 
   public applicationForm = new FormGroup({
     name: new FormControl('', {
@@ -79,8 +80,8 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
     }),
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     adminComments: new FormControl(''),
-    /* default to first crs from our supported collection of projections */
-    crs: new FormControl(this.projections[0].code, {
+    /* default to the first selected coordinate reference system, set when the list is loaded */
+    crs: new FormControl(this.getDefaultCrs(), {
       nonNullable: true,
       validators: [
         Validators.required,
@@ -109,6 +110,15 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
       const groupDetailsService = inject(GroupService);
 
       this.groups$ = groupDetailsService.getGroups$();
+
+      effect(() => {
+        const defaultCrs = this.getDefaultCrs();
+        untracked(() => {
+          if (!this.application && !this.applicationForm.controls.crs.value) {
+            this.applicationForm.patchValue({ crs: defaultCrs }, { emitEvent: false });
+          }
+        });
+      });
   }
 
   public ngOnInit(): void {
@@ -174,7 +184,7 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
       name: application ? application.name : '',
       title: application ? application.title : '',
       adminComments: application ? application.adminComments : '',
-      crs: application ? application.crs : this.projections[0].code,
+      crs: application ? application.crs : this.getDefaultCrs(),
       initialExtent: application ? application.initialExtent : null,
       maxExtent: application ? application.maxExtent : null,
       defaultLanguage: typeof application?.settings?.i18nSettings?.defaultLanguage !== "undefined"
@@ -191,6 +201,10 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
         : null,
       authorizationRules: application ? application.authorizationRules : [AUTHORIZATION_RULE_ANONYMOUS],
     }, { emitEvent: false });
+  }
+
+  private getDefaultCrs(): string {
+    return this.projections()[0]?.code ?? '';
   }
 
   private isValidForm(): boolean {

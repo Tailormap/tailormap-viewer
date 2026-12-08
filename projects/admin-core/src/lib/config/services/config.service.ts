@@ -4,6 +4,7 @@ import {
 } from '@tailormap-admin/admin-api';
 import { BehaviorSubject, catchError, filter, map, Observable, of, tap } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+import { CrsInfoModel } from '../../coordinate-reference-systems/models/crs-info.model';
 
 @Injectable({
   providedIn: 'root',
@@ -57,6 +58,12 @@ export class ConfigService {
       .pipe(
         map(c => c?.jsonValue as T || null),
       );
+  }
+
+  /** The coordinate reference systems selected for this Tailormap instance, an empty list when none are configured. */
+  public getSelectedCoordinateReferenceSystems$(): Observable<CrsInfoModel[]> {
+    return this.getConfigObject$<CrsInfoModel[]>(ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY)
+      .pipe(map(list => Array.isArray(list) ? list : []));
   }
 
   public saveConfig$(config: ConfigModel): Observable<ConfigModel> {

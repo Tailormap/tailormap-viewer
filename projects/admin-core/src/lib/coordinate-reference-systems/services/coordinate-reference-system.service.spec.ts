@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { CoordinateReferenceSystemService } from './coordinate-reference-system.service';
-import { CoordinateReferenceSystemPageModel } from '../models/coordinate-reference-system.model';
+import { CoordinateReferenceSystemPageModel } from '../models/crs-info.model';
 
 describe('CoordinateReferenceSystemService', () => {
   let service: CoordinateReferenceSystemService;

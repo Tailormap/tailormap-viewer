@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SaveButtonComponent } from '../../shared/components/save-button/save-button.component';
-import { CoordinateReferenceSystemModel } from '../models/coordinate-reference-system.model';
+import { CrsInfoModel } from '../models/crs-info.model';
 
 export interface ReorderEvent {
   previousIndex: number;
@@ -30,7 +30,7 @@ export interface ReorderEvent {
   ],
 })
 export class SelectedCoordinateReferenceSystemsComponent {
-  public coordinateReferenceSystems = input.required<CoordinateReferenceSystemModel[]>();
+  public coordinateReferenceSystems = input.required<CrsInfoModel[]>();
   /** Whether the selection differs from the saved selection. */
   public changed = input(false);
   public saving = input(false);
@@ -62,7 +62,7 @@ export class SelectedCoordinateReferenceSystemsComponent {
     return $localize `:@@admin-core.coordinate-reference-systems.remove:Remove ${code} from the selection`;
   }
 
-  public drop(event: CdkDragDrop<CoordinateReferenceSystemModel[]>) {
+  public drop(event: CdkDragDrop<CrsInfoModel[]>) {
     if (event.previousIndex !== event.currentIndex) {
       this.reorder.emit({ previousIndex: event.previousIndex, currentIndex: event.currentIndex });
     }

@@ -2,15 +2,15 @@ import { describe, test, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
-import { CoordinateReferenceSystemModel } from '../models/coordinate-reference-system.model';
+import { CrsInfoModel } from '../models/crs-info.model';
 import { SelectedCoordinateReferenceSystemsComponent } from './selected-coordinate-reference-systems.component';
 
-const coordinateReferenceSystems: CoordinateReferenceSystemModel[] = [
+const coordinateReferenceSystems: CrsInfoModel[] = [
   { code: 'EPSG:28992', name: 'Amersfoort / RD New', type: 'projected', unit: 'm', areaOfUse: 'Netherlands - onshore.' },
   { code: 'EPSG:3857', name: 'WGS 84 / Pseudo-Mercator', type: 'projected', unit: 'm', areaOfUse: 'World.' },
 ];
 
-const setup = async (inputs: { coordinateReferenceSystems: CoordinateReferenceSystemModel[]; changed?: boolean; saving?: boolean }) => {
+const setup = async (inputs: { coordinateReferenceSystems: CrsInfoModel[]; changed?: boolean; saving?: boolean }) => {
   const remove = vi.fn();
   const reorder = vi.fn();
   const save = vi.fn();
@@ -25,7 +25,7 @@ const getCodes = () => within(screen.getByRole('list')).getAllByRole('listitem')
   .map(item => item.querySelector('.code')?.textContent?.trim());
 
 const getDropEvent = (previousIndex: number, currentIndex: number) =>
-  ({ previousIndex, currentIndex }) as CdkDragDrop<CoordinateReferenceSystemModel[]>;
+  ({ previousIndex, currentIndex }) as CdkDragDrop<CrsInfoModel[]>;
 
 describe('SelectedCoordinateReferenceSystemsComponent', () => {
 

@@ -30,6 +30,8 @@
 
 .selected-item:last-child {
   border-bottom: none;
+  /* need 48px minimum height because the Material Design touch target is 48 px, otherwise a scrollbar will show */
+  min-height: 48px;
 }
 
 .drag-handle {
