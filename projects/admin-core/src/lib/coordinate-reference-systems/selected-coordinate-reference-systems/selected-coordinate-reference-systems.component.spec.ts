@@ -23,13 +23,13 @@ const setup = async (initialConfig: ConfigModel | null) => {
     saveConfig$: vi.fn((c: ConfigModel) => of(c)),
   };
   const adminSnackbarService = { showMessage: vi.fn() };
-  await render(SelectedCoordinateReferenceSystemsComponent, {
+  const { fixture } = await render(SelectedCoordinateReferenceSystemsComponent, {
     providers: [
       { provide: ConfigService, useValue: configService },
       { provide: AdminSnackbarService, useValue: adminSnackbarService },
     ],
   });
-  return { configService, adminSnackbarService };
+  return { configService, adminSnackbarService, component: fixture.componentInstance, fixture };
 };
 
 const getCodes = () => within(screen.getByRole('list')).getAllByRole('listitem')
@@ -95,6 +95,17 @@ describe('SelectedCoordinateReferenceSystemsComponent', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:28992 from the selection' }));
     await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:3857 from the selection' }));
     expect(screen.getByText('No coordinate reference systems selected')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  test('adds a coordinate reference system to the bottom once', async () => {
+    const { component, fixture } = await setup(config);
+    const crs = { code: 'EPSG:4326', name: 'WGS 84', type: 'geographic' as const, unit: '°', areaOfUse: 'World.' };
+    expect(component.add(crs)).toBe(true);
+    expect(component.add(crs)).toBe(false);
+    expect(component.add({ ...crs, code: 'EPSG:28992' })).toBe(false);
+    fixture.detectChanges();
+    expect(getCodes()).toEqual([ 'EPSG:28992', 'EPSG:3857', 'EPSG:4326' ]);
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 

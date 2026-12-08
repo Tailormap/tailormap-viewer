@@ -73,3 +73,22 @@ mat-header-cell {
 }
 .crs-table {
 }
+
+.crs-row {
+  cursor: pointer;
+}
+
+.crs-row:hover,
+.crs-row:focus-visible {
+  background-color: var(--primary-color-0_1);
+}
+
+.crs-row:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.crs-row--selected {
+  cursor: default;
+  color: var(--disabled-text-color);
+}

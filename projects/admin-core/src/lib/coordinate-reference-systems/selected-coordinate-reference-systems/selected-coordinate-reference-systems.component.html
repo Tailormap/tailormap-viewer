@@ -3,7 +3,8 @@
 @if (coordinateReferenceSystems().length === 0) {
   <p class="no-selection" i18n="@@admin-core.coordinate-reference-systems.no-selection">No coordinate reference systems selected</p>
 } @else {
-  <ol class="selected-list"
+  <ol #selectedList
+      class="selected-list"
       cdkDropList
       [cdkDropListData]="coordinateReferenceSystems()"
       (cdkDropListDropped)="drop($event)"

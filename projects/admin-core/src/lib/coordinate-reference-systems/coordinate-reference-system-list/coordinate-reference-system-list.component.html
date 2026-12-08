@@ -50,7 +50,13 @@
       </ng-container>
 
       <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
-      <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
+      <mat-row *matRowDef="let row; columns: displayedColumns"
+               class="crs-row"
+               [class.crs-row--selected]="selectedCodes().has(row.code)"
+               tabindex="0"
+               (click)="addToSelection(row)"
+               (keydown.enter)="addToSelection(row, $event)"
+               (keydown.space)="addToSelection(row, $event)"></mat-row>
       <div *matNoDataRow class="no-data">
         @if (!loading()) {
           <span i18n="@@admin-core.coordinate-reference-systems.no-results">No coordinate reference systems found</span>

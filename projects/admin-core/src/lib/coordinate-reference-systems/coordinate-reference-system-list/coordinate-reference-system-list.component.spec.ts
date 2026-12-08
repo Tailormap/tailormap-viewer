@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
@@ -66,6 +66,25 @@ describe('CoordinateReferenceSystemListComponent', () => {
     })));
     expect(await screen.findByText(/CRS catalogue is not available yet/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  test('adds a clicked row to the bottom of the selected coordinate reference systems once', async () => {
+    await setup(() => of(page));
+    expect(screen.getByText('No coordinate reference systems selected')).toBeInTheDocument();
+
+    const amersfoortRow = (await screen.findByText('EPSG:28992')).closest('mat-row') as HTMLElement;
+    await userEvent.click(amersfoortRow);
+    const wgs84Row = screen.getByText('EPSG:4326').closest('mat-row') as HTMLElement;
+    wgs84Row.focus();
+    await userEvent.keyboard('{Enter}');
+    // Clicking a selected row again does not add it twice
+    await userEvent.click(amersfoortRow);
+
+    const selected = within(screen.getByRole('list')).getAllByRole('listitem')
+      .map(item => item.querySelector('.code')?.textContent?.trim());
+    expect(selected).toEqual([ 'EPSG:28992', 'EPSG:4326' ]);
+    expect(amersfoortRow).toHaveClass('crs-row--selected');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
 });
