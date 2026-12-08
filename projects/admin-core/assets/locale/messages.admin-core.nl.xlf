@@ -1917,6 +1917,10 @@
         <source>No coordinate reference systems selected</source>
         <target>Geen coördinaatreferentiesystemen geselecteerd</target>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.remove" datatype="html">
+        <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
+        <target><x id="PH" equiv-text="code"/> uit de selectie verwijderen</target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
         <source>Select page of coordinate reference systems</source>
         <target>Selecteer pagina met coördinaatreferentiesystemen</target>

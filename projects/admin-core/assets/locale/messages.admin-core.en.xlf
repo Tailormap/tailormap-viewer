@@ -1418,6 +1418,9 @@
       <trans-unit id="admin-core.coordinate-reference-systems.no-selection" datatype="html">
         <source>No coordinate reference systems selected</source>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.remove" datatype="html">
+        <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
         <source>Select page of coordinate reference systems</source>
       </trans-unit>

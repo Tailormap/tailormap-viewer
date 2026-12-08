@@ -80,4 +80,22 @@ describe('SelectedCoordinateReferenceSystemsComponent', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
+  test('removes a coordinate reference system and saves the selection', async () => {
+    const { configService } = await setup(config);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:28992 from the selection' }));
+    expect(getCodes()).toEqual(['EPSG:3857']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const items = config.jsonValue as unknown[];
+    expect(configService.saveConfig$).toHaveBeenCalledWith(expect.objectContaining({ jsonValue: [items[1]] }));
+  });
+
+  test('can remove all coordinate reference systems', async () => {
+    await setup(config);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:28992 from the selection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:3857 from the selection' }));
+    expect(screen.getByText('No coordinate reference systems selected')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
 });

@@ -45,6 +45,7 @@ export class SelectedCoordinateReferenceSystemsComponent {
   public coordinateReferenceSystems = linkedSignal(() => [...this.savedCoordinateReferenceSystems()]);
 
   public saving = signal(false);
+  // The saving$ observable is used to bind to the save button, so it can show a loading indicator while saving, the button does not support signals directly.
   public saving$ = toObservable(this.saving);
 
   public changed = computed(() => {
@@ -61,6 +62,10 @@ export class SelectedCoordinateReferenceSystemsComponent {
     return $localize `:@@admin-core.coordinate-reference-systems.move-down:Move ${code} down`;
   }
 
+  public getRemoveLabel(code: string): string {
+    return $localize `:@@admin-core.coordinate-reference-systems.remove:Remove ${code} from the selection`;
+  }
+
   public drop(event: CdkDragDrop<CoordinateReferenceSystemModel[]>) {
     this.move(event.previousIndex, event.currentIndex);
   }
@@ -71,6 +76,11 @@ export class SelectedCoordinateReferenceSystemsComponent {
 
   public moveDown(index: number) {
     this.move(index, index + 1);
+  }
+
+  /** Removes a CRS from the edited list; the change is stored when the list is saved. */
+  public remove(index: number) {
+    this.coordinateReferenceSystems.update(list => list.filter((_crs, idx) => idx !== index));
   }
 
   public save() {
