@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
@@ -33,6 +33,9 @@ export class SelectedCoordinateReferenceSystemsComponent {
   private configService = inject(ConfigService);
   private adminSnackbarService = inject(AdminSnackbarService);
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
+
+  private selectedList = viewChild<ElementRef<HTMLElement>>('selectedList');
 
   private config = toSignal(this.configService.getConfig$(ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY), { initialValue: null });
 
@@ -47,6 +50,8 @@ export class SelectedCoordinateReferenceSystemsComponent {
   public saving = signal(false);
   // The saving$ observable is used to bind to the save button, so it can show a loading indicator while saving, the button does not support signals directly.
   public saving$ = toObservable(this.saving);
+
+  public selectedCodes = computed(() => new Set(this.coordinateReferenceSystems().map(crs => crs.code)));
 
   public changed = computed(() => {
     const saved = this.savedCoordinateReferenceSystems().map(crs => crs.code);
@@ -76,6 +81,25 @@ export class SelectedCoordinateReferenceSystemsComponent {
 
   public moveDown(index: number) {
     this.move(index, index + 1);
+  }
+
+  /**
+   * Adds a CRS to the bottom of the edited list, unless it is already selected; the change is stored when the list is
+   * saved. Returns whether the CRS was added.
+   */
+  public add(crs: CoordinateReferenceSystemModel): boolean {
+    if (this.selectedCodes().has(crs.code)) {
+      return false;
+    }
+    this.coordinateReferenceSystems.update(list => [ ...list, crs ]);
+    // Show the added CRS, the list scrolls when it has many items
+    afterNextRender(() => {
+      const list = this.selectedList()?.nativeElement;
+      if (list) {
+        list.scrollTop = list.scrollHeight;
+      }
+    }, { injector: this.injector });
+    return true;
   }
 
   /** Removes a CRS from the edited list; the change is stored when the list is saved. */

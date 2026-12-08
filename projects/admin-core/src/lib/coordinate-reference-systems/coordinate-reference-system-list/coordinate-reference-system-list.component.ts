@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -13,7 +13,7 @@ import { ErrorMessageComponent } from '@tailormap-viewer/shared';
 import { SelectedCoordinateReferenceSystemsComponent } from '../selected-coordinate-reference-systems/selected-coordinate-reference-systems.component';
 import { CoordinateReferenceSystemService } from '../services/coordinate-reference-system.service';
 import {
-  CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel, CoordinateReferenceSystemType,
+  CoordinateReferenceSystemModel, CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel, CoordinateReferenceSystemType,
 } from '../models/coordinate-reference-system.model';
 
 type CoordinateReferenceSystemResult =
@@ -48,6 +48,9 @@ export class CoordinateReferenceSystemListComponent {
   public filterControl = new FormControl('', { nonNullable: true });
   public typeControl = new FormControl<CoordinateReferenceSystemType | null>(null);
   public pageSize = signal(25);
+  private selectedCoordinateReferenceSystems = viewChild(SelectedCoordinateReferenceSystemsComponent);
+  /** Codes of the selected CRSes, to show which rows are already selected. */
+  public selectedCodes = computed(() => this.selectedCoordinateReferenceSystems()?.selectedCodes() ?? new Set<string>());
   private coordinateReferenceSystemService = inject(CoordinateReferenceSystemService);
   private filter = toSignal(this.filterControl.valueChanges.pipe(
     debounceTime(CoordinateReferenceSystemListComponent.FILTER_DEBOUNCE_TIME),
@@ -104,6 +107,12 @@ export class CoordinateReferenceSystemListComponent {
 
   public getTypeLabel(type: string): string {
     return this.typeLabels[type as CoordinateReferenceSystemType] ?? type;
+  }
+
+  /** Adds the CRS of a clicked (or activated with the keyboard) row to the bottom of the selected CRSes. */
+  public addToSelection(crs: CoordinateReferenceSystemModel, event?: Event) {
+    event?.preventDefault();
+    this.selectedCoordinateReferenceSystems()?.add(crs);
   }
 
   public onPageChange(event: PageEvent) {
