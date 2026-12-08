@@ -47,4 +47,6 @@ export class Routes {
   public static OIDC_CONFIGURATION = 'oidc-configurations';
   public static OIDC_CONFIGURATION_CREATE = 'create';
   public static OIDC_CONFIGURATION_DETAILS = 'oidc-configuration/:oidcConfigurationId';
+
+  public static COORDINATE_REFERENCE_SYSTEMS = 'coordinate-reference-systems';
 }

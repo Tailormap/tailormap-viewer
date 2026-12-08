@@ -1391,6 +1391,45 @@
       <trans-unit id="admin-core.components.snapping-tooltip" datatype="html">
         <source>Snapping tooltip</source>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.area-of-use" datatype="html">
+        <source>Area of use</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.code" datatype="html">
+        <source>Code</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.error-loading" datatype="html">
+        <source>Error while loading coordinate reference systems</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.filter" datatype="html">
+        <source>Filter on code or name</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.name" datatype="html">
+        <source>Name</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.no-results" datatype="html">
+        <source>No coordinate reference systems found</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
+        <source>Select page of coordinate reference systems</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.title" datatype="html">
+        <source>Coordinate reference systems</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type" datatype="html">
+        <source>Type</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-all" datatype="html">
+        <source>All</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-geographic" datatype="html">
+        <source>Geographic</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-projected" datatype="html">
+        <source>Projected</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.unit" datatype="html">
+        <source>Unit</source>
+      </trans-unit>
       <trans-unit id="admin-core.copy-extent-to-clipboard" datatype="html">
         <source>Copy extent to clipboard</source>
       </trans-unit>
@@ -1645,6 +1684,9 @@
       </trans-unit>
       <trans-unit id="admin-core.navigation.catalog" datatype="html">
         <source>Catalog</source>
+      </trans-unit>
+      <trans-unit id="admin-core.navigation.coordinate-reference-systems" datatype="html">
+        <source>Coordinate reference systems</source>
       </trans-unit>
       <trans-unit id="admin-core.navigation.forms" datatype="html">
         <source>Forms</source>
