@@ -1898,6 +1898,14 @@
         <source>Filter on code or name</source>
         <target>Nach Code oder Name filtern</target>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.move-down" datatype="html">
+        <source>Move <x id="PH" equiv-text="code"/> down</source>
+        <target><x id="PH" equiv-text="code"/> nach unten verschieben</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.move-up" datatype="html">
+        <source>Move <x id="PH" equiv-text="code"/> up</source>
+        <target><x id="PH" equiv-text="code"/> nach oben verschieben</target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.name" datatype="html">
         <source>Name</source>
         <target>Name</target>
@@ -1906,9 +1914,17 @@
         <source>No coordinate reference systems found</source>
         <target>Keine Koordinatenreferenzsysteme gefunden</target>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.no-selection" datatype="html">
+        <source>No coordinate reference systems selected</source>
+        <target>Keine Koordinatenreferenzsysteme ausgewählt</target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
         <source>Select page of coordinate reference systems</source>
         <target>Seite mit Koordinatenreferenzsystemen auswählen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.selected-title" datatype="html">
+        <source>Selected coordinate reference systems</source>
+        <target>Ausgewählte Koordinatenreferenzsysteme</target>
       </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.title" datatype="html">
         <source>Coordinate reference systems</source>

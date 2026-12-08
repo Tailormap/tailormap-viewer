@@ -7,12 +7,17 @@
   overflow: hidden;
 }
 
+.selected,
 .page-details-title,
 .filters,
 .progress,
 tm-error-message,
 mat-paginator {
   flex: 0 0 auto;
+}
+
+.selected {
+  margin-bottom: 16px;
 }
 
 .table-container {

@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { CoordinateReferenceSystemListComponent } from './coordinate-reference-system-list.component';
 import { CoordinateReferenceSystemService } from '../services/coordinate-reference-system.service';
+import { ConfigService } from '../../config/services/config.service';
 import { CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel } from '../models/coordinate-reference-system.model';
 
 const page: CoordinateReferenceSystemPageModel = {
@@ -22,7 +23,10 @@ const setup = async (
 ) => {
   const getSpy = vi.fn(getCoordinateReferenceSystems$);
   const { fixture } = await render(CoordinateReferenceSystemListComponent, {
-    providers: [{ provide: CoordinateReferenceSystemService, useValue: { getCoordinateReferenceSystems$: getSpy } }],
+    providers: [
+      { provide: CoordinateReferenceSystemService, useValue: { getCoordinateReferenceSystems$: getSpy } },
+      { provide: ConfigService, useValue: { getConfig$: () => of(null), saveConfig$: vi.fn() } },
+    ],
   });
   return { getSpy, fixture };
 };
