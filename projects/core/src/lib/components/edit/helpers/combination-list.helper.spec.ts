@@ -127,4 +127,29 @@ describe('CombinationListHelper', () => {
     });
   });
 
+  describe('lists with the same attributes in opposite order', () => {
+    // Configuration error: the lists do not have the same combinations. It must not lock up the form.
+    const groupStage = { attributes: [ 'group', 'stage' ], rows: [[ 'Birds', 'Adult' ], [ 'Birds', 'Egg' ], [ 'Mammals', 'Adult' ]] };
+    const stageGroup = { attributes: [ 'stage', 'group' ], rows: [[ 'Adult', 'Birds' ], [ 'Egg', 'Birds' ], [ 'Larva', 'Insects' ]] };
+    const lists = [ groupStage, stageGroup ];
+
+    test('either attribute can be filled first and limits the other', () => {
+      expect(CombinationListHelper.getOptions('group', { stage: 'Egg' }, lists)).toEqual(['Birds']);
+      expect(CombinationListHelper.getOptions('stage', { group: 'Mammals' }, lists)).toEqual(['Adult']);
+    });
+
+    test('a value the other list does not combine with clears the other attribute once', () => {
+      expect(CombinationListHelper.getNoLongerFitting('stage', { group: 'Mammals', stage: 'Adult' }, lists)).toEqual(['group']);
+      expect(CombinationListHelper.getNoLongerFitting('group', { group: 'Mammals', stage: 'Egg' }, lists)).toEqual(['stage']);
+    });
+
+    test('auto-fill ends', () => {
+      const fillable = new Set([ 'group', 'stage' ]);
+      expect(CombinationListHelper.getAutoFill({ stage: 'Egg' }, lists, fillable)).toEqual({ group: 'Birds' });
+      expect(CombinationListHelper.getAutoFill({ group: 'Mammals' }, lists, fillable)).toEqual({ stage: 'Adult' });
+      // The filled value does not fit the first list, but auto-fill does not clear, so it ends
+      expect(CombinationListHelper.getAutoFill({ stage: 'Larva' }, lists, fillable)).toEqual({ group: 'Insects' });
+    });
+  });
+
 });
