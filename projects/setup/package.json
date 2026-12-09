@@ -1,6 +1,6 @@
 {
   "name": "@tailormap-viewer/setup",
-  "version": "12.10.0",
+  "version": "12.10.1",
   "description": "Shared project setup for Angular workspaces built on Tailormap: tsconfig, ESLint and Vitest config, and tm-upgrade to keep dependencies in sync with the Tailormap viewer release",
   "license": "MIT",
   "publishConfig": {
