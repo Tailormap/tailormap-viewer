@@ -139,11 +139,13 @@ body {
   overflow: visible;
 }
 
+body,
 [ng-version],
 [ng-version] button,
 .mat-mdc-dialog-container,
 .form-field textarea,
-.cdk-overlay-container {
+.cdk-overlay-container,
+body > .cdk-drag-preview {
   font-family: var(--font-family);
   font-weight: 400;
   color: var(--text-color);
@@ -268,15 +270,6 @@ mat-form-field + mat-form-field {
   box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2),
   0 8px 10px 1px rgba(0, 0, 0, 0.14),
   0 3px 14px 2px rgba(0, 0, 0, 0.12);
-}
-
-/* By default the drag preview is appended to the body, outside the elements that set the font. A preview with
-   cdkDragPreviewContainer="parent" stays inside its component and inherits the font from there. */
-body > .cdk-drag-preview {
-  font-family: var(--font-family);
-  font-weight: 400;
-  font-size: 14px;
-  color: var(--text-color);
 }
 
 .cdk-drag-placeholder {
