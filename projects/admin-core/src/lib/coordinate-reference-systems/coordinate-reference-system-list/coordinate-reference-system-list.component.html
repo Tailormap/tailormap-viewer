@@ -1,5 +1,3 @@
-<tm-admin-selected-coordinate-reference-systems class="selected"></tm-admin-selected-coordinate-reference-systems>
-
 <h2 class="page-details-title" i18n="@@admin-core.coordinate-reference-systems.title">Coordinate reference systems</h2>
 
 <div class="filters">
@@ -54,9 +52,9 @@
                class="crs-row"
                [class.crs-row--selected]="selectedCodes().has(row.code)"
                tabindex="0"
-               (click)="addToSelection(row)"
-               (keydown.enter)="addToSelection(row, $event)"
-               (keydown.space)="addToSelection(row, $event)"></mat-row>
+               (click)="onRowActivated(row)"
+               (keydown.enter)="onRowActivated(row, $event)"
+               (keydown.space)="onRowActivated(row, $event)"></mat-row>
       <div *matNoDataRow class="no-data">
         @if (!loading()) {
           <span i18n="@@admin-core.coordinate-reference-systems.no-results">No coordinate reference systems found</span>
