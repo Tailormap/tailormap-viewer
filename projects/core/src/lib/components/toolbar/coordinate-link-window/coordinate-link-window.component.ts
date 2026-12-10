@@ -19,6 +19,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatSelectionList, MatListOption, MatListItemIcon, MatListItemTitle } from '@angular/material/list';
 import { AsyncPipe } from '@angular/common';
+import { ProjectionService } from '../../../services/projection.service';
 
 @Component({
     selector: 'tm-coordinate-link-window',
@@ -45,6 +46,7 @@ import { AsyncPipe } from '@angular/common';
 export class CoordinateLinkWindowComponent implements OnInit, OnDestroy {
   private store$ = inject(Store);
   private mapService = inject(MapService);
+  private projectionService = inject(ProjectionService);
   private destroyRef = inject(DestroyRef);
   private componentRegistrationService = inject(ComponentRegistrationService);
   private menubarService = inject(MenubarService);
@@ -151,7 +153,7 @@ export class CoordinateLinkWindowComponent implements OnInit, OnDestroy {
           return this.mapService.getProjectionCode$()
             .pipe(
               take(1),
-              switchMap(mapProjection => this.mapService.projectCoordinates$(mapCoordinates, mapProjection, currentUrl.projection)),
+              switchMap(mapProjection => this.projectionService.projectCoordinates$(mapCoordinates, mapProjection, currentUrl.projection)),
             );
         }),
       ).subscribe(coordinates => {
@@ -184,7 +186,7 @@ export class CoordinateLinkWindowComponent implements OnInit, OnDestroy {
     return new Promise((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          firstValueFrom(this.mapService.projectCoordinates$(
+          firstValueFrom(this.projectionService.projectCoordinates$(
             [ pos.coords.longitude, pos.coords.latitude ],
             'EPSG:4326',
             projection,

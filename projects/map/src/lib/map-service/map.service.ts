@@ -14,11 +14,8 @@ import { MapTooltipModel } from '../models/map-tooltip.model';
 import { OpenLayersMapTooltip } from '../openlayers-map/open-layers-map-tooltip';
 import { FeatureModelType } from '../models/feature-model.type';
 import { FeatureHelper } from '../helpers/feature.helper';
-import {
-  BoundsModel, ErrorResponseModel, FeatureModel, FeatureModelAttributes, TAILORMAP_API_V1_SERVICE,
-} from '@tailormap-viewer/api';
+import { BoundsModel, ErrorResponseModel, FeatureModel, FeatureModelAttributes } from '@tailormap-viewer/api';
 import { MapSizeHelper } from '../helpers/map-size.helper';
-import { ProjectionsHelper } from '../helpers/projections.helper';
 import { MapUnitEnum } from '../models/map-unit.enum';
 import { Source } from 'ol/source.js';
 import { default as LayerRenderer } from 'ol/renderer/Layer.js';
@@ -36,10 +33,9 @@ export class MapService {
   private readonly map: OpenLayersMap;
   private ngZone = inject(NgZone);
   private httpXsrfTokenExtractor = inject(HttpXsrfTokenExtractor);
-  private api = inject(TAILORMAP_API_V1_SERVICE);
 
   constructor() {
-    this.map = new OpenLayersMap(this.ngZone, this.httpXsrfTokenExtractor, this.api, inject(MAP_COOPERATIVE_GESTURES));
+    this.map = new OpenLayersMap(this.ngZone, this.httpXsrfTokenExtractor, inject(MAP_COOPERATIVE_GESTURES));
   }
 
   public initMap(options: MapViewerOptionsModel, initialOptions?: { initialCenter?: [number, number]; initialZoom?: number }) {
@@ -242,13 +238,6 @@ export class MapService {
 
   public getMapViewDetails$(): Observable<MapViewDetailsModel> {
     return this.map.getMapViewDetails$();
-  }
-
-  /**
-   * Project coordinates between two projections. Projections that are not registered yet are fetched from the API.
-   */
-  public projectCoordinates$(coords: [number, number], fromProjection: string, toProjection: string): Observable<[number, number]> {
-    return ProjectionsHelper.projectCoordinates$(coords, fromProjection, toProjection, this.api);
   }
 
   public getProjectionCode$(): Observable<string> {

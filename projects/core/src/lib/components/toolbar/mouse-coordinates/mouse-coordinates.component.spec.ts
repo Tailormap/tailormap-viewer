@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/angular';
 import { MouseCoordinatesComponent } from './mouse-coordinates.component';
 import { of } from 'rxjs';
 import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
+import { projectionServiceProvider } from '../../../test-helpers/projection-service.mock';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectComponentsConfig, selectViewerLoadingState } from '../../../state/core.selectors';
 import { LoadingStateEnum } from '@tailormap-viewer/shared';
@@ -17,6 +18,7 @@ describe('MouseCoordinatesComponent', () => {
     await render(MouseCoordinatesComponent, {
       providers: [
         mapServiceMock.provider,
+        projectionServiceProvider,
         provideMockStore({
           selectors: [
             { selector: selectComponentsConfig, value: [] },
@@ -46,6 +48,7 @@ describe('MouseCoordinatesComponent', () => {
     await render(MouseCoordinatesComponent, {
       providers: [
         mapServiceMock.provider,
+        projectionServiceProvider,
         provideMockStore({
           selectors: [
             {

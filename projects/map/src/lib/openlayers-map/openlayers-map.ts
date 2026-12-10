@@ -22,7 +22,7 @@ import { buffer, Extent, extend, getCenter } from 'ol/extent.js';
 import { Layer as BaseLayer } from 'ol/layer.js';
 import { OpenLayersWmsGetFeatureInfoHelper } from './helpers/open-layers-wms-get-feature-info.helper';
 import { HttpClient, HttpXsrfTokenExtractor } from '@angular/common/http';
-import { ErrorResponseModel, FeatureModel, TailormapApiV1ServiceModel } from '@tailormap-viewer/api';
+import { ErrorResponseModel, FeatureModel } from '@tailormap-viewer/api';
 import { OpenLayersMapImageExporter } from './openlayers-map-image-exporter';
 import { Attribution } from 'ol/control.js';
 import { mouseOnly, platformModifierKeyOnly } from 'ol/events/condition.js';
@@ -56,17 +56,15 @@ export class OpenLayersMap implements MapViewerModel {
   private hasUserInteractedSubject = new BehaviorSubject(false);
 
   private eventManager = new OpenLayersEventManager();
-  private cesiumEventManager: CesiumEventManager;
+  private cesiumEventManager = new CesiumEventManager();
   private snappingManager = new OpenLayersSnappingManager();
   private layerSwipe = new OpenLayersLayerSwipe();
 
   constructor(
     private ngZone: NgZone,
     private httpXsrfTokenExtractor: HttpXsrfTokenExtractor,
-    api: TailormapApiV1ServiceModel,
     private cooperativeGestures = false,
   ) {
-    this.cesiumEventManager = new CesiumEventManager(api);
     this.resizeObserver = new ResizeObserver(() => this.updateMapSize());
     this.made3d = false;
 
