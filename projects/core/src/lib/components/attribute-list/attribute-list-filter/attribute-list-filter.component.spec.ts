@@ -11,6 +11,31 @@ import { of } from 'rxjs';
 import { ATTRIBUTE_LIST_DEFAULT_SOURCE } from '../models/attribute-list-default-source.const';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectAttributeListTabs, selectAttributeListVisible } from '../state/attribute-list.selectors';
+import { AttributeListManagerService } from '../services/attribute-list-manager.service';
+import { AttributeListCapabilitiesModel, DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
+
+const renderWithCapabilities = async (capabilities: AttributeListCapabilitiesModel) => {
+  const dialogData: FilterDialogData = {
+    columnName: 'col',
+    filter: null,
+    layerId: '1',
+    columnType: AttributeType.STRING,
+    applicationId: '1',
+    tabSourceId: 'test-source',
+    capabilities,
+  };
+  const managerService = { getUniqueValues$: vi.fn(() => of({ values: [ 'a', 'b' ], filterApplied: false })) };
+  await render(AttributeListFilterComponent, {
+    providers: [
+      { provide: MatDialogRef, useValue: { close: vi.fn() } },
+      { provide: MAT_DIALOG_DATA, useValue: dialogData },
+      { provide: SimpleAttributeFilterService, useValue: { setFilter: vi.fn(), removeFilter: vi.fn() } },
+      { provide: AttributeListManagerService, useValue: managerService },
+    ],
+  });
+  await userEvent.click(await screen.findByLabelText('Select condition'));
+  return { managerService };
+};
 
 describe('AttributeListFilterComponent', () => {
 
@@ -23,6 +48,7 @@ describe('AttributeListFilterComponent', () => {
       columnType: AttributeType.STRING,
       applicationId: '1',
       tabSourceId: ATTRIBUTE_LIST_DEFAULT_SOURCE,
+      capabilities: DEFAULT_ATTRIBUTE_LIST_CAPABILITIES,
     };
     const attributeFilterService = { setFilter: vi.fn(), removeFilter: vi.fn() };
     const uniqueValuesService = {
@@ -60,6 +86,18 @@ describe('AttributeListFilterComponent', () => {
       value: ['test'],
     });
     expect(dialogRef.close).toHaveBeenCalled();
+  });
+
+  it('offers choose values when the source has unique values', async () => {
+    await renderWithCapabilities(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
+    expect(await screen.findByRole('option', { name: 'Choose values' })).toBeInTheDocument();
+  });
+
+  it('does not offer choose values when the source has no unique values', async () => {
+    const { managerService } = await renderWithCapabilities({ ...DEFAULT_ATTRIBUTE_LIST_CAPABILITIES, uniqueValues: false });
+    expect(await screen.findByRole('option', { name: 'Equals' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Choose values' })).not.toBeInTheDocument();
+    expect(managerService.getUniqueValues$).not.toHaveBeenCalled();
   });
 
 });

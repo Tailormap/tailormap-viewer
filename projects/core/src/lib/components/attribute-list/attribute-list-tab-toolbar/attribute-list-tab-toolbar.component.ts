@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, viewChild, ViewContainerRef, effect, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, viewChild, ViewContainerRef, effect, signal, input, computed } from '@angular/core';
 import { AttributeListColumnModel } from '../models/attribute-list-column.model';
 import { Store } from '@ngrx/store';
 import { PopoverComponent, I18nPaginatorIntl, TooltipDirective } from '@tailormap-viewer/shared';
@@ -23,6 +23,7 @@ import { MatToolbar } from '@angular/material/toolbar';
 import { MatButton } from '@angular/material/button';
 import { AttributeListExportButtonComponent } from '../attribute-list-export-button/attribute-list-export-button.component';
 import { AsyncPipe } from '@angular/common';
+import { AttributeListCapabilitiesModel, DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
 
 
 @Component({
@@ -58,6 +59,13 @@ export class AttributeListTabToolbarComponent implements OnInit {
   private paginator = viewChild(MatPaginator);
 
   public columns: AttributeListColumnModel[] = [];
+  /** What the source supports. By default everything is allowed. */
+  public capabilities = input<AttributeListCapabilitiesModel>(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
+  /**
+   * A source that can't jump to a page (for example one that pages by links) only offers the next, previous and first page, also when
+   * the total is known.
+   */
+  public canJumpToPage = computed(() => this.capabilities().jumpToPage);
 
   public pagingPopoverOrigin = signal<HTMLElement | null>(null);
   public loadingData$: Observable<boolean> = of(false);
@@ -128,6 +136,9 @@ export class AttributeListTabToolbarComponent implements OnInit {
   }
 
   public showJumpToPage($event: MouseEvent) {
+    if (!this.canJumpToPage()) {
+      return;
+    }
     if (!$event.target || !($event.target instanceof HTMLElement)) {
       return;
     }

@@ -7,6 +7,7 @@ import { SimpleAttributeFilterService } from '../../../filter/services/simple-at
 import { AttributeFilterHelper, AttributeFilterComponent } from '@tailormap-viewer/shared';
 import { AttributeListManagerService } from '../services/attribute-list-manager.service';
 import { MatButton } from '@angular/material/button';
+import { AttributeListCapabilitiesModel } from '../models/attribute-list-capabilities.model';
 
 export interface FilterDialogData {
   tabSourceId: string;
@@ -18,6 +19,8 @@ export interface FilterDialogData {
   applicationId: string;
   attributeAlias?: string;
   featureType?: string;
+  /** What the source supports. */
+  capabilities: AttributeListCapabilitiesModel;
 }
 
 interface FilterType {
@@ -52,7 +55,8 @@ export class AttributeListFilterComponent implements OnInit {
   private managerService = inject(AttributeListManagerService);
 
   public ngOnInit(): void {
-    this.uniqueValues$ = this.getUniqueValues$();
+    // Without an observable the filter component doesn't offer "choose values"
+    this.uniqueValues$ = this.data.capabilities.uniqueValues ? this.getUniqueValues$() : null;
     if (!this.data.filter) {
       return;
     }

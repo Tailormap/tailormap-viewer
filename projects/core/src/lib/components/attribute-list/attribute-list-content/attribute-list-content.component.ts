@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, OnInit, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, OnInit, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { concatMap, distinctUntilChanged, filter, map, switchMap, withLatestFrom } from 'rxjs/operators';
 import { forkJoin, Observable, of, pipe, take, combineLatest, merge } from 'rxjs';
@@ -32,6 +32,7 @@ import { MatButton } from '@angular/material/button';
 import { AttributeListTableComponent } from '../attribute-list-table/attribute-list-table.component';
 import { AsyncPipe } from '@angular/common';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { AttributeListCapabilitiesModel, DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
 
 @Component({
     selector: 'tm-attribute-list-content',
@@ -56,6 +57,9 @@ export class AttributeListContentComponent implements OnInit {
   private filterService = inject(FilterService);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
+
+  /** What the source of the selected tab supports, passed on to the table and the filter dialog. By default everything is allowed. */
+  public capabilities = input<AttributeListCapabilitiesModel>(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
 
   public rows$: Observable<AttributeListRowModel[]> = of([]);
   public columns$: Observable<AttributeListColumnModel[]> = of([]);
@@ -201,6 +205,7 @@ export class AttributeListContentComponent implements OnInit {
           applicationId,
           attributeAlias,
           featureType: selectedData?.featureType,
+          capabilities: this.capabilities(),
         };
         this.dialog.open(AttributeListFilterComponent, { data, maxHeight: CssHelper.MAX_SCREEN_HEIGHT });
       });
