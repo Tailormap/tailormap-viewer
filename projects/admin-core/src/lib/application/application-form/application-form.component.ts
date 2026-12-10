@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, Input, Output, EventEmitter, OnDestroy, inject, effect, untracked } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, Input, Output, EventEmitter, OnDestroy, inject, effect, untracked, computed } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators, ReactiveFormsModule } from '@angular/forms';
 import { BoundsModel, I18nSettingsModel, UiSettingsModel, ValidatorsHelper } from '@tailormap-viewer/api';
@@ -69,6 +69,9 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
 
   public projections = toSignal(inject(ConfigService).getSelectedCoordinateReferenceSystems$(), { initialValue: [] });
 
+  /** The first selected coordinate reference system, the default for a new application. */
+  private defaultCrs = computed(() => this.projections()[0]?.code ?? '');
+
   public applicationForm = new FormGroup({
     name: new FormControl('', {
       nonNullable: true,
@@ -81,7 +84,7 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     adminComments: new FormControl(''),
     /* default to the first selected coordinate reference system, set when the list is loaded */
-    crs: new FormControl(this.getDefaultCrs(), {
+    crs: new FormControl(this.defaultCrs(), {
       nonNullable: true,
       validators: [
         Validators.required,
@@ -112,7 +115,7 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
       this.groups$ = groupDetailsService.getGroups$();
 
       effect(() => {
-        const defaultCrs = this.getDefaultCrs();
+        const defaultCrs = this.defaultCrs();
         untracked(() => {
           if (!this.application && !this.applicationForm.controls.crs.value) {
             this.applicationForm.patchValue({ crs: defaultCrs }, { emitEvent: false });
@@ -184,7 +187,7 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
       name: application ? application.name : '',
       title: application ? application.title : '',
       adminComments: application ? application.adminComments : '',
-      crs: application ? application.crs : this.getDefaultCrs(),
+      crs: application ? application.crs : this.defaultCrs(),
       initialExtent: application ? application.initialExtent : null,
       maxExtent: application ? application.maxExtent : null,
       defaultLanguage: typeof application?.settings?.i18nSettings?.defaultLanguage !== "undefined"
@@ -201,10 +204,6 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
         : null,
       authorizationRules: application ? application.authorizationRules : [AUTHORIZATION_RULE_ANONYMOUS],
     }, { emitEvent: false });
-  }
-
-  private getDefaultCrs(): string {
-    return this.projections()[0]?.code ?? '';
   }
 
   private isValidForm(): boolean {
