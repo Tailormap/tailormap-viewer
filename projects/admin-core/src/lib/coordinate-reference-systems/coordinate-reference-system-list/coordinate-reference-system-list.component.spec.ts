@@ -1,11 +1,10 @@
 import { describe, test, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/angular';
+import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { CoordinateReferenceSystemListComponent } from './coordinate-reference-system-list.component';
 import { CoordinateReferenceSystemService } from '../services/coordinate-reference-system.service';
-import { ConfigService } from '../../config/services/config.service';
 import { CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel } from '../models/coordinate-reference-system.model';
 
 const page: CoordinateReferenceSystemPageModel = {
@@ -20,15 +19,18 @@ const page: CoordinateReferenceSystemPageModel = {
 
 const setup = async (
   getCoordinateReferenceSystems$: (query: CoordinateReferenceSystemQueryModel) => ReturnType<CoordinateReferenceSystemService['getCoordinateReferenceSystems$']>,
+  selectedCodes: ReadonlySet<string> = new Set(),
 ) => {
   const getSpy = vi.fn(getCoordinateReferenceSystems$);
+  const addToSelection = vi.fn();
   const { fixture } = await render(CoordinateReferenceSystemListComponent, {
+    inputs: { selectedCodes },
+    on: { addToSelection },
     providers: [
       { provide: CoordinateReferenceSystemService, useValue: { getCoordinateReferenceSystems$: getSpy } },
-      { provide: ConfigService, useValue: { getConfig$: () => of(null), saveConfig$: vi.fn() } },
     ],
   });
-  return { getSpy, fixture };
+  return { getSpy, addToSelection, fixture };
 };
 
 describe('CoordinateReferenceSystemListComponent', () => {
@@ -68,23 +70,18 @@ describe('CoordinateReferenceSystemListComponent', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  test('adds a clicked row to the bottom of the selected coordinate reference systems once', async () => {
-    await setup(() => of(page));
-    expect(screen.getByText('No coordinate reference systems selected')).toBeInTheDocument();
-
-    const amersfoortRow = (await screen.findByText('EPSG:28992')).closest('mat-row') as HTMLElement;
-    await userEvent.click(amersfoortRow);
-    const wgs84Row = screen.getByText('EPSG:4326').closest('mat-row') as HTMLElement;
-    wgs84Row.focus();
+  test('emits the CRS of a clicked or activated row to add it to the selection', async () => {
+    const { addToSelection } = await setup(() => of(page));
+    await userEvent.click((await screen.findByText('EPSG:28992')).closest('mat-row') as HTMLElement);
+    (screen.getByText('EPSG:4326').closest('mat-row') as HTMLElement).focus();
     await userEvent.keyboard('{Enter}');
-    // Clicking a selected row again does not add it twice
-    await userEvent.click(amersfoortRow);
+    expect(addToSelection.mock.calls.map(([crs]) => crs)).toEqual(page.items);
+  });
 
-    const selected = within(screen.getByRole('list')).getAllByRole('listitem')
-      .map(item => item.querySelector('.code')?.textContent?.trim());
-    expect(selected).toEqual([ 'EPSG:28992', 'EPSG:4326' ]);
-    expect(amersfoortRow).toHaveClass('crs-row--selected');
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  test('marks the rows of the selected coordinate reference systems', async () => {
+    await setup(() => of(page), new Set(['EPSG:4326']));
+    expect((await screen.findByText('EPSG:28992')).closest('mat-row')).not.toHaveClass('crs-row--selected');
+    expect(screen.getByText('EPSG:4326').closest('mat-row')).toHaveClass('crs-row--selected');
   });
 
 });

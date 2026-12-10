@@ -19,7 +19,7 @@
         <button mat-icon-button
                 type="button"
                 class="remove-button"
-                (click)="remove(idx)"
+                (click)="remove.emit(idx)"
                 [matTooltip]="getRemoveLabel(crs.code)"
                 [attr.aria-label]="getRemoveLabel(crs.code)">
           <mat-icon svgIcon="trash_filled"></mat-icon>
@@ -30,5 +30,5 @@
 }
 
 <div class="page-details-actions">
-  <tm-admin-save-button [saving$]="saving$" [disabled]="!changed() || saving()" (save)="save()"></tm-admin-save-button>
+  <tm-admin-save-button [saving$]="saving$" [disabled]="!changed() || saving()" (save)="save.emit()"></tm-admin-save-button>
 </div>

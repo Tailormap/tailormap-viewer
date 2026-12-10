@@ -1,23 +1,17 @@
 :host {
-  /* Fill the admin-content area and let only the table scroll, so the filters and paginator stay in view */
+  /* Let only the table scroll, so the filters and paginator stay in view */
   display: flex;
   flex-direction: column;
-  height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
-.selected,
 .page-details-title,
 .filters,
 .progress,
 tm-error-message,
 mat-paginator {
   flex: 0 0 auto;
-}
-
-.selected {
-  margin-bottom: 16px;
 }
 
 .table-container {

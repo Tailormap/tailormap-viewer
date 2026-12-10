@@ -1,19 +1,19 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, linkedSignal, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { afterRenderEffect, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ConfigModel } from '@tailormap-admin/admin-api';
-import { ConfigService } from '../../config/services/config.service';
-import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
 import { SaveButtonComponent } from '../../shared/components/save-button/save-button.component';
 import { CoordinateReferenceSystemModel } from '../models/coordinate-reference-system.model';
 
+export interface ReorderEvent {
+  previousIndex: number;
+  currentIndex: number;
+}
+
 /**
- * Shows the coordinate reference systems selected for this Tailormap instance, stored as the JSON value of the
- * configuration with key ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY, and lets the user change and save
- * their order.
+ * Shows the selected coordinate reference systems, and lets the user reorder and remove them and save the selection.
  */
 @Component({
   selector: 'tm-admin-selected-coordinate-reference-systems',
@@ -30,95 +30,41 @@ import { CoordinateReferenceSystemModel } from '../models/coordinate-reference-s
   ],
 })
 export class SelectedCoordinateReferenceSystemsComponent {
-  private configService = inject(ConfigService);
-  private adminSnackbarService = inject(AdminSnackbarService);
-  private destroyRef = inject(DestroyRef);
-  private injector = inject(Injector);
+  public coordinateReferenceSystems = input.required<CoordinateReferenceSystemModel[]>();
+  /** Whether the selection differs from the saved selection. */
+  public changed = input(false);
+  public saving = input(false);
 
-  private selectedList = viewChild<ElementRef<HTMLElement>>('selectedList');
+  public remove = output<number>();
+  public reorder = output<ReorderEvent>();
+  public save = output<void>();
 
-  private config = toSignal(this.configService.getConfig$(ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY), { initialValue: null });
-
-  private savedCoordinateReferenceSystems = computed<CoordinateReferenceSystemModel[]>(() => {
-    const jsonValue = this.config()?.jsonValue;
-    return Array.isArray(jsonValue) ? jsonValue as CoordinateReferenceSystemModel[] : [];
-  });
-
-  /** The list as edited by the user, reset to the saved list when the configuration (re)loads or is saved. */
-  public coordinateReferenceSystems = linkedSignal(() => [...this.savedCoordinateReferenceSystems()]);
-
-  public saving = signal(false);
-  // The saving$ observable is used to bind to the save button, so it can show a loading indicator while saving, the button does not support signals directly.
+  // The save button does not support signals, so it gets an observable to show a loading indicator while saving
   public saving$ = toObservable(this.saving);
 
-  public selectedCodes = computed(() => new Set(this.coordinateReferenceSystems().map(crs => crs.code)));
+  private selectedList = viewChild<ElementRef<HTMLElement>>('selectedList');
+  private previousCodes: string[] = [];
 
-  public changed = computed(() => {
-    const saved = this.savedCoordinateReferenceSystems().map(crs => crs.code);
-    const current = this.coordinateReferenceSystems().map(crs => crs.code);
-    return saved.length !== current.length || saved.some((code, idx) => code !== current[idx]);
-  });
+  constructor() {
+    // Show a CRS that was added to the bottom, the list scrolls when it has many items
+    afterRenderEffect(() => {
+      const codes = this.coordinateReferenceSystems().map(crs => crs.code);
+      const added = codes.length === this.previousCodes.length + 1 && this.previousCodes.every((code, idx) => code === codes[idx]);
+      this.previousCodes = codes;
+      const list = this.selectedList()?.nativeElement;
+      if (added && list) {
+        list.scrollTop = list.scrollHeight;
+      }
+    });
+  }
 
   public getRemoveLabel(code: string): string {
     return $localize `:@@admin-core.coordinate-reference-systems.remove:Remove ${code} from the selection`;
   }
 
   public drop(event: CdkDragDrop<CoordinateReferenceSystemModel[]>) {
-    this.move(event.previousIndex, event.currentIndex);
-  }
-
-  /**
-   * Adds a CRS to the bottom of the edited list, unless it is already selected; the change is stored when the list is
-   * saved. Returns whether the CRS was added.
-   */
-  public add(crs: CoordinateReferenceSystemModel): boolean {
-    if (this.selectedCodes().has(crs.code)) {
-      return false;
+    if (event.previousIndex !== event.currentIndex) {
+      this.reorder.emit({ previousIndex: event.previousIndex, currentIndex: event.currentIndex });
     }
-    this.coordinateReferenceSystems.update(list => [ ...list, crs ]);
-    // Show the added CRS, the list scrolls when it has many items
-    afterNextRender(() => {
-      const list = this.selectedList()?.nativeElement;
-      if (list) {
-        list.scrollTop = list.scrollHeight;
-      }
-    }, { injector: this.injector });
-    return true;
-  }
-
-  /** Removes a CRS from the edited list; the change is stored when the list is saved. */
-  public remove(index: number) {
-    this.coordinateReferenceSystems.update(list => list.filter((_crs, idx) => idx !== index));
-  }
-
-  public save() {
-    if (this.saving()) {
-      return;
-    }
-    const config: ConfigModel = {
-      // Keep value and availableForViewer of an existing configuration, the viewer needs the list for a new one
-      availableForViewer: true,
-      value: null,
-      ...this.config(),
-      key: ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY,
-      jsonValue: [...this.coordinateReferenceSystems()],
-    };
-    this.saving.set(true);
-    this.configService.saveConfig$(config)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.saving.set(false);
-        this.adminSnackbarService.showMessage();
-      });
-  }
-
-  private move(fromIndex: number, toIndex: number) {
-    const list = this.coordinateReferenceSystems();
-    if (fromIndex === toIndex) {
-      return;
-    }
-    const updated = [...list];
-    moveItemInArray(updated, fromIndex, toIndex);
-    this.coordinateReferenceSystems.set(updated);
   }
 }

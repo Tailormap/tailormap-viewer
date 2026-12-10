@@ -1,37 +1,24 @@
 import { describe, test, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
-import { of } from 'rxjs';
-import { ConfigModel } from '@tailormap-admin/admin-api';
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { CoordinateReferenceSystemModel } from '../models/coordinate-reference-system.model';
 import { SelectedCoordinateReferenceSystemsComponent } from './selected-coordinate-reference-systems.component';
-import { ConfigService } from '../../config/services/config.service';
-import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
 
-const config: ConfigModel = {
-  key: ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY,
-  value: null,
-  availableForViewer: true,
-  jsonValue: [
-    { code: 'EPSG:28992', name: 'Amersfoort / RD New', type: 'projected', unit: 'm', areaOfUse: 'Netherlands - onshore.' },
-    { code: 'EPSG:3857', name: 'WGS 84 / Pseudo-Mercator', type: 'projected', unit: 'm', areaOfUse: 'World.' },
-  ],
-};
+const coordinateReferenceSystems: CoordinateReferenceSystemModel[] = [
+  { code: 'EPSG:28992', name: 'Amersfoort / RD New', type: 'projected', unit: 'm', areaOfUse: 'Netherlands - onshore.' },
+  { code: 'EPSG:3857', name: 'WGS 84 / Pseudo-Mercator', type: 'projected', unit: 'm', areaOfUse: 'World.' },
+];
 
-const setup = async (initialConfig: ConfigModel | null) => {
-  const configService = {
-    getConfig$: vi.fn(() => of(initialConfig)),
-    saveConfig$: vi.fn((c: ConfigModel) => of(c)),
-  };
-  const adminSnackbarService = { showMessage: vi.fn() };
+const setup = async (inputs: { coordinateReferenceSystems: CoordinateReferenceSystemModel[]; changed?: boolean; saving?: boolean }) => {
+  const remove = vi.fn();
+  const reorder = vi.fn();
+  const save = vi.fn();
   const { fixture } = await render(SelectedCoordinateReferenceSystemsComponent, {
-    providers: [
-      { provide: ConfigService, useValue: configService },
-      { provide: AdminSnackbarService, useValue: adminSnackbarService },
-    ],
+    inputs,
+    on: { remove, reorder, save },
   });
-  return { configService, adminSnackbarService, component: fixture.componentInstance, fixture };
+  return { remove, reorder, save, component: fixture.componentInstance };
 };
 
 const getCodes = () => within(screen.getByRole('list')).getAllByRole('listitem')
@@ -42,78 +29,41 @@ const getDropEvent = (previousIndex: number, currentIndex: number) =>
 
 describe('SelectedCoordinateReferenceSystemsComponent', () => {
 
-  test('shows the configured coordinate reference systems in order', async () => {
-    const { configService } = await setup(config);
-    expect(configService.getConfig$).toHaveBeenCalledWith(ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY);
+  test('shows the selected coordinate reference systems in order', async () => {
+    await setup({ coordinateReferenceSystems });
     expect(getCodes()).toEqual([ 'EPSG:28992', 'EPSG:3857' ]);
     expect(screen.getByText('Amersfoort / RD New')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
-  test('shows a message when nothing is configured', async () => {
-    await setup(null);
+  test('shows a message when nothing is selected', async () => {
+    await setup({ coordinateReferenceSystems: [] });
     expect(screen.getByText('No coordinate reference systems selected')).toBeInTheDocument();
   });
 
-  test('saves the changed order', async () => {
-    const { configService, adminSnackbarService, component, fixture } = await setup(config);
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-
+  test('emits reorder for a drop at another position', async () => {
+    const { reorder, component } = await setup({ coordinateReferenceSystems });
+    component.drop(getDropEvent(1, 1));
+    expect(reorder).not.toHaveBeenCalled();
     component.drop(getDropEvent(1, 0));
-    fixture.detectChanges();
-    expect(getCodes()).toEqual([ 'EPSG:3857', 'EPSG:28992' ]);
-
-    const saveButton = screen.getByRole('button', { name: 'Save' });
-    expect(saveButton).toBeEnabled();
-    await userEvent.click(saveButton);
-
-    const items = config.jsonValue as unknown[];
-    expect(configService.saveConfig$).toHaveBeenCalledWith({
-      key: ConfigService.COORDINATE_REFERENCE_SYSTEM_CONFIG_KEY,
-      value: null,
-      availableForViewer: true,
-      jsonValue: [ items[1], items[0] ],
-    });
-    expect(adminSnackbarService.showMessage).toHaveBeenCalled();
+    expect(reorder).toHaveBeenCalledWith({ previousIndex: 1, currentIndex: 0 });
   });
 
-  test('moving back to the saved order disables save', async () => {
-    const { component, fixture } = await setup(config);
-    component.drop(getDropEvent(0, 1));
-    fixture.detectChanges();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
-    component.drop(getDropEvent(1, 0));
-    fixture.detectChanges();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
-
-  test('removes a coordinate reference system and saves the selection', async () => {
-    const { configService } = await setup(config);
-    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:28992 from the selection' }));
-    expect(getCodes()).toEqual(['EPSG:3857']);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    const items = config.jsonValue as unknown[];
-    expect(configService.saveConfig$).toHaveBeenCalledWith(expect.objectContaining({ jsonValue: [items[1]] }));
-  });
-
-  test('can remove all coordinate reference systems', async () => {
-    await setup(config);
-    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:28992 from the selection' }));
+  test('emits remove with the index of the coordinate reference system', async () => {
+    const { remove } = await setup({ coordinateReferenceSystems });
     await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:3857 from the selection' }));
-    expect(screen.getByText('No coordinate reference systems selected')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(remove).toHaveBeenCalledWith(1);
   });
 
-  test('adds a coordinate reference system to the bottom once', async () => {
-    const { component, fixture } = await setup(config);
-    const crs = { code: 'EPSG:4326', name: 'WGS 84', type: 'geographic' as const, unit: '°', areaOfUse: 'World.' };
-    expect(component.add(crs)).toBe(true);
-    expect(component.add(crs)).toBe(false);
-    expect(component.add({ ...crs, code: 'EPSG:28992' })).toBe(false);
-    fixture.detectChanges();
-    expect(getCodes()).toEqual([ 'EPSG:28992', 'EPSG:3857', 'EPSG:4326' ]);
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  test('emits save when changed', async () => {
+    const { save } = await setup({ coordinateReferenceSystems, changed: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save).toHaveBeenCalled();
+  });
+
+  test('disables save while saving', async () => {
+    await setup({ coordinateReferenceSystems, changed: true, saving: true });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
 });
