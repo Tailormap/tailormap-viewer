@@ -19,7 +19,7 @@ import { AttributeListTabModel } from '../models/attribute-list-tab.model';
 import { AttributeListDataModel } from '../models/attribute-list-data.model';
 import { FeatureUpdatedService } from '../../../services/feature-updated.service';
 import { MapService } from '@tailormap-viewer/map';
-import { selectLayer, selectLayers, selectVisibleLayersWithAttributes } from '../../../map';
+import { selectLayers, selectVisibleLayersWithAttributes } from '../../../map';
 import { ATTRIBUTE_LIST_DEFAULT_SOURCE } from '../models/attribute-list-default-source.const';
 import { AttributeListApiService } from './attribute-list-api.service';
 import * as AttributeListActions from '../state/attribute-list.actions';
@@ -28,6 +28,7 @@ import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
 import { createDummyAttributeListData, createDummyRows, getLoadedStoreWithMultipleTabs } from '../state/mocks/attribute-list-state-test-data';
 import { LoadAttributeListDataResultModel } from '../models/load-attribute-list-data-result.model';
 import { HttpErrorResponse } from '@angular/common/http';
+import { DataSourceError } from '../../../models/data-source-error.model';
 
 const setup = (
   features?: FeaturesResponseModel,
@@ -118,6 +119,16 @@ describe('AttributeListDataService', () => {
     expect(result.success).toBe(false);
     expect(result.errorMessage).toEqual('Failed to load attribute list data for TEST 1');
     expect(result.apiErrorMessage).toEqual('Paging is not supported for this WFS version');
+  });
+
+  it('shows the message of a DataSourceError as the error message', async () => {
+    const { service, api } = setup(undefined, true);
+    TestBed.inject(AttributeListApiService).initDefaultAttributeListSource();
+    (api.getFeatures$ as Mock).mockReturnValue(throwError(() => new DataSourceError('Collection buildings not found.')));
+    const result = await firstValueFrom(service.loadDataForTab$('1'));
+    expect(result.success).toBe(false);
+    expect(result.errorMessage).toEqual('Collection buildings not found.');
+    expect(result.apiErrorMessage).toBeUndefined();
   });
 
   it('shows the default message for an error without a message', async () => {

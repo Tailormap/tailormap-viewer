@@ -26,6 +26,7 @@ import { AttributeListManagerService } from './attribute-list-manager.service';
 import { selectLayer } from '../../../map';
 import { MapService } from '@tailormap-viewer/map';
 import { HttpErrorResponse } from '@angular/common/http';
+import { DataSourceError } from '../../../models/data-source-error.model';
 
 @Injectable({
   providedIn: 'root',
@@ -259,11 +260,11 @@ export class AttributeListDataService implements OnDestroy {
             ? Sortorder.DESC
             : (selectedData.sortDirection === 'asc' ? Sortorder.ASC : undefined),
         })),
-      catchError((e: unknown) => of({ apiErrorMessage: AttributeListDataService.getApiErrorMessage(e) })),
+      catchError((e: unknown) => of({ loadError: e })),
       map((response): LoadAttributeListDataResultModel => {
-        if ('apiErrorMessage' in response) {
+        if ('loadError' in response) {
           const message = $localize `:@@core.attribute-list.failed-loading-data-for:Failed to load attribute list data for ${tab.label}`;
-          return AttributeListDataService.getErrorResult(selectedData.id, message, response.apiErrorMessage);
+          return AttributeListDataService.getLoadErrorResult(selectedData.id, message, response.loadError);
         }
         return {
           id: selectedData.id,
@@ -276,6 +277,17 @@ export class AttributeListDataService implements OnDestroy {
         };
       }),
     );
+  }
+
+  /**
+   * The message of a `DataSourceError` is translated and meant for the user, so it replaces the general message. The message of a
+   * Tailormap API error response is shown below the general message, marked as English.
+   */
+  private static getLoadErrorResult(id: string, generalMessage: string, error: unknown): LoadAttributeListDataResultModel {
+    if (error instanceof DataSourceError) {
+      return AttributeListDataService.getErrorResult(id, error.message);
+    }
+    return AttributeListDataService.getErrorResult(id, generalMessage, AttributeListDataService.getApiErrorMessage(error));
   }
 
   /** The message of an API error response, like the feature info shows. Null for other errors. */

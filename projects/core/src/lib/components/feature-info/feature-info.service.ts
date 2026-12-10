@@ -21,6 +21,7 @@ import { FeatureInfoFeatureModel } from './models/feature-info-feature.model';
 import { FeaturesFilterHelper } from '../../filter';
 import { DataSourceManagerService } from '../../services/data-source-manager.service';
 import { DataSourceLayerModel } from '../../models/data-source.model';
+import { DataSourceError } from '../../models/data-source-error.model';
 
 @Injectable({
   providedIn: 'root',
@@ -198,7 +199,7 @@ export class FeatureInfoService {
       filter: FeaturesFilterHelper.getFilter(layerFilter) || undefined,
     }).pipe(
       map(response => FeatureInfoService.featuresResponseToFeatureInfoResponse(response, layerId)),
-      catchError((response: HttpErrorResponse) => of(FeatureInfoService.getErrorResponse(response, layerId))),
+      catchError((response: unknown) => of(FeatureInfoService.getErrorResponse(response, layerId))),
     );
   }
 
@@ -215,8 +216,14 @@ export class FeatureInfoService {
     };
   }
 
-  private static getErrorResponse(response: HttpErrorResponse, layerId: string): FeatureInfoResponseModel {
-    const error = response.error?.message ? response.error.message : null;
+  /**
+   * The error to show for a layer: the message of a `DataSourceError`, or of a Tailormap API error response, otherwise the general
+   * message.
+   */
+  private static getErrorResponse(response: unknown, layerId: string): FeatureInfoResponseModel {
+    const error = response instanceof DataSourceError
+      ? response.message
+      : (response instanceof HttpErrorResponse && response.error?.message ? response.error.message : null);
     return {
       ...emptyFeaturesResponse,
       layerId,
@@ -271,7 +278,7 @@ export class FeatureInfoService {
         filterGroups,
       })),
       map(response => FeatureInfoService.featuresResponseToFeatureInfoResponse(response, layer.id)),
-      catchError((response: HttpErrorResponse) => of(FeatureInfoService.getErrorResponse(response, layer.id))),
+      catchError((response: unknown) => of(FeatureInfoService.getErrorResponse(response, layer.id))),
     );
   }
 
