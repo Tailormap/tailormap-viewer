@@ -52,6 +52,7 @@ jobs:
           delete-branch: true
           commit-message: 'npm update'
           title: 'npm update'
+          assignees: 'matthijsln'
           body-path: ${{ runner.temp }}/pr-body.md
           labels: |
             dependencies
