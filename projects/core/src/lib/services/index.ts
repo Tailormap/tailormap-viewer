@@ -4,3 +4,4 @@ export * from './application-style.service';
 export * from './attachment.service';
 export * from './base-feature-registration.service';
 export * from './data-source-manager.service';
+export * from './projection.service';

@@ -3,7 +3,6 @@ import { OpenLayersMapClickTool } from './open-layers-map-click-tool';
 import { ToolTypeEnum } from '../../models';
 import { OpenLayersEventManager } from '../open-layers-event-manager';
 import { firstValueFrom, of } from 'rxjs';
-import { TailormapApiV1ServiceModel } from '@tailormap-viewer/api';
 import { CesiumEventManager } from '../cesium-map/cesium-event-manager';
 import { getMapClickMock } from '../map-click.mock';
 
@@ -13,7 +12,7 @@ describe('OpenLayersMapClickTool', () => {
     const eventManager = new OpenLayersEventManager();
     // @ts-expect-error overwriting this prop in test is allowed
     eventManager.onMapClick$ = getMapClickMock();
-    const cesiumEventManager = new CesiumEventManager({} as TailormapApiV1ServiceModel);
+    const cesiumEventManager = new CesiumEventManager();
     const tool = new OpenLayersMapClickTool('tool-123', { type: ToolTypeEnum.MapClick, owner: 'owner' }, eventManager, cesiumEventManager);
     const clickEventPromise = firstValueFrom(tool.mapClick$);
     tool.enable();
@@ -37,7 +36,7 @@ describe('OpenLayersMapClickTool', () => {
       map: { getView: () => ({ getResolution: () => 0.1, getProjection: () => ({ getMetersPerUnit: () => 2 }) }) },
       originalEvent: { pointerType: 'mouse' },
     }));
-    const cesiumEventManager = new CesiumEventManager({} as TailormapApiV1ServiceModel);
+    const cesiumEventManager = new CesiumEventManager();
     cesiumEventManager.onMap3dClick$ = vi.fn(() => of({ position: { x: 3, y: 4, z: 5 }, mouseCoordinates: { x: 2, y: 3 } }));
     const tool = new OpenLayersMapClickTool('tool-123', { type: ToolTypeEnum.MapClick, owner: 'owner' }, eventManager, cesiumEventManager);
     const clickEventPromise = firstValueFrom(tool.mapClick$);

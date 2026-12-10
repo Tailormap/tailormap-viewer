@@ -11,6 +11,7 @@ import {
 import { AsyncPipe } from '@angular/common';
 import { Store } from '@ngrx/store';
 import { ComponentConfigHelper } from '../../../shared/helpers/component-config.helper';
+import { ProjectionService } from '../../../services/projection.service';
 
 interface MouseCoordinatesDisplayValue {
   id: string;
@@ -27,6 +28,7 @@ interface MouseCoordinatesDisplayValue {
 })
 export class MouseCoordinatesComponent implements OnInit, OnDestroy {
   private mapService = inject(MapService);
+  private projectionService = inject(ProjectionService);
   private store$ = inject(Store);
 
   private destroyed = new Subject();
@@ -106,7 +108,7 @@ export class MouseCoordinatesComponent implements OnInit, OnDestroy {
 
       const projectedCoordinates$ = targetProjection === mapProjection
         ? of(mapCoordinates)
-        : this.mapService.projectCoordinates$(mapCoordinates, mapProjection, targetProjection);
+        : this.projectionService.projectCoordinates$(mapCoordinates, mapProjection, targetProjection);
 
       return projectedCoordinates$.pipe(
         map(projectedCoordinates => [{

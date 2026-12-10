@@ -6,6 +6,7 @@ import { CoordinateLinkWindowConfigModel } from '@tailormap-viewer/api';
 import { Store } from '@ngrx/store';
 import userEvent from '@testing-library/user-event';
 import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
+import { ProjectionService } from '../../../services/projection.service';
 
 const setup = async (withConfig?: boolean) => {
   const config: CoordinateLinkWindowConfigModel | undefined = withConfig ? {
@@ -25,15 +26,17 @@ const setup = async (withConfig?: boolean) => {
   const mapServiceMock = getMapServiceMock(tool => ({
     id: 'map-click',
     mapClick$: mapClickSubject.asObservable(),
-  }), 'EPSG:28992', {
+  }), 'EPSG:28992');
+  const projectionServiceMock = {
     projectCoordinates$: vi.fn((mapCoordinates: [number, number], _mapProjection: string, targetProjection: string) =>
       of(targetProjection === 'EPSG:4326' ? [ 52, 52 ] : mapCoordinates)),
-  });
+  };
   await render(CoordinateLinkWindowComponent, {
     imports: [],
     providers: [
       { provide: Store, useValue: storeMock },
       mapServiceMock.provider,
+      { provide: ProjectionService, useValue: projectionServiceMock },
     ],
   });
   return {

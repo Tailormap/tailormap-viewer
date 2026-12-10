@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TooltipDirective } from '@tailormap-viewer/shared';
+import { ProjectionService } from '../../../services/projection.service';
 
 @Component({
     selector: 'tm-streetview',
@@ -24,6 +25,7 @@ import { TooltipDirective } from '@tailormap-viewer/shared';
 })
 export class StreetviewComponent implements OnInit, OnDestroy {
   private mapService = inject(MapService);
+  private projectionService = inject(ProjectionService);
   private destroyRef = inject(DestroyRef);
 
   public toolActive = signal<boolean>(false);
@@ -76,7 +78,7 @@ export class StreetviewComponent implements OnInit, OnDestroy {
             { __fid: 'streetview-point', geometry: `POINT(${mapClick.mapCoordinates[0]} ${mapClick.mapCoordinates[1]})`, attributes: {} },
           ]);
 
-          return this.mapService.projectCoordinates$(
+          return this.projectionService.projectCoordinates$(
             [ mapClick.mapCoordinates[0], mapClick.mapCoordinates[1] ],
             this.mapCRS,
             'EPSG:4326',
