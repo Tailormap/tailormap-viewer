@@ -7,7 +7,7 @@ import {
 } from '@tailormap-admin/admin-api';
 import { FormHelper } from '../../helpers/form.helper';
 import { FeatureSourceCreateModel } from '../models/feature-source-update.model';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatLabel, MatHint } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { PasswordFieldComponent } from '../../shared/components';
@@ -25,6 +25,7 @@ import { WfsVersionHelper } from '../helpers/wfs-version.helper';
     ReactiveFormsModule,
     MatFormField,
     MatLabel,
+    MatHint,
     MatInput,
     AutoFocusDirective,
     MatSelect,
@@ -62,7 +63,8 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
       schema: featureSource?.jdbcConnection?.schema || null,
       connectionOptions: featureSource?.jdbcConnection?.additionalProperties?.['connectionOptions'] || null,
       username: featureSource?.authentication?.username || null,
-      password: featureSource?.authentication?.password || null,
+      // The API never returns the stored password
+      password: null,
     }, { emitEvent: false });
     if (!featureSource) {
       this.featureSourceForm.get('protocol')?.enable({ emitEvent: false });
@@ -77,6 +79,11 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
 
   public get featureSource(): FeatureSourceModel | null {
     return this._featureSource;
+  }
+
+  /** An empty password field keeps the stored password. */
+  public hasStoredPassword() {
+    return !!this.featureSource?.authentication;
   }
 
   @Output()
