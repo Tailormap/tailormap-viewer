@@ -25,6 +25,7 @@ export class EditModelHelper {
         .filter(a => formFields.has(a.name))
         .sort(ArrayHelper.getArraySorter('name', orderedFormFields))
       : [...layerDetails.attributes];
+    const combinationListAttributes = new Set((layerDetails.combinationLists || []).flatMap(list => list.attributes));
     return attributes
       .filter(attribute => !AttributeTypeHelper.isGeometryType(attribute.type))
       .map<ViewerEditFormFieldModel>(attribute => {
@@ -33,9 +34,12 @@ export class EditModelHelper {
         const metadata = columnMetadata.find(c => c.name === attribute.name);
         const attributeField = EditModelHelper.createAttributeField(attribute, fieldValue, metadata?.alias, isNewFeature);
         const formField = formFields?.get(attribute.name);
-        return formField
+        const field = formField
           ? EditModelHelper.applyFormField(attributeField, formField, attribute)
           : attributeField;
+        return combinationListAttributes.has(attribute.name)
+          ? EditModelHelper.applyCombinationList(field)
+          : field;
     });
   }
 
@@ -93,6 +97,23 @@ export class EditModelHelper {
   }
 
   /**
+   * An attribute in a combination list is always a select. Its options come from the combination lists, so a choice list
+   * configured in the form is ignored. So is filling in the user or date: the form editor hides those settings for such
+   * an attribute, but a form configured before the attribute was added to a list can still have them, and filling it in
+   * when the form opens would clear the fields after it.
+   */
+  private static applyCombinationList(field: ViewerEditFormFieldModel): ViewerEditFormFieldModel {
+    return {
+      ...field,
+      controlType: FormFieldControlTypeEnum.SELECT,
+      choiceList: undefined,
+      autoFillUser: undefined,
+      autoFillDate: undefined,
+      inCombinationList: true,
+    };
+  }
+
+  /**
    * Parses the configured values of the choice list of a form field to values of the attribute type. Values which can't be parsed
    * to the attribute type are left out. This happens when the attribute type changed after the form was configured.
    */
@@ -107,7 +128,8 @@ export class EditModelHelper {
     return { ...choiceList, values };
   }
 
-  private static parseValue(type: AttributeType, value: ChoiceListValueModel['value']): ChoiceListValueModel['value'] | null {
+  /** Parses a value to the attribute type, null when it can't be parsed. Values which are not a string are returned as is. */
+  public static parseValue(type: AttributeType, value: ChoiceListValueModel['value']): ChoiceListValueModel['value'] | null {
     if (typeof value !== 'string') {
       return value;
     }

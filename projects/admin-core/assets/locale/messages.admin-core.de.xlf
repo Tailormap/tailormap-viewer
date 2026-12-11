@@ -1998,6 +1998,10 @@
         <source>Unique values of the attribute</source>
         <target>Eindeutige Werte des Attributs</target>
       </trans-unit>
+      <trans-unit id="admin-core.form.combination-list-app-layer-note" datatype="html">
+        <source>Where an application layer hides an attribute of the list, the list is not used.</source>
+        <target>Wenn eine Anwendungsebene ein Attribut der Liste ausblendet, wird die Liste nicht verwendet.</target>
+      </trans-unit>
       <trans-unit id="admin-core.form.control-type" datatype="html">
         <source>Edit control</source>
         <target>Eingabeelement</target>
@@ -2154,6 +2158,10 @@
         <source>A form with this name already exists for this feature type.</source>
         <target>Für diesen Feature-Typ gibt es bereits ein Formular mit diesem Namen.</target>
       </trans-unit>
+      <trans-unit id="admin-core.form.options-from-combination-list" datatype="html">
+        <source>Options from combination list (<x id="attributes" equiv-text="attributes"/>)</source>
+        <target>Optionen aus Kombinationsliste (<x id="attributes" equiv-text="attributes"/>)</target>
+      </trans-unit>
       <trans-unit id="admin-core.form.read-only" datatype="html">
         <source>Read-only</source>
         <target>Schreibgeschützt</target>
@@ -2169,6 +2177,10 @@
       <trans-unit id="admin-core.form.tab-label" datatype="html">
         <source>Tab label</source>
         <target>Tab-Bezeichnung</target>
+      </trans-unit>
+      <trans-unit id="admin-core.form.unused-combination-lists" datatype="html">
+        <source>The following combination lists are not used in the viewer, because the attributes in parentheses are hidden or no longer exist in the feature type. Their fields use the control configured in the form. Give all attributes of a combination list the same settings.</source>
+        <target>Die folgenden Kombinationslisten werden im Viewer nicht verwendet, weil die Attribute in Klammern ausgeblendet sind oder im Feature-Typ nicht mehr existieren. Ihre Felder verwenden das im Formular konfigurierte Steuerelement. Geben Sie allen Attributen einer Kombinationsliste dieselben Einstellungen.</target>
       </trans-unit>
       <trans-unit id="admin-core.form.value-list-label" datatype="html">
         <source>Label</source>

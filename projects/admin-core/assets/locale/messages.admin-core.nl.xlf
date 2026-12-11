@@ -1997,6 +1997,10 @@
         <source>Unique values of the attribute</source>
         <target>Unieke waarden van het attribuut</target>
       </trans-unit>
+      <trans-unit id="admin-core.form.combination-list-app-layer-note" datatype="html">
+        <source>Where an application layer hides an attribute of the list, the list is not used.</source>
+        <target>Waar een applicatielaag een attribuut van de lijst verbergt, wordt de lijst niet gebruikt.</target>
+      </trans-unit>
       <trans-unit id="admin-core.form.control-type" datatype="html">
         <source>Edit control</source>
         <target>Invoerelement</target>
@@ -2153,6 +2157,10 @@
         <source>A form with this name already exists for this feature type.</source>
         <target>Er bestaat al een formulier met deze naam voor dit feature type.</target>
       </trans-unit>
+      <trans-unit id="admin-core.form.options-from-combination-list" datatype="html">
+        <source>Options from combination list (<x id="attributes" equiv-text="attributes"/>)</source>
+        <target>Opties uit combinatielijst (<x id="attributes" equiv-text="attributes"/>)</target>
+      </trans-unit>
       <trans-unit id="admin-core.form.read-only" datatype="html">
         <source>Read-only</source>
         <target>Alleen-lezen</target>
@@ -2168,6 +2176,10 @@
       <trans-unit id="admin-core.form.tab-label" datatype="html">
         <source>Tab label</source>
         <target>Label tabblad</target>
+      </trans-unit>
+      <trans-unit id="admin-core.form.unused-combination-lists" datatype="html">
+        <source>The following combination lists are not used in the viewer, because the attributes in parentheses are hidden or no longer exist in the feature type. Their fields use the control configured in the form. Give all attributes of a combination list the same settings.</source>
+        <target>De volgende combinatielijsten worden niet gebruikt in de viewer, omdat de attributen tussen haakjes verborgen zijn of niet meer bestaan in het feature type. Hun velden gebruiken de control die in het formulier is ingesteld. Geef alle attributen van een combinatielijst dezelfde instellingen.</target>
       </trans-unit>
       <trans-unit id="admin-core.form.value-list-label" datatype="html">
         <source>Label</source>

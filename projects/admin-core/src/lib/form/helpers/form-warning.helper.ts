@@ -7,6 +7,12 @@ export interface FormFieldWarnings {
   readOnly: string[];
   /** Fields marked required in the form which can't be edited, so a new feature can't get a value */
   requiredReadOnly: string[];
+  /**
+   * Combination lists of the feature type the viewer does not use, because one of their attributes is hidden or no
+   * longer exists: the attributes of the list, followed by the hidden or missing ones in parentheses. Their fields use
+   * the control configured in the form. All attributes of a combination list should have the same access rights.
+   */
+  unusedCombinationLists: string[];
 }
 
 /**
@@ -21,7 +27,7 @@ export class FormWarningHelper {
     featureType: FeatureTypeModel | null,
     appLayerSettings?: AppLayerSettingsModel | null,
   ): FormFieldWarnings {
-    const warnings: FormFieldWarnings = { notShown: [], readOnly: [], requiredReadOnly: [] };
+    const warnings: FormFieldWarnings = { notShown: [], readOnly: [], requiredReadOnly: [], unusedCombinationLists: [] };
     if (!form || !featureType) {
       return warnings;
     }
@@ -44,11 +50,18 @@ export class FormWarningHelper {
         warnings.readOnly.push(field.name);
       }
     });
+    (featureType.settings.combinationLists || []).forEach(list => {
+      const notShown = list.attributes.filter(attribute => !attributes.has(attribute) || hidden.has(attribute));
+      if (notShown.length > 0) {
+        warnings.unusedCombinationLists.push(`${list.attributes.join(', ')} (${notShown.join(', ')})`);
+      }
+    });
     return warnings;
   }
 
   public static hasWarnings(warnings: FormFieldWarnings): boolean {
-    return warnings.notShown.length > 0 || warnings.readOnly.length > 0 || warnings.requiredReadOnly.length > 0;
+    return warnings.notShown.length > 0 || warnings.readOnly.length > 0 || warnings.requiredReadOnly.length > 0
+      || warnings.unusedCombinationLists.length > 0;
   }
 
 }

@@ -163,4 +163,69 @@ describe('EditModelHelper', () => {
     expect(EditModelHelper.createEditModel(feature, layerDetails, [], true).find(f => f.name === 'id')?.readOnly).toBe(false);
   });
 
+  test('an attribute in a combination list is a select without a choice list, also when the form has a text field', () => {
+    const layerDetails = getLayerDetailsModel({
+      editable: true,
+      attributes: [
+        getAttribute({ name: 'group' }),
+        getAttribute({ name: 'species' }),
+        getAttribute({ name: 'amount', type: AttributeType.INTEGER }),
+        getAttribute({ name: 'remark' }),
+      ],
+      form: {
+        options: { tabs: [] },
+        fields: [
+          { name: 'group', label: 'Group', controlType: FormFieldControlTypeEnum.TEXT },
+          { name: 'species', label: 'Species', controlType: FormFieldControlTypeEnum.SELECT,
+            choiceList: { source: ChoiceListSourceEnum.LIST, values: [{ value: 'Blackbird' }] } },
+          { name: 'amount', label: 'Amount', controlType: FormFieldControlTypeEnum.NUMBER },
+          { name: 'remark', label: 'Remark', controlType: FormFieldControlTypeEnum.TEXT },
+        ],
+      },
+      combinationLists: [
+        { attributes: [ 'group', 'species' ], rows: [[ 'Birds', 'Blackbird' ]] },
+        { attributes: [ 'group', 'amount' ], rows: [[ 'Birds', '1' ]] },
+      ],
+    });
+    const fields = EditModelHelper.createEditModel(getFeatureModel({ attributes: {} }), layerDetails, []);
+    [ 'group', 'species', 'amount' ].forEach(name => {
+      const field = fields.find(f => f.name === name);
+      expect(field).toEqual(expect.objectContaining({ controlType: FormFieldControlTypeEnum.SELECT, inCombinationList: true }));
+      expect(field?.choiceList).toBeUndefined();
+    });
+    expect(fields.find(f => f.name === 'remark')).toEqual(expect.objectContaining({ controlType: FormFieldControlTypeEnum.TEXT }));
+    expect(fields.find(f => f.name === 'remark')?.inCombinationList).toBeFalsy();
+  });
+
+  test('an attribute in a combination list is not filled in with the user or date, also when the form says so', () => {
+    const layerDetails = getLayerDetailsModel({
+      editable: true,
+      attributes: [ getAttribute({ name: 'surveyor' }), getAttribute({ name: 'email' }) ],
+      form: {
+        options: { tabs: [] },
+        fields: [
+          { name: 'surveyor', label: 'Surveyor', controlType: FormFieldControlTypeEnum.TEXT, autoFillUser: true },
+          { name: 'email', label: 'Email', controlType: FormFieldControlTypeEnum.TEXT, autoFillDate: true },
+        ],
+      },
+      combinationLists: [{ attributes: [ 'surveyor', 'email' ], rows: [[ 'Jane', 'jane@example.com' ]] }],
+    });
+    const fields = EditModelHelper.createEditModel(getFeatureModel({ attributes: {} }), layerDetails, []);
+    fields.forEach(field => {
+      expect(field.autoFillUser).toBeFalsy();
+      expect(field.autoFillDate).toBeFalsy();
+    });
+  });
+
+  test('an attribute in a combination list is a select without a form', () => {
+    const layerDetails = getLayerDetailsModel({
+      editable: true,
+      attributes: [ getAttribute({ name: 'group' }), getAttribute({ name: 'species' }) ],
+      form: null,
+      combinationLists: [{ attributes: [ 'group', 'species' ], rows: [[ 'Birds', 'Blackbird' ]] }],
+    });
+    const fields = EditModelHelper.createEditModel(getFeatureModel({ attributes: {} }), layerDetails, []);
+    expect(fields.map(f => f.controlType)).toEqual([ FormFieldControlTypeEnum.SELECT, FormFieldControlTypeEnum.SELECT ]);
+  });
+
 });

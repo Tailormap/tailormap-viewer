@@ -37,6 +37,7 @@ describe('FormWarningHelper', () => {
       notShown: [ 'hidden', 'removed' ],
       readOnly: ['readonly'],
       requiredReadOnly: [],
+      unusedCombinationLists: [],
     });
   });
 
@@ -46,7 +47,7 @@ describe('FormWarningHelper', () => {
       hideAttributes: ['app_hidden'],
       readOnlyAttributes: ['app_readonly'],
     });
-    expect(warnings).toEqual({ notShown: ['app_hidden'], readOnly: ['app_readonly'], requiredReadOnly: [] });
+    expect(warnings).toEqual({ notShown: ['app_hidden'], readOnly: ['app_readonly'], requiredReadOnly: [], unusedCombinationLists: [] });
   });
 
   test('does not warn about a read-only attribute when the form field is read-only too', () => {
@@ -61,6 +62,25 @@ describe('FormWarningHelper', () => {
       field('app_readonly', { required: true }),
     ]);
     expect(FormWarningHelper.getFieldWarnings(form, featureType).requiredReadOnly).toEqual([ 'readonly', 'name' ]);
+  });
+
+  test('warns about combination lists with an attribute that is hidden or no longer exists', () => {
+    const withLists = getFeatureType({
+      ...featureType,
+      settings: {
+        ...featureType.settings,
+        combinationLists: [
+          { attributes: [ 'name', 'readonly' ], rows: [] },
+          { attributes: [ 'name', 'hidden' ], rows: [] },
+          { attributes: [ 'name', 'app_hidden', 'removed' ], rows: [] },
+        ],
+      },
+    });
+    const form = getForm([field('name')]);
+    expect(FormWarningHelper.getFieldWarnings(form, withLists).unusedCombinationLists)
+      .toEqual([ 'name, hidden (hidden)', 'name, app_hidden, removed (removed)' ]);
+    expect(FormWarningHelper.getFieldWarnings(form, withLists, { hideAttributes: ['app_hidden'] }).unusedCombinationLists)
+      .toEqual([ 'name, hidden (hidden)', 'name, app_hidden, removed (app_hidden, removed)' ]);
   });
 
 });

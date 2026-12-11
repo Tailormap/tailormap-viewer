@@ -630,6 +630,10 @@
         <source>Attachments</source>
         <target>Anhänge</target>
       </trans-unit>
+      <trans-unit id="core.edit.combination-list-cleared" datatype="html">
+        <source>Cleared because they do not fit <x id="changedLabel" equiv-text="changedLabel"/>: <x id="clearedLabels" equiv-text="clearedLabels"/></source>
+        <target>Geleert, weil sie nicht zu <x id="changedLabel" equiv-text="changedLabel"/> passen: <x id="clearedLabels" equiv-text="clearedLabels"/></target>
+      </trans-unit>
       <trans-unit id="core.edit.copy-from-other-layer" datatype="html">
         <source>Copy from other layer</source>
         <target>Von anderer Ebene kopieren</target>
