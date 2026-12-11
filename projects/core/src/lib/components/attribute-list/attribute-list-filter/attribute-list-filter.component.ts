@@ -48,6 +48,7 @@ export class AttributeListFilterComponent implements OnInit {
   public uniqueValues$: Observable<string[]> | null = null;
   public filter: FilterType = {};
   public updatedFilter: FilterType = {};
+  public caseInsensitiveSupported = true;
 
   private simpleAttributeFilterService = inject(SimpleAttributeFilterService);
   private dialogRef = inject(MatDialogRef<AttributeListFilterComponent>);
@@ -57,6 +58,7 @@ export class AttributeListFilterComponent implements OnInit {
   public ngOnInit(): void {
     // Without an observable the filter component doesn't offer "choose values"
     this.uniqueValues$ = this.data.capabilities.uniqueValues ? this.getUniqueValues$() : null;
+    this.caseInsensitiveSupported = this.data.capabilities.caseInsensitiveFilter;
     if (!this.data.filter) {
       return;
     }
@@ -132,9 +134,7 @@ export class AttributeListFilterComponent implements OnInit {
       value: typeof this.updatedFilter.value === 'undefined' ? [] : this.updatedFilter.value,
       attribute: this.data.columnName,
       attributeType: this.data.columnType,
-      caseSensitive: typeof this.updatedFilter.caseSensitive === 'boolean'
-        ? this.updatedFilter.caseSensitive
-        : false,
+      caseSensitive: !this.caseInsensitiveSupported || this.updatedFilter.caseSensitive === true,
       invertCondition: typeof this.updatedFilter.invertCondition === 'boolean'
         ? this.updatedFilter.invertCondition
         : false,

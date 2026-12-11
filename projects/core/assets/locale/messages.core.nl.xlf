@@ -850,6 +850,10 @@
         <source>Case sensitive</source>
         <target>Hoofdlettergevoelig</target>
       </trans-unit>
+      <trans-unit id="core.filter.case-sensitive-only" datatype="html">
+        <source>This layer&apos;s feature service only supports case-sensitive matching.</source>
+        <target>De feature service van deze laag ondersteunt alleen hoofdlettergevoelig zoeken.</target>
+      </trans-unit>
       <trans-unit id="core.filter.checkbox.check-all" datatype="html">
         <source>Check all values</source>
         <target>Vink alle waarden aan</target>

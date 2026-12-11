@@ -635,6 +635,9 @@
       <trans-unit id="core.filter.case-sensitive" datatype="html">
         <source>Case sensitive</source>
       </trans-unit>
+      <trans-unit id="core.filter.case-sensitive-only" datatype="html">
+        <source>This layer&apos;s feature service only supports case-sensitive matching.</source>
+      </trans-unit>
       <trans-unit id="core.filter.checkbox.check-all" datatype="html">
         <source>Check all values</source>
       </trans-unit>

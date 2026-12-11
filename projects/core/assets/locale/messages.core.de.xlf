@@ -850,6 +850,10 @@
         <source>Case sensitive</source>
         <target>Unterscheidung zwischen Groß- und Kleinschreibung</target>
       </trans-unit>
+      <trans-unit id="core.filter.case-sensitive-only" datatype="html">
+        <source>This layer&apos;s feature service only supports case-sensitive matching.</source>
+        <target>Der Feature-Service dieser Ebene unterstützt nur die Suche mit Beachtung der Groß-/Kleinschreibung.</target>
+      </trans-unit>
       <trans-unit id="core.filter.checkbox.check-all" datatype="html">
         <source>Check all values</source>
         <target>Alle Werte wählen</target>

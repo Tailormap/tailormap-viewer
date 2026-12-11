@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, inject, ChangeDetectionStrategy, input, effect } from '@angular/core';
 import { Observable, of, Subject } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, take, takeUntil, tap } from 'rxjs/operators';
@@ -14,6 +14,8 @@ import { MatInput } from '@angular/material/input';
 import { MatDatepickerInput, MatDatepickerToggle, MatDatepicker } from '@angular/material/datepicker';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+
+let nextId = 0;
 
 @Component({
     selector: 'tm-attribute-filter',
@@ -63,7 +65,7 @@ export class AttributeFilterComponent implements OnInit, OnDestroy {
     } else if (filter.value && filter.value.length === 1) {
       value = filter.value[0];
     }
-    const caseSensitive = this.toBoolean(filter.caseSensitive, false);
+    const caseSensitive = this.toCaseSensitive(filter.caseSensitive);
     const invertCondition = this.toBoolean(filter.invertCondition, false);
     this.attributeFilterForm.patchValue({
       condition: filter.condition || '',
@@ -100,6 +102,11 @@ export class AttributeFilterComponent implements OnInit, OnDestroy {
   @Input()
   public onlyUniqueValuesCondition = false;
 
+  /**
+   * Whether the filter can match case-insensitively. When false, the "Case sensitive" checkbox is checked and disabled.
+   */
+  public caseInsensitiveSupported = input(true);
+
   @Output()
   public filterChanged: EventEmitter<OutputFilterData> = new EventEmitter<OutputFilterData>();
 
@@ -135,6 +142,22 @@ export class AttributeFilterComponent implements OnInit, OnDestroy {
   private formValues: FilterData = {};
   public trackByIndex = (idx: number) => idx;
 
+  public caseSensitiveHintId = `tm-attribute-filter-case-sensitive-hint-${nextId++}`;
+
+  constructor() {
+    // An effect, because the input can change after the filter was set
+    effect(() => {
+      const caseSensitiveControl = this.attributeFilterForm.controls.caseSensitive;
+      if (this.caseInsensitiveSupported()) {
+        caseSensitiveControl.enable({ emitEvent: false });
+        return;
+      }
+      caseSensitiveControl.setValue(true, { emitEvent: false });
+      caseSensitiveControl.disable({ emitEvent: false });
+      this.formValues = { ...this.formValues, caseSensitive: true };
+    });
+  }
+
   public ngOnInit(): void {
     this.attributeFilterForm.valueChanges
       .pipe(
@@ -158,7 +181,8 @@ export class AttributeFilterComponent implements OnInit, OnDestroy {
         if (formValues.condition === FilterConditionEnum.UNIQUE_VALUES_KEY) {
           value = this.getSelectedUniqueValues();
         }
-        const caseSensitive = this.toBoolean(formValues.caseSensitive, false);
+        // A disabled control is missing from formValues
+        const caseSensitive = this.toCaseSensitive(formValues.caseSensitive);
         const invertCondition = this.toBoolean(formValues.invertCondition, false);
         const updatedValue = {
           condition: condition.condition,
@@ -316,15 +340,19 @@ export class AttributeFilterComponent implements OnInit, OnDestroy {
       || this._attributeType === AttributeType.TIMESTAMP;
   }
 
-  private toDateTime(input: string | DateTime) {
-    if (typeof input === 'string') {
-      return DateTime.fromISO(input);
+  private toDateTime(value: string | DateTime) {
+    if (typeof value === 'string') {
+      return DateTime.fromISO(value);
     }
-    return input;
+    return value;
   }
 
-  private toBoolean(input: string | boolean | undefined | null, defaultValue: boolean): boolean {
-    return typeof input === 'boolean' ? input : defaultValue;
+  private toCaseSensitive(value: string | boolean | undefined | null): boolean {
+    return !this.caseInsensitiveSupported() || this.toBoolean(value, false);
+  }
+
+  private toBoolean(value: string | boolean | undefined | null, defaultValue: boolean): boolean {
+    return typeof value === 'boolean' ? value : defaultValue;
   }
 
 }
