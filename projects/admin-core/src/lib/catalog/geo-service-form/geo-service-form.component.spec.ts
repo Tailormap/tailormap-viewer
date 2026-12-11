@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/angular';
 import { GeoServiceFormComponent } from './geo-service-form.component';
 import { of, Subject } from 'rxjs';
 import userEvent from '@testing-library/user-event';
-import { AdminServerType, TailormapAdminApiV1Service } from '@tailormap-admin/admin-api';
+import { AdminServerType, getGeoService, TailormapAdminApiV1Service } from '@tailormap-admin/admin-api';
 import { provideMockStore } from '@ngrx/store/testing';
 import { initialUserState, userStateKey } from '../../user/state/user.state';
 import { AuthenticatedUserTestHelper } from '../../test-helpers/authenticated-user-test.helper';
@@ -62,6 +62,29 @@ describe('GeoServiceFormComponent', () => {
         authentication: null,
         settings: { useProxy: false, xyzCrs: null, serverType: AdminServerType.AUTO },
       });
+    });
+  });
+
+  test('keeps the stored password when the password field is left empty', async () => {
+    const ue = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    const changedFn = vi.fn();
+    await render(GeoServiceFormComponent, {
+      inputs: { geoService: getGeoService({ authentication: { method: 'password', username: 'user' } }) },
+      on: { changed: changedFn },
+      providers: [
+        { provide: TailormapAdminApiV1Service, useValue: { getGroups$: vi.fn(() => of([])) } },
+        provideMockStore({ initialState: { [userStateKey]: initialUserState } }),
+        AuthenticatedUserTestHelper.provideAuthenticatedUserServiceWithAdminUser(),
+        { provide: AdminSseService, useValue: createAdminSseServiceMock() },
+      ],
+    });
+    expect(await screen.findByText('Leave empty to keep the current password')).toBeInTheDocument();
+    await ue.type(await screen.findByPlaceholderText('Title'), ' changed');
+    await vi.waitFor(() => {
+      expect(changedFn).toHaveBeenCalledWith(expect.objectContaining({
+        title: 'Bestuurlijke Gebieden View Service changed',
+        authentication: { method: 'password', username: 'user', password: '' },
+      }));
     });
   });
 

@@ -55,7 +55,11 @@
           <mat-label i18n="@@admin-core.common.username">Username</mat-label>
           <input matInput type="text" formControlName="username" autocomplete="off" placeholder="Username" i18n-placeholder="@@admin-core.common.username" />
         </mat-form-field>
-        <tm-admin-password-field formControlName="password" label="Password" i18n-label="@@admin-core.common.password"></tm-admin-password-field>
+        <tm-admin-password-field formControlName="password" label="Password" i18n-label="@@admin-core.common.password">
+          @if (hasStoredPassword()) {
+            <mat-hint i18n="@@admin-core.catalog.keep-password-hint">Leave empty to keep the current password</mat-hint>
+          }
+        </tm-admin-password-field>
       </mat-expansion-panel>
     </div>
   }
