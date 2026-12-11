@@ -873,6 +873,10 @@
         <source>Catalog shortcuts</source>
         <target>Catalogus snelkoppelingen</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.collection-id" datatype="html">
+        <source>Collection id</source>
+        <target>Collectie-id</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.common.cancel" datatype="html">
         <source>Cancel</source>
         <target>Annuleren</target>

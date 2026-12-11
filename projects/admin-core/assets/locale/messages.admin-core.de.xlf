@@ -874,6 +874,10 @@
         <source>Catalog shortcuts</source>
         <target>Katalogverknüpfungen</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.collection-id" datatype="html">
+        <source>Collection id</source>
+        <target>Collection-ID</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.common.cancel" datatype="html">
         <source>Cancel</source>
         <target>Abbrechen</target>

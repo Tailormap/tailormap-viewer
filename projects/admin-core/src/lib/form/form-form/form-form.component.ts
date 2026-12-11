@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, Input, Output, EventEmitter, DestroyRef, inject } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators, ReactiveFormsModule } from '@angular/forms';
-import { FormModel, FormSummaryModel } from '@tailormap-admin/admin-api';
+import { FeatureSourceProtocolEnum, FormModel, FormSummaryModel } from '@tailormap-admin/admin-api';
 import { debounceTime, filter, map, distinctUntilChanged } from 'rxjs';
 import { FormHelper } from '../../helpers/form.helper';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -53,6 +53,9 @@ export class FormFormComponent implements OnInit {
 
   @Output()
   public validFormChanged = new EventEmitter<boolean>();
+
+  // OGC API - Features sources have no feature types to edit
+  public excludedFeatureSourceProtocols: FeatureSourceProtocolEnum[] = [FeatureSourceProtocolEnum.OGCAPIFEATURES];
 
   public formForm = new FormGroup({
     name: new FormControl('', {

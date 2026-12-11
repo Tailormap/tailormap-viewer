@@ -656,6 +656,9 @@
       <trans-unit id="admin-core.catalog.catalog-shortcuts" datatype="html">
         <source>Catalog shortcuts</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.collection-id" datatype="html">
+        <source>Collection id</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.common.cancel" datatype="html">
         <source>Cancel</source>
       </trans-unit>

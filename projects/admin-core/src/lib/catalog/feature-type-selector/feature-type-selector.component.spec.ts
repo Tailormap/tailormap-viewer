@@ -11,7 +11,7 @@ import { ExtendedFeatureSourceModel } from '../models/extended-feature-source.mo
 import userEvent from '@testing-library/user-event';
 import { CatalogExtendedTypeEnum } from '../models/catalog-extended.model';
 
-const setup = async (status: LoadingStateEnum, layerName?: string) => {
+const setup = async (status: LoadingStateEnum, layerName?: string, inputs?: { featureSourceId?: number; featureTypeName?: string }) => {
   const featureTypeModel: ExtendedFeatureTypeModel = {
     ...getFeatureTypeSummary({ name: 'ft_1', title: 'some table' }),
     id: '1_ft_1',
@@ -28,23 +28,30 @@ const setup = async (status: LoadingStateEnum, layerName?: string) => {
     type: CatalogExtendedTypeEnum.FEATURE_SOURCE_TYPE,
     featureTypeOriginalIds: [],
   };
+  const ogcApiFeaturesSourceModel: ExtendedFeatureSourceModel = {
+    ...getFeatureSource({ id: '2', title: 'PDOK BestuurlijkeGebieden', protocol: FeatureSourceProtocolEnum.OGCAPIFEATURES }),
+    featureTypesIds: [],
+    catalogNodeId: '',
+    type: CatalogExtendedTypeEnum.FEATURE_SOURCE_TYPE,
+    featureTypeOriginalIds: [],
+  };
   const catalogState: CatalogState = {
     ...initialCatalogState,
     featureTypes: [featureTypeModel],
-    featureSources: [featureSourceModel],
+    featureSources: [ featureSourceModel, ogcApiFeaturesSourceModel ],
   };
   const store = createMockStore({ initialState: { [catalogStateKey]: catalogState } });
   const dispatch = vi.fn();
   store.dispatch = dispatch;
   const featureTypeSelected = vi.fn();
-  await render(FeatureTypeSelectorComponent, {
+  const { fixture } = await render(FeatureTypeSelectorComponent, {
     providers: [
       { provide: Store, useValue: store },
     ],
-    inputs: { layerName },
+    inputs: { ...inputs, layerName },
     on: { featureTypeSelected: featureTypeSelected },
   });
-  return { dispatch, featureTypeSelected };
+  return { dispatch, featureTypeSelected, fixture };
 };
 
 describe('FeatureTypeSelectorComponent', () => {
@@ -75,6 +82,76 @@ describe('FeatureTypeSelectorComponent', () => {
       featureSourceId: 1,
       featureTypeName: 'ft_1',
     });
+  });
+
+  test('should show the feature type drop-down for a source that is not an OGC API - Features source', async () => {
+    await setup(LoadingStateEnum.LOADED, 'ft_1');
+    await userEvent.click((await screen.findAllByRole('combobox'))[0]);
+    await userEvent.click(await screen.findByRole('option', { name: 'JDBC source' }));
+    expect(await screen.findAllByRole('combobox')).toHaveLength(2);
+    expect(screen.queryByRole('textbox', { name: 'Collection id' })).not.toBeInTheDocument();
+  });
+
+  test('should show a collection id field for an OGC API - Features source and store the layer name when it is empty', async () => {
+    const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied');
+    await userEvent.click((await screen.findAllByRole('combobox'))[0]);
+    await userEvent.click(await screen.findByRole('option', { name: 'PDOK BestuurlijkeGebieden' }));
+    const collectionIdField = await screen.findByRole('textbox', { name: 'Collection id' });
+    expect(collectionIdField).toHaveValue('');
+    expect(collectionIdField).toHaveAttribute('placeholder', 'Gemeentegebied');
+    expect(screen.getAllByRole('combobox')).toHaveLength(1);
+    expect(featureTypeSelected).toHaveBeenLastCalledWith({
+      featureSourceId: 2,
+      featureTypeName: 'Gemeentegebied',
+      featureTypeId: undefined,
+    });
+  });
+
+  test('should store the entered collection id', async () => {
+    const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied');
+    await userEvent.click((await screen.findAllByRole('combobox'))[0]);
+    await userEvent.click(await screen.findByRole('option', { name: 'PDOK BestuurlijkeGebieden' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Collection id' }), 'gemeentegebied');
+    expect(featureTypeSelected).toHaveBeenLastCalledWith({
+      featureSourceId: 2,
+      featureTypeName: 'gemeentegebied',
+      featureTypeId: undefined,
+    });
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Collection id' }));
+    expect(featureTypeSelected).toHaveBeenLastCalledWith({
+      featureSourceId: 2,
+      featureTypeName: 'Gemeentegebied',
+      featureTypeId: undefined,
+    });
+  });
+
+  test('should show the stored collection id', async () => {
+    const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied', { featureSourceId: 2, featureTypeName: 'gemeentegebied' });
+    expect(await screen.findByRole('textbox', { name: 'Collection id' })).toHaveValue('gemeentegebied');
+    expect(featureTypeSelected).not.toHaveBeenCalled();
+  });
+
+  test('should show an empty collection id field when the stored collection id is the layer name', async () => {
+    const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied', { featureSourceId: 2, featureTypeName: 'Gemeentegebied' });
+    expect(await screen.findByRole('textbox', { name: 'Collection id' })).toHaveValue('');
+    expect(featureTypeSelected).not.toHaveBeenCalled();
+  });
+
+  test('should keep what the admin types when the parent passes the emitted collection id back', async () => {
+    const { featureTypeSelected, fixture } = await setup(LoadingStateEnum.LOADED, 'gemeentegebied');
+    featureTypeSelected.mockImplementation((value: { featureSourceId?: number; featureTypeName?: string }) => {
+      fixture.componentRef.setInput('featureSourceId', value.featureSourceId);
+      fixture.componentRef.setInput('featureTypeName', value.featureTypeName);
+    });
+    await userEvent.click((await screen.findAllByRole('combobox'))[0]);
+    await userEvent.click(await screen.findByRole('option', { name: 'PDOK BestuurlijkeGebieden' }));
+    const collectionIdField = await screen.findByRole('textbox', { name: 'Collection id' });
+    await userEvent.type(collectionIdField, 'gemeentegebied');
+    expect(collectionIdField).toHaveValue('gemeentegebied');
+    await userEvent.clear(collectionIdField);
+    await userEvent.type(collectionIdField, 'a b');
+    expect(collectionIdField).toHaveValue('a b');
+    expect(featureTypeSelected).toHaveBeenLastCalledWith({ featureSourceId: 2, featureTypeName: 'a b', featureTypeId: undefined });
   });
 
 });
