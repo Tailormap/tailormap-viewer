@@ -55,6 +55,9 @@ export class OgcApiFeaturesService {
     if (params.filter) {
       httpParams = httpParams.set('filter', params.filter).set('filter-lang', 'cql2-text');
     }
+    if (params.sortby) {
+      httpParams = httpParams.set('sortby', params.sortby);
+    }
     return this.http.get<OgcApiFeatureCollectionModel>(OgcApiFeaturesService.getItemsUrl(params.url, params.collectionId), {
       params: httpParams,
       headers: OgcApiFeaturesService.getHeaders(OgcApiFeaturesService.GEOJSON),

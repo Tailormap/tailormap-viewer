@@ -11,6 +11,8 @@ export const OGC_API_FEATURES_CONFORMANCE = {
   CQL2_TEXT: 'http://www.opengis.net/spec/cql2/1.0/conf/cql2-text',
   BASIC_CQL2: 'http://www.opengis.net/spec/cql2/1.0/conf/basic-cql2',
   CASE_INSENSITIVE_COMPARISON: 'http://www.opengis.net/spec/cql2/1.0/conf/case-insensitive-comparison',
+  /** The `sortby` parameter. GeoServer lists the sorting class of OGC API - Records for it. */
+  SORTBY: 'http://www.opengis.net/spec/ogcapi-records-1/1.0/conf/sorting',
 } as const;
 
 export const OGC_API_CRS84 = 'http://www.opengis.net/def/crs/OGC/1.3/CRS84';

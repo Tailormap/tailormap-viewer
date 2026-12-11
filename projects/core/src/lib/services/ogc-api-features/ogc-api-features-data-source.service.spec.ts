@@ -6,7 +6,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { provideMockStore } from '@ngrx/store/testing';
 import {
   AppLayerModel, AttributeType, FilterConditionEnum, FeaturesResponseModel, getAppLayerModel, getOgcApiCollection, getOgcApiConformance, getOgcApiFeature,
-  getOgcApiFeatureCollection, getPdokGemeentegebiedQueryables, HiddenLayerFunctionality, LayerDetailsModel, OGC_API_CRS84, OGC_API_FEATURES_CONFORMANCE,
+  getOgcApiFeatureCollection, getPdokGemeentegebiedQueryables, HiddenLayerFunctionality, LayerDetailsModel, OGC_API_CRS84, OGC_API_FEATURES_CONFORMANCE, Sortorder,
 } from '@tailormap-viewer/api';
 import { OgcApiFeaturesDataSourceService } from './ogc-api-features-data-source.service';
 import { DataSourceManagerService } from '../data-source-manager.service';
@@ -80,6 +80,9 @@ const naamStartsWith = (value: string, layerId = 'ogc-1') => {
 
 const conformanceWithout = (...classes: string[]) =>
   getOgcApiConformance({ conformsTo: getOgcApiConformance().conformsTo.filter(c => !classes.includes(c)) });
+
+const conformanceWithSortby = () =>
+  getOgcApiConformance({ conformsTo: [ ...getOgcApiConformance().conformsTo, OGC_API_FEATURES_CONFORMANCE.SORTBY ] });
 
 const ITEMS_URL = `${URL}/collections/gemeentegebied/items`;
 const nextLink = (cursor: string, href = `${ITEMS_URL}?cursor=${cursor}`) => ({ rel: 'next', type: 'application/geo+json', href });
@@ -376,6 +379,30 @@ describe('OgcApiFeaturesDataSourceService', () => {
       expect(expectItemsRequest(http).request.params.get('filter')).toBe('(naam LIKE \'Am%\')');
     });
 
+    test.each([
+      [ Sortorder.ASC, 'naam' ],
+      [ Sortorder.DESC, '-naam' ],
+    ])('sends a sort %s as sortby %s when the service supports it', (sortOrder, sortby) => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$({ ...pageParams(1), sortBy: 'naam', sortOrder }));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithSortby());
+      expect(expectItemsRequest(http).request.params.get('sortby')).toBe(sortby);
+    });
+
+    test('sends no sortby when the service does not support it', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$({ ...pageParams(1), sortBy: 'naam', sortOrder: Sortorder.ASC }));
+      flushMetadata(http);
+      expect(expectItemsRequest(http).request.params.has('sortby')).toBe(false);
+    });
+
+    test('sends no sortby for an attribute that is not a queryable', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$({ ...pageParams(1), sortBy: 'code', sortOrder: Sortorder.ASC }));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithSortby());
+      expect(expectItemsRequest(http).request.params.has('sortby')).toBe(false);
+    });
+
     test('forgets the next links when the filter changes', () => {
       const { service, http } = setup();
       subscribe(service.getFeatures$(pageParams(1)));
@@ -393,6 +420,26 @@ describe('OgcApiFeaturesDataSourceService', () => {
       req.flush(featurePage('f', 100, 'f2'));
       subscribe(service.getFeatures$({ ...filtered, page: 2 }));
       http.expectOne(`${ITEMS_URL}?cursor=f2`);
+      http.verify();
+    });
+
+    test('forgets the next links when the sort changes', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithSortby());
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
+
+      const sorted = { ...pageParams(1), sortBy: 'naam', sortOrder: Sortorder.DESC };
+      const outOfDate = subscribe(service.getFeatures$({ ...sorted, page: 2 }));
+      expect(outOfDate.error).toBeInstanceOf(DataSourceError);
+      http.verify();
+
+      subscribe(service.getFeatures$(sorted));
+      const req = expectItemsRequest(http);
+      expect(req.request.params.get('sortby')).toBe('-naam');
+      req.flush(featurePage('s', 100, 's2'));
+      subscribe(service.getFeatures$({ ...sorted, page: 2 }));
+      http.expectOne(`${ITEMS_URL}?cursor=s2`);
       http.verify();
     });
 
@@ -506,6 +553,13 @@ describe('OgcApiFeaturesDataSourceService', () => {
         jumpToPage: false,
         uniqueValues: false,
       });
+    });
+
+    test('can sort the queryables except the geometry when the service supports sortby', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getCapabilities$('ogc-1'));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithSortby());
+      expect(outcome.result?.sortableAttributes).toEqual([ 'identificatie', 'ligt_in_provincie_naam', 'naam' ]);
     });
 
     test.each([

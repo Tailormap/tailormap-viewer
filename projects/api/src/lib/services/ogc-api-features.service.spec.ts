@@ -97,6 +97,13 @@ describe('OgcApiFeaturesService', () => {
     req.flush(getOgcApiFeatureCollection());
   });
 
+  test('sends the sort as sortby', () => {
+    service.getItems$({ url: URL, collectionId: 'gemeentegebied', limit: 10, sortby: '-naam' }).subscribe();
+    const req = httpController.expectOne(r => r.url === `${URL}/collections/gemeentegebied/items`);
+    expect(req.request.params.get('sortby')).toBe('-naam');
+    req.flush(getOgcApiFeatureCollection());
+  });
+
   test('gets items in a bbox', () => {
     let result: unknown;
     service.getItems$({ url: URL, collectionId: 'ws:layer', limit: 10, crs: RD, bbox: [ 1, 2, 3, 4 ], bboxCrs: RD })
@@ -110,6 +117,7 @@ describe('OgcApiFeaturesService', () => {
     expect(req.request.params.has('filter-crs')).toBe(false);
     expect(req.request.params.has('filter')).toBe(false);
     expect(req.request.params.has('filter-lang')).toBe(false);
+    expect(req.request.params.has('sortby')).toBe(false);
     expect(req.request.params.has('f')).toBe(false);
     req.flush(getOgcApiFeatureCollection());
     expect(result).toEqual(getOgcApiFeatureCollection());

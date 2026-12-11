@@ -18,4 +18,8 @@ export interface OgcApiGetItemsParams {
    * A CQL2 text filter, sent with `filter-lang=cql2-text`.
    */
   filter?: string;
+  /**
+   * The attribute to sort by, with a `-` prefix for descending.
+   */
+  sortby?: string;
 }
