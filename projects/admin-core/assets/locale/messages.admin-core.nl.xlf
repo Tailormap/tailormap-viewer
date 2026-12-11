@@ -1157,6 +1157,10 @@
         <source>Insert feature type attribute</source>
         <target>Object attribuut invoegen</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.keep-password-hint" datatype="html">
+        <source>Leave empty to keep the current password</source>
+        <target>Laat leeg om het huidige wachtwoord te behouden</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.keywords" datatype="html">
         <source>Keywords (<x id="INTERPOLATION" equiv-text="{{ (getKeywords(layerKeywords$ | async)).length }}"/>)</source>
         <target>Trefwoorden (<x id="INTERPOLATION" equiv-text="{{ (getKeywords(layerKeywords$ | async)).length }}"/>)</target>
