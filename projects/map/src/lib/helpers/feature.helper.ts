@@ -118,6 +118,14 @@ export class FeatureHelper {
     return null;
   }
 
+  /**
+   * Converts a GeoJSON geometry object to WKT in the same coordinate system, without rounding.
+   */
+  public static geoJsonToWkt(geojsonGeometry: object): string {
+    const geometry = FeatureHelper.fromGeoJSON(geojsonGeometry);
+    return geometry ? FeatureHelper.getWKT(geometry) : '';
+  }
+
   public static getWKT(geometry: Geometry, projection?: Projection, linearizeCircle?: boolean): string {
     const writeOptions: WriteOptions = {};
     if (projection) {

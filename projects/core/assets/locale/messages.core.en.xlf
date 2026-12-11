@@ -944,6 +944,18 @@
       <trans-unit id="core.mobile-panel.stop-editing-message" datatype="html">
         <source>Are you sure you want to stop editing?</source>
       </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-collection-not-found" datatype="html">
+        <source>Collection <x id="COLLECTION_ID" equiv-text="collectionId"/> not found.</source>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-crs-not-supported" datatype="html">
+        <source>This layer&apos;s feature service doesn&apos;t support the map projection.</source>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-general" datatype="html">
+        <source>Failed to load features from the feature service.</source>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-not-reachable" datatype="html">
+        <source>The feature service could not be reached (CORS or network).</source>
+      </trans-unit>
       <trans-unit id="core.password-reset-form.confirmedpassword" datatype="html">
         <source>Confirm Password</source>
       </trans-unit>

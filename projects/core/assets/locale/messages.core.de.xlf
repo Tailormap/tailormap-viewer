@@ -1262,6 +1262,22 @@
         <source>Are you sure you want to stop editing?</source>
         <target>Bist du sicher, dass du die Bearbeitung beenden möchtest?</target>
       </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-collection-not-found" datatype="html">
+        <source>Collection <x id="COLLECTION_ID" equiv-text="collectionId"/> not found.</source>
+        <target>Collection <x id="COLLECTION_ID" equiv-text="collectionId"/> nicht gefunden.</target>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-crs-not-supported" datatype="html">
+        <source>This layer&apos;s feature service doesn&apos;t support the map projection.</source>
+        <target>Der Feature-Service dieser Ebene unterstützt die Kartenprojektion nicht.</target>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-general" datatype="html">
+        <source>Failed to load features from the feature service.</source>
+        <target>Features konnten nicht vom Feature-Service geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-not-reachable" datatype="html">
+        <source>The feature service could not be reached (CORS or network).</source>
+        <target>Der Feature-Service ist nicht erreichbar (CORS oder Netzwerk).</target>
+      </trans-unit>
       <trans-unit id="core.password-reset-form.confirmedpassword" datatype="html">
         <source>Confirm Password</source>
         <target>Passwort bestätigen</target>

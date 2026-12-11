@@ -17,8 +17,11 @@ export class LayerModelHelper {
     };
   }
 
+  /**
+   * A layer with an OGC API Features source gets its feature info from that source instead.
+   */
   public static shouldUseWmsFeatureInfo(l: ExtendedAppLayerModel) {
-    return l.service?.protocol === ServiceProtocol.WMS && !l.hasAttributes;
+    return l.service?.protocol === ServiceProtocol.WMS && !l.hasAttributes && !l.ogcApiFeatures;
   }
 
   public static filterLayersWithoutWebMercator(layers:  AppLayerStateModel[], services: ServiceModel[]): AppLayerStateModel[] {

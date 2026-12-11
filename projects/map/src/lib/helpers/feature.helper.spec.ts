@@ -114,4 +114,18 @@ describe('FeatureTypesHelper', () => {
     expect(FeatureHelper.transformGeometry(wktGeom, 'EPSG:28992', 'EPSG:3857')).toContain('POLYGON((560849.2660');
     expect(FeatureHelper.transformGeometry(wktGeom, 'EPSG:28992', 'EPSG:3857')).toContain(' 6824187.345');
   });
+  test('geoJsonToWkt() converts a point', () => {
+    expect(FeatureHelper.geoJsonToWkt({ type: 'Point', coordinates: [ 155000.5, 463000.25 ] })).toBe('POINT(155000.5 463000.25)');
+  });
+
+  test('geoJsonToWkt() converts a multipolygon', () => {
+    expect(FeatureHelper.geoJsonToWkt({
+      type: 'MultiPolygon',
+      coordinates: [
+        [[[ 0, 0 ], [ 10, 0 ], [ 10, 10 ], [ 0, 0 ]]],
+        [[[ 20, 20 ], [ 30, 20 ], [ 30, 30 ], [ 20, 20 ]]],
+      ],
+    })).toBe('MULTIPOLYGON(((0 0,10 0,10 10,0 0)),((20 20,30 20,30 30,20 20)))');
+  });
+
 });

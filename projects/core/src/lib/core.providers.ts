@@ -19,6 +19,7 @@ import { provideFeatureInfo } from './components/feature-info/feature-info.provi
 import { provideFilterComponent } from './components/filter/filter-component.providers';
 import { provideToc } from './components/toc/toc.providers';
 import { DefaultDataSourceApiService } from './services/default-data-source-api.service';
+import { OgcApiFeaturesDataSourceService } from './services/ogc-api-features/ogc-api-features-data-source.service';
 
 export function provideCore(config: EnvironmentConfigModel): Array<Provider | EnvironmentProviders> {
   return [
@@ -35,6 +36,7 @@ export function provideCore(config: EnvironmentConfigModel): Array<Provider | En
       inject(TAILORMAP_CROSS_ORIGIN_API_SERVICE).init();
       inject(NavigationErrorRouterService).init();
       inject(DefaultDataSourceApiService).initDefaultDataSource();
+      inject(OgcApiFeaturesDataSourceService).init();
     }),
     ...provideApplicationMap(),
     ...provideFilter(),
