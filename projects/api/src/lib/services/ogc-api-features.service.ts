@@ -52,10 +52,17 @@ export class OgcApiFeaturesService {
         httpParams = httpParams.set('bbox-crs', params.bboxCrs);
       }
     }
-    return this.http.get<OgcApiFeatureCollectionModel>(`${OgcApiFeaturesService.getCollectionUrl(params.url, params.collectionId)}/items`, {
+    return this.http.get<OgcApiFeatureCollectionModel>(OgcApiFeaturesService.getItemsUrl(params.url, params.collectionId), {
       params: httpParams,
       headers: OgcApiFeaturesService.getHeaders(OgcApiFeaturesService.GEOJSON),
     });
+  }
+
+  /**
+   * Gets items by a link from an earlier response, such as a `next` link, as is. Check the origin of the link before calling this.
+   */
+  public getItemsByUrl$(href: string): Observable<OgcApiFeatureCollectionModel> {
+    return this.http.get<OgcApiFeatureCollectionModel>(href, { headers: OgcApiFeaturesService.getHeaders(OgcApiFeaturesService.GEOJSON) });
   }
 
   public getItem$(url: string, collectionId: string, featureId: string, crs?: string): Observable<OgcApiFeatureModel> {
@@ -84,6 +91,10 @@ export class OgcApiFeaturesService {
     );
     this.cache.set(requestUrl, shared$);
     return shared$;
+  }
+
+  public static getItemsUrl(url: string, collectionId: string): string {
+    return `${OgcApiFeaturesService.getCollectionUrl(url, collectionId)}/items`;
   }
 
   private static getCollectionUrl(url: string, collectionId: string): string {

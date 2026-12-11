@@ -136,4 +136,26 @@ describe('OgcApiFeaturesHelper', () => {
     });
   });
 
+  describe('getNextLink', () => {
+    const base = 'https://example.com/ogc/v1/collections/c/items';
+
+    test('prefers the GeoJSON next link of the links for each format', () => {
+      expect(OgcApiFeaturesHelper.getNextLink([
+        { rel: 'self', type: 'application/geo+json', href: `${base}?limit=10` },
+        { rel: 'next', type: 'text/html', href: `${base}?f=html&offset=10` },
+        { rel: 'next', type: 'application/geo+json', href: `${base}?f=json&offset=10` },
+      ], base)).toBe(`${base}?f=json&offset=10`);
+    });
+
+    test('takes a next link without a type, resolved against the items URL', () => {
+      expect(OgcApiFeaturesHelper.getNextLink([{ rel: 'next', href: 'items?cursor=x' }], base))
+        .toBe('https://example.com/ogc/v1/collections/c/items?cursor=x');
+    });
+
+    test('gives null without a next link', () => {
+      expect(OgcApiFeaturesHelper.getNextLink([{ rel: 'prev', href: `${base}?offset=0` }], base)).toBeNull();
+      expect(OgcApiFeaturesHelper.getNextLink(undefined, base)).toBeNull();
+    });
+  });
+
 });

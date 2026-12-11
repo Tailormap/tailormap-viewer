@@ -1278,6 +1278,10 @@
         <source>The feature service could not be reached (CORS or network).</source>
         <target>De feature service kon niet worden bereikt (CORS of netwerk).</target>
       </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-other-origin" datatype="html">
+        <source>The feature service returned a link to another address. Check the &apos;Proxy Base URL&apos; of the service.</source>
+        <target>De feature service gaf een link naar een ander adres. Controleer de &apos;Proxy Base URL&apos; van de service.</target>
+      </trans-unit>
       <trans-unit id="core.password-reset-form.confirmedpassword" datatype="html">
         <source>Confirm Password</source>
         <target>Bevestig wachtwoord</target>

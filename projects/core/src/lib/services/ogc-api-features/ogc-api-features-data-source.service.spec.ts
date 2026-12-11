@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
@@ -14,6 +14,8 @@ import { getMapServiceMock } from '../../test-helpers/map-service.mock';
 import { selectLayers, selectOrderedVisibleLayersWithServices } from '../../map/state/map.selectors';
 import { DataSourceError } from '../../models/data-source-error.model';
 import { ExtendedAppLayerModel } from '../../map/models';
+import { AttributeListManagerService } from '../../components/attribute-list/services/attribute-list-manager.service';
+import { AttributeListSourceModel } from '../../components/attribute-list/models/attribute-list-source.model';
 
 const URL = 'https://example.com/ogc/v1';
 const RD = 'http://www.opengis.net/def/crs/EPSG/0/28992';
@@ -23,9 +25,12 @@ const ogcLayer = getAppLayerModel({
 });
 
 /**
+ * @param projectionCode The map projection.
+ * @param layers All layers of the application.
  * @param visibleLayers What the visible layers with services selector gives; that selector leaves out user layers.
  */
 const setup = (projectionCode = 'EPSG:28992', layers: AppLayerModel[] = [ogcLayer], visibleLayers = layers) => {
+  const addAttributeListSource = vi.fn<(source: AttributeListSourceModel) => void>();
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -37,12 +42,15 @@ const setup = (projectionCode = 'EPSG:28992', layers: AppLayerModel[] = [ogcLaye
         ],
       }),
       getMapServiceMock(null, projectionCode).provider,
+      { provide: AttributeListManagerService, useValue: { addAttributeListSource } },
     ],
   });
   const service = TestBed.inject(OgcApiFeaturesDataSourceService);
   service.init();
+  service.initAttributeListSource();
   return {
     service,
+    attributeListSource: addAttributeListSource.mock.calls[0][0],
     dataSourceManager: TestBed.inject(DataSourceManagerService),
     http: TestBed.inject(HttpTestingController),
   };
@@ -55,6 +63,19 @@ const flushMetadata = (http: HttpTestingController, collection = getOgcApiCollec
   http.expectOne(`${URL}/collections/gemeentegebied`).flush(collection);
   http.expectOne(`${URL}/collections/gemeentegebied/queryables`).flush(getPdokGemeentegebiedQueryables());
 };
+
+const pageParams = (page?: number) => ({ applicationId: 'app', layerId: 'ogc-1', layerName: 'Gemeentegebied', page });
+
+const ITEMS_URL = `${URL}/collections/gemeentegebied/items`;
+const nextLink = (cursor: string, href = `${ITEMS_URL}?cursor=${cursor}`) => ({ rel: 'next', type: 'application/geo+json', href });
+
+/** A page of `count` features with ids `{prefix}.0` and so on. */
+const featurePage = (prefix: string, count: number, next?: string, numberMatched?: number) => getOgcApiFeatureCollection({
+  features: Array.from({ length: count }, (_, i) => getOgcApiFeature({ id: `${prefix}.${i}` })),
+  numberReturned: count,
+  numberMatched,
+  links: next ? [nextLink(next)] : [],
+});
 
 const expectItemsRequest = (http: HttpTestingController): TestRequest =>
   http.expectOne(r => r.url === `${URL}/collections/gemeentegebied/items`);
@@ -236,7 +257,7 @@ describe('OgcApiFeaturesDataSourceService', () => {
       const { service, http } = setup();
       const outcome = subscribe(service.getFeatures$(featureInfoParams));
       flushMetadata(http);
-      expectItemsRequest(http).flush('<html>error</html>', { status: 500, statusText: 'Server Error' });
+      expectItemsRequest(http).flush('<html lang="">error</html>', { status: 500, statusText: 'Server Error' });
       expectDataSourceError(outcome.error, 'Failed to load features from the feature service.');
     });
 
@@ -245,6 +266,193 @@ describe('OgcApiFeaturesDataSourceService', () => {
       const outcome = subscribe(service.getLayerDetails$({ applicationId: 'app', layerId: 'ogc-1', layerName: 'Gemeentegebied' }));
       http.expectOne(`${URL}/conformance`).error(new ProgressEvent('error'));
       expectDataSourceError(outcome.error, 'The feature service could not be reached (CORS or network).');
+    });
+  });
+
+  describe('attribute list', () => {
+    test('gives a tab for each visible layer with an OGC API Features source, unless the attribute list is hidden for it', async () => {
+      const hiddenLayer = getAppLayerModel({
+        id: 'ogc-2', ogcApiFeatures: { url: URL, collectionId: 'c' }, hiddenFunctionality: [HiddenLayerFunctionality.attributeList],
+      });
+      const { attributeListSource } = setup('EPSG:28992', [ ogcLayer, getAppLayerModel({ id: 'wms-1' }), hiddenLayer ]);
+      expect(attributeListSource.id).toBe('tm-ogc-api-features');
+      expect(await firstValueFrom(attributeListSource.tabs$)).toEqual([{ id: 'ogc-1', label: 'Gemeenten' }]);
+    });
+
+    test('requests the first page with 100 features in the map CRS', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getFeatures$(pageParams()));
+      flushMetadata(http);
+      const req = expectItemsRequest(http);
+      expect(req.request.params.get('limit')).toBe('100');
+      expect(req.request.params.get('crs')).toBe(RD);
+      expect(req.request.params.has('bbox')).toBe(false);
+      req.flush(featurePage('a', 100, 'p2'));
+      const response = outcome.result as FeaturesResponseModel;
+      expect(response.features.length).toBe(100);
+      expect(response.features[0]).toEqual(expect.objectContaining({ __fid: 'a.0', geometry: 'POINT(155000 463000)', crs: 'EPSG:28992' }));
+      expect(response.page).toBe(1);
+      expect(response.pageSize).toBe(100);
+      expect(response.total).toBeNull();
+    });
+
+    test('uses the given page size', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$({ ...pageParams(1), pageSize: 20 }));
+      flushMetadata(http);
+      expect(expectItemsRequest(http).request.params.get('limit')).toBe('20');
+    });
+
+    test('gives numberMatched as the total', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2', 250));
+      expect(outcome.result?.total).toBe(250);
+    });
+
+    test('follows the next link for the next page, and goes back to earlier pages', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
+
+      const page2 = subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 100, 'p3'));
+      expect(page2.result?.page).toBe(2);
+      expect(page2.result?.features[0].__fid).toBe('b.0');
+
+      const page3 = subscribe(service.getFeatures$(pageParams(3)));
+      http.expectOne(`${ITEMS_URL}?cursor=p3`).flush(featurePage('c', 30));
+      expect(page3.result?.features.length).toBe(30);
+      expect(page3.result?.pageSize).toBe(100);
+
+      const back = subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 100, 'p3'));
+      expect(back.result?.features[0].__fid).toBe('b.0');
+
+      const first = subscribe(service.getFeatures$(pageParams(1)));
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
+      expect(first.result?.features[0].__fid).toBe('a.0');
+      http.verify();
+    });
+
+    test('gives the number of features as the page size of a short page with a next link, so it still has a next page', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 50, 'p2'));
+      expect(outcome.result?.pageSize).toBe(50);
+    });
+
+    test('gives the total after a full last page without numberMatched, so the list has no next page', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
+      const page2 = subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 100));
+      expect(page2.result?.total).toBe(200);
+      expect(page2.result?.pageSize).toBe(100);
+    });
+
+    test('gives an error for a page after the last known page, without a request', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
+      const outcome = subscribe(service.getFeatures$(pageParams(5)));
+      expect(outcome.error).toBeInstanceOf(DataSourceError);
+      http.verify();
+    });
+
+    test.each([
+      [ 'another origin', 'https://other.example.com/ogc/v1/collections/gemeentegebied/items?cursor=p2' ],
+      [ 'http instead of https', 'http://example.com/ogc/v1/collections/gemeentegebied/items?cursor=p2' ],
+    ])('refuses a next link with %s without a request', (_, href) => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(getOgcApiFeatureCollection({ links: [nextLink('p2', href)] }));
+      const outcome = subscribe(service.getFeatures$(pageParams(2)));
+      expectDataSourceError(outcome.error,
+        'The feature service returned a link to another address. Check the \'Proxy Base URL\' of the service.');
+      http.verify();
+    });
+
+    test('gives an error for a failed next link, while the first page still works', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
+      const page2 = subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush({ title: 'Bad Request', detail: 'Cursor expired' }, { status: 400, statusText: 'Bad Request' });
+      expectDataSourceError(page2.error, 'Cursor expired');
+      const first = subscribe(service.getFeatures$(pageParams(1)));
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
+      expect(first.result?.features.length).toBe(100);
+    });
+
+    test('keeps the columns of the first page while paging', () => {
+      const { service, http } = setup();
+      const page1 = subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(getOgcApiFeatureCollection({
+        features: [getOgcApiFeature({ properties: { naam: 'Amersfoort', code: '0307' } })], links: [nextLink('p2')],
+      }));
+      const page2 = subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(getOgcApiFeatureCollection({
+        features: [getOgcApiFeature({ id: 'x', properties: { naam: 'Leusden', extra: 'x' } })],
+      }));
+      const expectedColumns = [ 'geometry', 'identificatie', 'ligt_in_provincie_naam', 'naam', 'code' ];
+      expect(page1.result?.columnMetadata.map(c => c.name)).toEqual(expectedColumns);
+      expect(page2.result?.columnMetadata.map(c => c.name)).toEqual(expectedColumns);
+      expect(page2.result?.features[0].attributes).toEqual({ naam: 'Leusden', extra: 'x' });
+    });
+
+    test('finds a feature by __fid in the current page without a request', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(getOgcApiFeatureCollection({
+        features: [ getOgcApiFeature({ id: 'a.0' }), getOgcApiFeature({ id: undefined }) ],
+      }));
+      const outcome = subscribe(service.getFeatures$({ ...pageParams(), __fid: 'gemeentegebied.1.1' }));
+      expect(outcome.result?.features).toEqual([
+        expect.objectContaining({ __fid: 'gemeentegebied.1.1', geometry: 'POINT(155000 463000)' }),
+      ]);
+      http.verify();
+    });
+
+    test('fetches a feature by __fid that is not in the current page', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getFeatures$({ ...pageParams(), __fid: 'a/1' }));
+      flushMetadata(http);
+      const req = http.expectOne(r => r.url === `${ITEMS_URL}/a%2F1`);
+      expect(req.request.params.get('crs')).toBe(RD);
+      req.flush(getOgcApiFeature({ id: 'a/1' }));
+      expect(outcome.result?.features).toEqual([
+        expect.objectContaining({ __fid: 'a/1', geometry: 'POINT(155000 463000)', crs: 'EPSG:28992' }),
+      ]);
+    });
+
+    test('supports no sorting, filtering, jumping to a page or unique values', async () => {
+      const { service } = setup();
+      expect(await firstValueFrom(service.getCapabilities$('ogc-1'))).toEqual({
+        sortableAttributes: [],
+        filterableAttributes: [],
+        caseInsensitiveFilter: false,
+        jumpToPage: false,
+        uniqueValues: false,
+      });
+    });
+
+    test('offers no export formats and no unique values', async () => {
+      const { service } = setup();
+      expect(await firstValueFrom(service.getLayerExtractCapabilities$({ applicationId: 'app', layerId: 'ogc-1' })))
+        .toEqual({ outputFormats: [] });
+      expect(await firstValueFrom(service.getUniqueValues$({ applicationId: 'app', layerId: 'ogc-1', attribute: 'naam' })))
+        .toEqual({ values: [], filterApplied: false });
     });
   });
 

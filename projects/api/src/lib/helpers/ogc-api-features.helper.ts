@@ -5,7 +5,7 @@ import { ColumnMetadataModel } from '../models/column-metadata.model';
 import { FeatureModel, FeatureModelAttributes } from '../models/feature.model';
 import { GeometryType } from '../models/geometry-type.enum';
 import { LayerDetailsModel } from '../models/layer-details.model';
-import { OGC_API_CRS84, OgcApiFeatureModel, OgcApiQueryableModel, OgcApiQueryablesModel } from '../models/ogc-api-features';
+import { OGC_API_CRS84, OgcApiFeatureModel, OgcApiLinkModel, OgcApiQueryableModel, OgcApiQueryablesModel } from '../models/ogc-api-features';
 
 /**
  * Converts OGC API - Features responses to the viewer's models. Geometries are left out: converting GeoJSON to WKT is done in the
@@ -113,6 +113,20 @@ export class OgcApiFeaturesHelper {
       }
     }));
     return columns;
+  }
+
+  /**
+   * The absolute URL of the `next` link, or null when there is none. A service may give a `next` link for each format; the GeoJSON one
+   * is preferred, then one without a type.
+   * @param links The links of a feature collection.
+   * @param itemsUrl The URL the links are relative to.
+   */
+  public static getNextLink(links: OgcApiLinkModel[] | undefined, itemsUrl: string): string | null {
+    const nextLinks = (links ?? []).filter(link => link.rel === 'next');
+    const next = nextLinks.find(link => link.type === 'application/geo+json')
+      ?? nextLinks.find(link => !link.type)
+      ?? nextLinks.find(link => link.type?.includes('json'));
+    return next ? new URL(next.href, itemsUrl).href : null;
   }
 
   /**

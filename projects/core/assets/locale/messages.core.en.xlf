@@ -956,6 +956,9 @@
       <trans-unit id="core.ogc-api-features.error-not-reachable" datatype="html">
         <source>The feature service could not be reached (CORS or network).</source>
       </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-other-origin" datatype="html">
+        <source>The feature service returned a link to another address. Check the &apos;Proxy Base URL&apos; of the service.</source>
+      </trans-unit>
       <trans-unit id="core.password-reset-form.confirmedpassword" datatype="html">
         <source>Confirm Password</source>
       </trans-unit>

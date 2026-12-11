@@ -2,8 +2,9 @@ import { inject, Service } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Store } from '@ngrx/store';
 import {
-  FeaturesResponseModel, HiddenLayerFunctionality, LayerDetailsModel, OGC_API_CRS84, OgcApiFeatureCollectionModel,
-  OGC_API_FEATURES_CONFORMANCE, OgcApiFeaturesHelper, OgcApiFeaturesLayerSourceModel, OgcApiFeaturesService,
+  ColumnMetadataModel, FeatureModel, FeaturesResponseModel, HiddenLayerFunctionality, LayerDetailsModel, LayerExtractCapabilitiesModel,
+  OGC_API_CRS84, OgcApiFeatureCollectionModel, OgcApiFeatureModel, OGC_API_FEATURES_CONFORMANCE, OgcApiFeaturesHelper,
+  OgcApiFeaturesLayerSourceModel, OgcApiFeaturesService, OgcApiGetItemsParams, UniqueValuesResponseModel,
 } from '@tailormap-viewer/api';
 import { FeatureHelper, MapService } from '@tailormap-viewer/map';
 import { catchError, combineLatest, forkJoin, map, Observable, of, switchMap, take, throwError } from 'rxjs';
@@ -15,6 +16,13 @@ import { ExtendedAppLayerModel } from '../../map/models';
 import { selectLayers, selectOrderedVisibleLayersWithServices } from '../../map/state/map.selectors';
 import { DataSourceError } from '../../models/data-source-error.model';
 import { OgcApiFeaturesErrorHelper } from './ogc-api-features-error.helper';
+import { AttributeListManagerService } from '../../components/attribute-list/services/attribute-list-manager.service';
+import {
+  AttributeListApiServiceModel, DownloadLayerExtractResponse, GetLayerExtractCapabilitiesParams, GetUniqueValuesParams,
+} from '../../components/attribute-list/models/attribute-list-api-service.model';
+import { AttributeListCapabilitiesModel } from '../../components/attribute-list/models/attribute-list-capabilities.model';
+import { DEFAULT_ATTRIBUTE_LIST_CONFIG } from '../../components/attribute-list/models/attribute-list-config.model';
+import { TabModel } from '../../components/attribute-list/models/attribute-list-source.model';
 
 interface LayerMetadata {
   source: OgcApiFeaturesLayerSourceModel;
@@ -27,11 +35,30 @@ interface LayerMetadata {
 }
 
 /**
+ * The attribute list paging of a layer. The service pages by `next` links (PDOK uses cursors), so the URL of a page is only known
+ * after the page before it has been loaded.
+ */
+interface LayerPaging {
+  /**
+   * The request parameters of page 1. When they change (for example another CRS), the stored links are no longer valid.
+   */
+  queryKey: string;
+  /**
+   * The URL of each page after page 1, from the `next` link of the page before it.
+   */
+  pageLinks: Map<number, string>;
+  /**
+   * The features of the last page loaded. The row a user clicks is on it, so a highlight needs no request.
+   */
+  currentFeatures: FeatureModel[];
+}
+
+/**
  * A data source for layers whose app layer has an OGC API - Features source: the browser reads the features directly from the
  * service.
  */
 @Service()
-export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceModel {
+export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceModel, AttributeListApiServiceModel {
 
   public static readonly SOURCE_ID = 'tm-ogc-api-features';
 
@@ -44,6 +71,14 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
   private dataSourceManager = inject(DataSourceManagerService);
   private ogcApiFeaturesService = inject(OgcApiFeaturesService);
   private mapService = inject(MapService);
+  private attributeListManager = inject(AttributeListManagerService);
+
+  private paging = new Map<string, LayerPaging>();
+  /**
+   * Per layer, the properties of the first features loaded for the attribute list that aren't queryables. They are kept, so the
+   * columns don't change while paging.
+   */
+  private extraColumns = new Map<string, ColumnMetadataModel[]>();
 
   public init(): void {
     this.dataSourceManager.addSource({
@@ -55,14 +90,66 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
   }
 
   /**
-   * Only point queries (feature info) are supported. Other requests give no features.
+   * Registers this service as a source of attribute list tabs. Call it after the attribute list state is provided.
+   */
+  public initAttributeListSource(): void {
+    this.attributeListManager.addAttributeListSource({
+      id: OgcApiFeaturesDataSourceService.SOURCE_ID,
+      tabs$: this.store$.select(selectOrderedVisibleLayersWithServices)
+        .pipe(map(OgcApiFeaturesDataSourceService.mapLayersToTabs)),
+      dataLoader: this,
+    });
+  }
+
+  /**
+   * Supports a single feature (`__fid`), a point query (feature info) and a page of the attribute list. A request with a `bbox` gives
+   * no features.
    */
   public getFeatures$(params: GetFeaturesParams): Observable<FeaturesResponseModel> {
-    const { x, y, distance } = params;
-    if (x === undefined || y === undefined || distance === undefined) {
-      return of(OgcApiFeaturesDataSourceService.emptyResponse());
+    let response$: Observable<FeaturesResponseModel>;
+    if (params.__fid !== undefined) {
+      response$ = this.getFeatureById$(params.layerId, params.__fid);
+    } else if (params.x !== undefined && params.y !== undefined && params.distance !== undefined) {
+      response$ = this.getFeatureInfo$(params.layerId, params.x, params.y, params.distance);
+    } else if (params.bbox) {
+      response$ = of(OgcApiFeaturesDataSourceService.emptyResponse());
+    } else {
+      response$ = this.getPage$(params.layerId, params.page ?? 1, params.pageSize ?? DEFAULT_ATTRIBUTE_LIST_CONFIG.pageSize);
     }
-    return this.getLayerMetadata$(params.layerId).pipe(
+    return response$.pipe(catchError(error => throwError(() => OgcApiFeaturesErrorHelper.toDataSourceError(error))));
+  }
+
+  public getCapabilities$(_layerId: string): Observable<AttributeListCapabilitiesModel> {
+    return of({
+      sortableAttributes: [],
+      filterableAttributes: [],
+      caseInsensitiveFilter: false,
+      jumpToPage: false,
+      uniqueValues: false,
+    });
+  }
+
+  public getLayerExtractCapabilities$(_params: GetLayerExtractCapabilitiesParams): Observable<LayerExtractCapabilitiesModel> {
+    return of({ outputFormats: [] });
+  }
+
+  public startLayerExtract$(): Observable<DownloadLayerExtractResponse | null> {
+    return throwError(() => new DataSourceError(OgcApiFeaturesErrorHelper.GENERAL));
+  }
+
+  public downloadLayerExtract$(): Observable<DownloadLayerExtractResponse | null> {
+    return throwError(() => new DataSourceError(OgcApiFeaturesErrorHelper.GENERAL));
+  }
+
+  /**
+   * Not supported: the capabilities say so, so the filter dialog doesn't offer "choose values".
+   */
+  public getUniqueValues$(_params: GetUniqueValuesParams): Observable<UniqueValuesResponseModel> {
+    return of({ values: [], filterApplied: false });
+  }
+
+  private getFeatureInfo$(layerId: string, x: number, y: number, distance: number): Observable<FeaturesResponseModel> {
+    return this.getLayerMetadata$(layerId).pipe(
       switchMap(metadata => {
         if (!metadata) {
           return of(OgcApiFeaturesDataSourceService.emptyResponse());
@@ -75,10 +162,129 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
           bbox: [ x - distance, y - distance, x + distance, y + distance ],
           bboxCrs: crs,
           crs,
-        }).pipe(map(response => OgcApiFeaturesDataSourceService.toFeaturesResponse(response, metadata)));
+        }).pipe(map(response => {
+          const features = OgcApiFeaturesDataSourceService.toFeatureModels(response.features, metadata, 1);
+          return {
+            ...OgcApiFeaturesDataSourceService.emptyResponse(),
+            features,
+            columnMetadata: OgcApiFeaturesHelper.getColumnMetadata(metadata.layerDetails, features),
+            total: response.numberMatched ?? null,
+          };
+        }));
       }),
-      catchError(error => throwError(() => OgcApiFeaturesErrorHelper.toDataSourceError(error))),
     );
+  }
+
+  /**
+   * Looks in the current attribute list page first, because the attribute list asks for the feature of a clicked row, and a feature
+   * without a GeoJSON `id` can't be fetched.
+   */
+  private getFeatureById$(layerId: string, fid: string): Observable<FeaturesResponseModel> {
+    const feature = this.paging.get(layerId)?.currentFeatures.find(f => f.__fid === fid);
+    if (feature) {
+      return of({ ...OgcApiFeaturesDataSourceService.emptyResponse(), features: [feature] });
+    }
+    return this.getLayerMetadata$(layerId).pipe(
+      switchMap(metadata => {
+        if (!metadata) {
+          return of(OgcApiFeaturesDataSourceService.emptyResponse());
+        }
+        const { url, collectionId } = metadata.source;
+        return this.ogcApiFeaturesService.getItem$(url, collectionId, fid, metadata.crsParam ?? undefined).pipe(
+          map(item => ({
+            ...OgcApiFeaturesDataSourceService.emptyResponse(),
+            features: OgcApiFeaturesDataSourceService.toFeatureModels([item], metadata, 1, fid),
+          })),
+        );
+      }),
+    );
+  }
+
+  /**
+   * Page 1 is built from the parameters, a later page is loaded from the `next` link of the page before it. Whether there is a next
+   * page is decided by that link, not by the number of features: a service may return fewer features than the limit (its maximum).
+   * The attribute list treats a page shorter than the page size as the last page, so with a `next` link the page size is the number of
+   * features on the page. Without a `next` link and without `numberMatched`, the total is given, so a full last page also ends the
+   * list.
+   */
+  private getPage$(layerId: string, page: number, limit: number): Observable<FeaturesResponseModel> {
+    return this.getLayerMetadata$(layerId).pipe(
+      switchMap(metadata => {
+        if (!metadata) {
+          return of(OgcApiFeaturesDataSourceService.emptyResponse());
+        }
+        const itemsParams: OgcApiGetItemsParams = {
+          url: metadata.source.url,
+          collectionId: metadata.source.collectionId,
+          limit,
+          crs: metadata.crsParam ?? undefined,
+        };
+        const paging = this.getPaging(layerId, JSON.stringify(itemsParams));
+        const itemsUrl = OgcApiFeaturesService.getItemsUrl(itemsParams.url, itemsParams.collectionId);
+        return this.getItemsForPage$(itemsParams, paging, page).pipe(
+          map(response => {
+            const nextLink = OgcApiFeaturesHelper.getNextLink(response.links, itemsUrl);
+            Array.from(paging.pageLinks.keys()).filter(p => p > page).forEach(p => paging.pageLinks.delete(p));
+            if (nextLink) {
+              paging.pageLinks.set(page + 1, nextLink);
+            }
+            const features = OgcApiFeaturesDataSourceService.toFeatureModels(response.features, metadata, page);
+            paging.currentFeatures = features;
+            return {
+              features,
+              columnMetadata: this.getAttributeListColumns(layerId, metadata.layerDetails, features),
+              total: response.numberMatched ?? (nextLink ? null : (page - 1) * limit + features.length),
+              page,
+              pageSize: nextLink ? response.numberReturned ?? features.length : limit,
+              template: null,
+            };
+          }),
+        );
+      }),
+    );
+  }
+
+  private getItemsForPage$(
+    itemsParams: OgcApiGetItemsParams,
+    paging: LayerPaging,
+    page: number,
+  ): Observable<OgcApiFeatureCollectionModel> {
+    if (page <= 1) {
+      return this.ogcApiFeaturesService.getItems$(itemsParams);
+    }
+    const link = paging.pageLinks.get(page);
+    if (!link) {
+      return throwError(() => new DataSourceError(OgcApiFeaturesErrorHelper.GENERAL));
+    }
+    // Also refuses an `http` link on an `https` service, which the browser would block anyway.
+    if (new URL(link).origin !== new URL(itemsParams.url).origin) {
+      return throwError(() => new DataSourceError(OgcApiFeaturesErrorHelper.OTHER_ORIGIN));
+    }
+    return this.ogcApiFeaturesService.getItemsByUrl$(link);
+  }
+
+  private getPaging(layerId: string, queryKey: string): LayerPaging {
+    let paging = this.paging.get(layerId);
+    if (!paging || paging.queryKey !== queryKey) {
+      paging = { queryKey, pageLinks: new Map(), currentFeatures: [] };
+      this.paging.set(layerId, paging);
+    }
+    return paging;
+  }
+
+  /**
+   * The queryables, then the other properties of the first page with features. Those extra columns are then kept for the layer.
+   */
+  private getAttributeListColumns(layerId: string, layerDetails: LayerDetailsModel, features: FeatureModel[]): ColumnMetadataModel[] {
+    const columns = OgcApiFeaturesHelper.getColumnMetadata(layerDetails, []);
+    let extraColumns = this.extraColumns.get(layerId);
+    if (!extraColumns) {
+      extraColumns = OgcApiFeaturesHelper.getColumnMetadata(layerDetails, features).slice(columns.length);
+      if (features.length > 0) {
+        this.extraColumns.set(layerId, extraColumns);
+      }
+    }
+    return [ ...columns, ...extraColumns ];
   }
 
   public getLayerDetails$(params: GetLayerDetailsParams): Observable<LayerDetailsModel | null> {
@@ -138,27 +344,36 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
     );
   }
 
-  private static toFeaturesResponse(response: OgcApiFeatureCollectionModel, metadata: LayerMetadata): FeaturesResponseModel {
-    const features = (response.features ?? []).map((feature, index) => {
-      const featureModel = OgcApiFeaturesHelper.getFeatureModel(feature, `${metadata.source.collectionId}.1.${index}`);
+  /**
+   * @param features The GeoJSON features.
+   * @param metadata The metadata of the layer.
+   * @param page Used in the id of a feature without a GeoJSON `id`.
+   * @param fallbackId The id of a feature without a GeoJSON `id`, instead of one made from the page.
+   */
+  private static toFeatureModels(
+    features: OgcApiFeatureModel[] | undefined,
+    metadata: LayerMetadata,
+    page: number,
+    fallbackId?: string,
+  ): FeatureModel[] {
+    return (features ?? []).map((feature, index) => {
+      const featureModel = OgcApiFeaturesHelper.getFeatureModel(feature, fallbackId ?? `${metadata.source.collectionId}.${page}.${index}`);
       return {
         ...featureModel,
         ...(feature.geometry ? { geometry: FeatureHelper.geoJsonToWkt(feature.geometry) } : {}),
         crs: metadata.projectionCode,
       };
     });
-    return {
-      features,
-      columnMetadata: OgcApiFeaturesHelper.getColumnMetadata(metadata.layerDetails, features),
-      total: response.numberMatched ?? null,
-      page: null,
-      pageSize: null,
-      template: null,
-    };
   }
 
   private static emptyResponse(): FeaturesResponseModel {
     return { features: [], columnMetadata: [], total: null, page: null, pageSize: null, template: null };
+  }
+
+  private static mapLayersToTabs(layers: ExtendedAppLayerModel[]): TabModel[] {
+    return layers
+      .filter(l => !!l.ogcApiFeatures && !l.hiddenFunctionality?.includes(HiddenLayerFunctionality.attributeList))
+      .map(l => ({ id: l.id, label: l.title || l.layerName }));
   }
 
   private static mapLayersToDataSourceLayers(layers: ExtendedAppLayerModel[]): DataSourceLayerModel[] {

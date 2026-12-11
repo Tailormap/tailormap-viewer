@@ -10,6 +10,8 @@ export class OgcApiFeaturesErrorHelper {
     $localize `:@@core.ogc-api-features.error-not-reachable:The feature service could not be reached (CORS or network).`;
   public static readonly CRS_NOT_SUPPORTED =
     $localize `:@@core.ogc-api-features.error-crs-not-supported:This layer's feature service doesn't support the map projection.`;
+  public static readonly OTHER_ORIGIN =
+    $localize `:@@core.ogc-api-features.error-other-origin:The feature service returned a link to another address. Check the 'Proxy Base URL' of the service.`;
   public static readonly GENERAL =
     $localize `:@@core.ogc-api-features.error-general:Failed to load features from the feature service.`;
 

@@ -121,4 +121,17 @@ describe('OgcApiFeaturesService', () => {
     expect(result).toEqual(getOgcApiFeature());
   });
 
+  test('gets items by a link as is, not cached', () => {
+    const next = `${URL}/collections/c/items?limit=10&cursor=abc`;
+    let result: unknown;
+    service.getItemsByUrl$(next).subscribe(r => result = r);
+    const req = httpController.expectOne(next);
+    expect(req.request.headers.get('Accept')).toBe('application/geo+json');
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush(getOgcApiFeatureCollection());
+    expect(result).toEqual(getOgcApiFeatureCollection());
+    service.getItemsByUrl$(next).subscribe();
+    httpController.expectOne(next);
+  });
+
 });
