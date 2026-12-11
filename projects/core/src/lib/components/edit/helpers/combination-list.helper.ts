@@ -7,6 +7,10 @@ export type CombinationValues = Record<string, string | null>;
  * Logic for combination lists in a form. A form fills the attributes of a combination list in order: the options of a
  * field are the values that fit the filled fields before it, in each list the attribute is in. An empty value always
  * matches. Values are compared as strings.
+ *
+ * An empty cell in a row means "not applicable": a filled value never matches it. When every row that fits the filled
+ * fields before an attribute has an empty cell for it, the attribute has no options, so the form disables it. This
+ * lets one list describe a decision tree, with one row per end point.
  */
 export class CombinationListHelper {
 
@@ -38,8 +42,8 @@ export class CombinationListHelper {
     listsWithAttribute.forEach(list => {
       const index = list.attributes.indexOf(attribute);
       list.rows
-        .map(row => row[index])
-        .filter(value => allowedPerList.every(allowed => allowed.has(value)))
+        .map(row => CombinationListHelper.getCell(row, index))
+        .filter((value): value is string => value !== null && allowedPerList.every(allowed => allowed.has(value)))
         .forEach(value => options.add(value));
     });
     return Array.from(options);
@@ -101,7 +105,7 @@ export class CombinationListHelper {
 
   /**
    * The values of the attribute in the rows of the list that match the filled attributes before it, or null when
-   * nothing before it is filled: then the list does not limit the attribute.
+   * nothing before it is filled: then the list does not limit the attribute. Empty cells are left out.
    */
   private static getOptionsInList(attribute: string, values: CombinationValues, list: CombinationListModel): Set<string> | null {
     const index = list.attributes.indexOf(attribute);
@@ -112,8 +116,14 @@ export class CombinationListHelper {
       return null;
     }
     return new Set(list.rows
-      .filter(row => filledBefore.every(before => row[before.index] === before.value))
-      .map(row => row[index]));
+      .filter(row => filledBefore.every(before => CombinationListHelper.getCell(row, before.index) === before.value))
+      .map(row => CombinationListHelper.getCell(row, index))
+      .filter((value): value is string => value !== null));
+  }
+
+  /** The cell as a value, null when empty ("not applicable"). */
+  private static getCell(row: string[], index: number): string | null {
+    return CombinationListHelper.toValue(row[index]);
   }
 
   private static hasFilledAttributeBefore(attribute: string, values: CombinationValues, lists: CombinationListModel[]): boolean {

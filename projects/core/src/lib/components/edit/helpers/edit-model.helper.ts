@@ -98,10 +98,19 @@ export class EditModelHelper {
 
   /**
    * An attribute in a combination list is always a select. Its options come from the combination lists, so a choice list
-   * configured in the form is ignored.
+   * configured in the form is ignored. So is filling in the user or date: the form editor hides those settings for such
+   * an attribute, but a form configured before the attribute was added to a list can still have them, and filling it in
+   * when the form opens would clear the fields after it.
    */
   private static applyCombinationList(field: ViewerEditFormFieldModel): ViewerEditFormFieldModel {
-    return { ...field, controlType: FormFieldControlTypeEnum.SELECT, choiceList: undefined, inCombinationList: true };
+    return {
+      ...field,
+      controlType: FormFieldControlTypeEnum.SELECT,
+      choiceList: undefined,
+      autoFillUser: undefined,
+      autoFillDate: undefined,
+      inCombinationList: true,
+    };
   }
 
   /**

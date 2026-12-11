@@ -37,4 +37,14 @@
       </ul>
     </div>
   }
+  @if (warnings.unusedCombinationLists.length > 0) {
+    <div class="msg">
+      <ng-container i18n="@@admin-core.form.unused-combination-lists">The following combination lists are not used in the viewer, because the attributes in parentheses are hidden or no longer exist in the feature type. Their fields use the control configured in the form. Give all attributes of a combination list the same settings.</ng-container>
+      <ul>
+        @for (list of warnings.unusedCombinationLists; track list) {
+          <li>{{list}}</li>
+        }
+      </ul>
+    </div>
+  }
 </tm-error-message>

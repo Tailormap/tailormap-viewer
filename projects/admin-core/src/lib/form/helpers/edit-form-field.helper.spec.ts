@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { AttributeType, FormFieldControlTypeEnum } from '@tailormap-viewer/api';
 import { EditFormFieldHelper } from './edit-form-field.helper';
-import { getFeatureType } from '@tailormap-admin/admin-api';
+import { getAttributeDescriptor, getFeatureType } from '@tailormap-admin/admin-api';
 
 describe('EditFormFieldHelper', () => {
 
@@ -66,10 +66,12 @@ describe('EditFormFieldHelper', () => {
     ]);
   });
 
+  const getAttributes = () => [ 'group', 'species', 'stage', 'remark' ].map(name => getAttributeDescriptor({ id: name, name }));
+
   test('finds the combination lists containing the attribute of a field', () => {
     const groupSpecies = { attributes: [ 'group', 'species' ], rows: [[ 'Birds', 'Sparrow' ]] };
     const groupStage = { attributes: [ 'group', 'stage' ], rows: [[ 'Birds', 'Adult' ]] };
-    const featureType = getFeatureType({ settings: { combinationLists: [ groupSpecies, groupStage ] } });
+    const featureType = getFeatureType({ attributes: getAttributes(), settings: { combinationLists: [ groupSpecies, groupStage ] } });
     expect(EditFormFieldHelper.getCombinationLists('species', featureType)).toEqual([groupSpecies]);
     expect(EditFormFieldHelper.getCombinationLists('group', featureType)).toEqual([ groupSpecies, groupStage ]);
     expect(EditFormFieldHelper.getCombinationLists('remark', featureType)).toEqual([]);
@@ -78,8 +80,22 @@ describe('EditFormFieldHelper', () => {
     expect(EditFormFieldHelper.getCombinationLists(undefined, featureType)).toEqual([]);
   });
 
-  test('describes the combination lists a field gets its options from', () => {
+  test('leaves out combination lists with an attribute that is hidden or no longer exists', () => {
+    const groupSpecies = { attributes: [ 'group', 'species' ], rows: [[ 'Birds', 'Sparrow' ]] };
+    const groupStage = { attributes: [ 'group', 'stage' ], rows: [[ 'Birds', 'Adult' ]] };
+    const groupRemoved = { attributes: [ 'group', 'removed' ], rows: [[ 'Birds', 'x' ]] };
     const featureType = getFeatureType({
+      attributes: getAttributes(),
+      settings: { hideAttributes: ['stage'], combinationLists: [ groupSpecies, groupStage, groupRemoved ] },
+    });
+    expect(EditFormFieldHelper.getCombinationLists('group', featureType)).toEqual([groupSpecies]);
+    expect(EditFormFieldHelper.getCombinationLists('stage', featureType)).toEqual([]);
+  });
+
+  test('describes the combination lists a field gets its options from', () => {
+    const appLayerNote = '. Where an application layer hides an attribute of the list, the list is not used.';
+    const featureType = getFeatureType({
+      attributes: getAttributes(),
       settings: {
         combinationLists: [
           { attributes: [ 'group', 'species' ], rows: [] },
@@ -87,8 +103,8 @@ describe('EditFormFieldHelper', () => {
         ],
       },
     });
-    expect(EditFormFieldHelper.getCombinationListInfo('species', featureType)).toBe('Options from combination list (group, species)');
-    expect(EditFormFieldHelper.getCombinationListInfo('group', featureType)).toBe('Options from combination list (group, species; group, stage)');
+    expect(EditFormFieldHelper.getCombinationListInfo('species', featureType)).toBe(`Options from combination list (group, species)${appLayerNote}`);
+    expect(EditFormFieldHelper.getCombinationListInfo('group', featureType)).toBe(`Options from combination list (group, species; group, stage)${appLayerNote}`);
     expect(EditFormFieldHelper.getCombinationListInfo('remark', featureType)).toBeNull();
   });
 

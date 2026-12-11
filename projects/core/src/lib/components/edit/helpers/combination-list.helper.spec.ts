@@ -1,6 +1,8 @@
 import { describe, test, expect } from 'vitest';
 import { CombinationListHelper } from './combination-list.helper';
-import { abcList, groupAmountList, groupLists, surveyorEmailList } from './combination-list.mock';
+import {
+  abcList, decisionTreeList, groupAmountList, groupLists, sharedPrefixLists, surveyorEmailList,
+} from './combination-list.mock';
 
 describe('CombinationListHelper', () => {
 
@@ -149,6 +151,76 @@ describe('CombinationListHelper', () => {
       expect(CombinationListHelper.getAutoFill({ group: 'Mammals' }, lists, fillable)).toEqual({ stage: 'Adult' });
       // The filled value does not fit the first list, but auto-fill does not clear, so it ends
       expect(CombinationListHelper.getAutoFill({ stage: 'Larva' }, lists, fillable)).toEqual({ group: 'Insects' });
+    });
+  });
+
+  describe('empty cells', () => {
+    const lists = [decisionTreeList];
+
+    test('are never an option', () => {
+      expect(CombinationListHelper.getOptions('opening', {}, lists)).toEqual([ 'Yes', 'No' ]);
+      expect(CombinationListHelper.getOptions('height', {}, lists)).toEqual([ 'Low', 'High' ]);
+    });
+
+    test('an attribute with only empty cells in the fitting rows has no options', () => {
+      expect(CombinationListHelper.getOptions('opening', { present: 'No' }, lists)).toEqual([]);
+      expect(CombinationListHelper.getOptions('height', { present: 'No' }, lists)).toEqual([]);
+      expect(CombinationListHelper.getOptions('height', { present: 'Yes', opening: 'Yes' }, lists)).toEqual([]);
+    });
+
+    test('the next question is open on the continuing answer', () => {
+      expect(CombinationListHelper.getOptions('opening', { present: 'Yes' }, lists)).toEqual([ 'Yes', 'No' ]);
+      expect(CombinationListHelper.getOptions('height', { present: 'Yes', opening: 'No' }, lists)).toEqual([ 'Low', 'High' ]);
+    });
+
+    test('a filled value does not match an empty cell', () => {
+      expect(CombinationListHelper.getOptions('outcome', { present: 'No', opening: 'Yes' }, lists)).toEqual([]);
+    });
+
+    test('answers after an ending answer no longer fit', () => {
+      const values = { present: 'No', opening: 'No', height: 'High', outcome: 'Suitable' };
+      expect(CombinationListHelper.getNoLongerFitting('present', values, lists)).toEqual([ 'opening', 'height', 'outcome' ]);
+    });
+
+    test('the outcome is filled in', () => {
+      const fillable = new Set(['outcome']);
+      expect(CombinationListHelper.getAutoFill({ present: 'No' }, lists, fillable)).toEqual({ outcome: 'Absent' });
+      expect(CombinationListHelper.getAutoFill({ present: 'Yes', opening: 'Yes' }, lists, fillable)).toEqual({ outcome: 'Unsuitable' });
+      expect(CombinationListHelper.getAutoFill({ present: 'Yes', opening: 'No', height: 'High' }, lists, fillable))
+        .toEqual({ outcome: 'Suitable' });
+      expect(CombinationListHelper.getAutoFill({ present: 'Yes' }, lists, fillable)).toEqual({});
+    });
+  });
+
+  describe('decision trees with a shared prefix', () => {
+    const lists = sharedPrefixLists;
+    const fillable = new Set([ 'cavityOutcome', 'crackOutcome' ]);
+
+    test('a shared question has the options of both lists', () => {
+      expect(CombinationListHelper.getOptions('opening', { present: 'Yes' }, lists)).toEqual([ 'Yes', 'No' ]);
+      expect(CombinationListHelper.getOptions('opening', { present: 'No' }, lists)).toEqual([]);
+    });
+
+    test('the questions per type open after the shared questions', () => {
+      expect(CombinationListHelper.getOptions('cavityPresent', { present: 'Yes', opening: 'Yes' }, lists)).toEqual([]);
+      expect(CombinationListHelper.getOptions('crackPresent', { present: 'Yes', opening: 'No' }, lists)).toEqual([ 'No', 'Yes' ]);
+    });
+
+    test('an early end fills both outcomes', () => {
+      expect(CombinationListHelper.getAutoFill({ present: 'Yes', opening: 'Yes' }, lists, fillable))
+        .toEqual({ cavityOutcome: 'Unsuitable', crackOutcome: 'Unsuitable' });
+    });
+
+    test('after the shared questions each type fills its own outcome', () => {
+      const values = { present: 'Yes', opening: 'No', cavityPresent: 'Yes', crackPresent: 'No' };
+      expect(CombinationListHelper.getAutoFill(values, lists, fillable))
+        .toEqual({ cavityOutcome: 'Suitable', crackOutcome: 'Absent' });
+    });
+
+    test('changing a shared question clears the later answers in both lists', () => {
+      const values = { present: 'Yes', opening: 'Yes', cavityPresent: 'Yes', cavityOutcome: 'Suitable', crackOutcome: 'Absent' };
+      expect(CombinationListHelper.getNoLongerFitting('opening', values, lists))
+        .toEqual([ 'cavityPresent', 'cavityOutcome', 'crackOutcome' ]);
     });
   });
 

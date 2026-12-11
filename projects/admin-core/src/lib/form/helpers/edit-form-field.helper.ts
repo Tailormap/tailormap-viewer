@@ -102,13 +102,17 @@ export class EditFormFieldHelper {
 
   /**
    * The combination lists of the feature type which contain the attribute of a field. The options of such a field come from these lists,
-   * so the control and choice list configured for the field are ignored by the viewer.
+   * so the control and choice list configured for the field are ignored by the viewer. Lists with an attribute that is hidden in the
+   * feature type or no longer exists are left out: the viewer doesn't get those (a configuration error the form warns about).
    */
   public static getCombinationLists(fieldName?: string, featureType?: FeatureTypeModel | null): CombinationListModel[] {
-    if (!fieldName) {
+    if (!fieldName || !featureType) {
       return [];
     }
-    return (featureType?.settings?.combinationLists ?? []).filter(list => list.attributes.includes(fieldName));
+    const hidden = new Set(featureType.settings?.hideAttributes ?? []);
+    const shown = new Set(featureType.attributes.map(a => a.name).filter(name => !hidden.has(name)));
+    return (featureType.settings?.combinationLists ?? [])
+      .filter(list => list.attributes.includes(fieldName) && list.attributes.every(attribute => shown.has(attribute)));
   }
 
   /** Text for the form editor telling the options of a field come from combination lists, or null when they do not. */
@@ -118,7 +122,9 @@ export class EditFormFieldHelper {
       return null;
     }
     const attributes = lists.map(list => list.attributes.join(', ')).join('; ');
-    return $localize `:@@admin-core.form.options-from-combination-list:Options from combination list (${attributes}:attributes:)`;
+    const options = $localize `:@@admin-core.form.options-from-combination-list:Options from combination list (${attributes}:attributes:)`;
+    const appLayerNote = $localize `:@@admin-core.form.combination-list-app-layer-note:Where an application layer hides an attribute of the list, the list is not used.`;
+    return `${options}. ${appLayerNote}`;
   }
 
 }

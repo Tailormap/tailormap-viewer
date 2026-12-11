@@ -67,4 +67,32 @@ export const groupAmountList: CombinationListModel = {
   ],
 };
 
+/**
+ * A decision tree with empty cells: "No" for present ends it, after present "Yes" the next question is open, and
+ * opening "Yes" ends it. The outcome follows from the answers.
+ */
+export const decisionTreeList: CombinationListModel = {
+  attributes: [ 'present', 'opening', 'height', 'outcome' ],
+  rows: [
+    [ 'No', '', '', 'Absent' ],
+    [ 'Yes', 'Yes', '', 'Unsuitable' ],
+    [ 'Yes', 'No', 'Low', 'Unsuitable' ],
+    [ 'Yes', 'No', 'High', 'Suitable' ],
+  ],
+};
+
+/**
+ * Two decision trees which share their first questions: the shared questions are a common prefix of both lists, so
+ * they are answered once and an early end fills both outcomes.
+ */
+export const sharedPrefixLists: CombinationListModel[] = [ 'cavity', 'crack' ].map(type => ({
+  attributes: [ 'present', 'opening', `${type}Present`, `${type}Outcome` ],
+  rows: [
+    [ 'No', '', '', 'Absent' ],
+    [ 'Yes', 'Yes', '', 'Unsuitable' ],
+    [ 'Yes', 'No', 'No', 'Absent' ],
+    [ 'Yes', 'No', 'Yes', 'Suitable' ],
+  ],
+}));
+
 export const groupLists: CombinationListModel[] = [ groupSpeciesList, groupBehaviourList, groupStageList, groupMaterialList ];

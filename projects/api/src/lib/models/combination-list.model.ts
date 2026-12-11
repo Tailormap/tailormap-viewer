@@ -4,6 +4,10 @@
  */
 export interface CombinationListModel {
   attributes: string[];
-  /** Each row has a non-empty value for every attribute, in the order of attributes. */
+  /**
+   * The values of the attributes, in the order of attributes. An empty cell means "not applicable": the attribute must
+   * stay empty for that combination. Values are compared as strings, so a value of an integer attribute is written as
+   * the database returns it (no leading zeros, no sign, no spaces).
+   */
   rows: string[][];
 }

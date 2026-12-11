@@ -197,6 +197,26 @@ describe('EditModelHelper', () => {
     expect(fields.find(f => f.name === 'remark')?.inCombinationList).toBeFalsy();
   });
 
+  test('an attribute in a combination list is not filled in with the user or date, also when the form says so', () => {
+    const layerDetails = getLayerDetailsModel({
+      editable: true,
+      attributes: [ getAttribute({ name: 'surveyor' }), getAttribute({ name: 'email' }) ],
+      form: {
+        options: { tabs: [] },
+        fields: [
+          { name: 'surveyor', label: 'Surveyor', controlType: FormFieldControlTypeEnum.TEXT, autoFillUser: true },
+          { name: 'email', label: 'Email', controlType: FormFieldControlTypeEnum.TEXT, autoFillDate: true },
+        ],
+      },
+      combinationLists: [{ attributes: [ 'surveyor', 'email' ], rows: [[ 'Jane', 'jane@example.com' ]] }],
+    });
+    const fields = EditModelHelper.createEditModel(getFeatureModel({ attributes: {} }), layerDetails, []);
+    fields.forEach(field => {
+      expect(field.autoFillUser).toBeFalsy();
+      expect(field.autoFillDate).toBeFalsy();
+    });
+  });
+
   test('an attribute in a combination list is a select without a form', () => {
     const layerDetails = getLayerDetailsModel({
       editable: true,
