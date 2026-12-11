@@ -14,4 +14,8 @@ export interface OgcApiGetItemsParams {
    */
   bbox?: [ number, number, number, number ];
   bboxCrs?: string;
+  /**
+   * A CQL2 text filter, sent with `filter-lang=cql2-text`.
+   */
+  filter?: string;
 }

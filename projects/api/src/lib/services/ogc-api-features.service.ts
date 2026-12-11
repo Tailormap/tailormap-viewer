@@ -52,6 +52,9 @@ export class OgcApiFeaturesService {
         httpParams = httpParams.set('bbox-crs', params.bboxCrs);
       }
     }
+    if (params.filter) {
+      httpParams = httpParams.set('filter', params.filter).set('filter-lang', 'cql2-text');
+    }
     return this.http.get<OgcApiFeatureCollectionModel>(OgcApiFeaturesService.getItemsUrl(params.url, params.collectionId), {
       params: httpParams,
       headers: OgcApiFeaturesService.getHeaders(OgcApiFeaturesService.GEOJSON),

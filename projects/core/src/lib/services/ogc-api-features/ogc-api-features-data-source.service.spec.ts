@@ -5,8 +5,8 @@ import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@a
 import { firstValueFrom, Observable } from 'rxjs';
 import { provideMockStore } from '@ngrx/store/testing';
 import {
-  AppLayerModel, AttributeType, FeaturesResponseModel, getAppLayerModel, getOgcApiCollection, getOgcApiConformance, getOgcApiFeature,
-  getOgcApiFeatureCollection, getPdokGemeentegebiedQueryables, HiddenLayerFunctionality, LayerDetailsModel, OGC_API_FEATURES_CONFORMANCE,
+  AppLayerModel, AttributeType, FilterConditionEnum, FeaturesResponseModel, getAppLayerModel, getOgcApiCollection, getOgcApiConformance, getOgcApiFeature,
+  getOgcApiFeatureCollection, getPdokGemeentegebiedQueryables, HiddenLayerFunctionality, LayerDetailsModel, OGC_API_CRS84, OGC_API_FEATURES_CONFORMANCE,
 } from '@tailormap-viewer/api';
 import { OgcApiFeaturesDataSourceService } from './ogc-api-features-data-source.service';
 import { DataSourceManagerService } from '../data-source-manager.service';
@@ -16,6 +16,7 @@ import { DataSourceError } from '../../models/data-source-error.model';
 import { ExtendedAppLayerModel } from '../../map/models';
 import { AttributeListManagerService } from '../../components/attribute-list/services/attribute-list-manager.service';
 import { AttributeListSourceModel } from '../../components/attribute-list/models/attribute-list-source.model';
+import { getFilterGroup } from '@tailormap-viewer/shared';
 
 const URL = 'https://example.com/ogc/v1';
 const RD = 'http://www.opengis.net/def/crs/EPSG/0/28992';
@@ -65,6 +66,20 @@ const flushMetadata = (http: HttpTestingController, collection = getOgcApiCollec
 };
 
 const pageParams = (page?: number) => ({ applicationId: 'app', layerId: 'ogc-1', layerName: 'Gemeentegebied', page });
+
+/** A case-insensitive "begins with" filter on `naam` for a layer. */
+const naamStartsWith = (value: string, layerId = 'ogc-1') => {
+  const group = getFilterGroup();
+  return {
+    ...group,
+    id: `${layerId}-${value}`,
+    layerIds: [layerId],
+    filters: [{ ...group.filters[0], attribute: 'naam', condition: FilterConditionEnum.STRING_STARTS_WITH_KEY, value: [value] }],
+  };
+};
+
+const conformanceWithout = (...classes: string[]) =>
+  getOgcApiConformance({ conformsTo: getOgcApiConformance().conformsTo.filter(c => !classes.includes(c)) });
 
 const ITEMS_URL = `${URL}/collections/gemeentegebied/items`;
 const nextLink = (cursor: string, href = `${ITEMS_URL}?cursor=${cursor}`) => ({ rel: 'next', type: 'application/geo+json', href });
@@ -148,6 +163,23 @@ describe('OgcApiFeaturesDataSourceService', () => {
         [ 'code', AttributeType.STRING ],
       ]);
       http.verify();
+    });
+
+    test('sends the CQL2 filter of this layer only', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$({ ...featureInfoParams, filterGroups: [ naamStartsWith('Am'), naamStartsWith('Le', 'other-layer') ] }));
+      flushMetadata(http);
+      const req = expectItemsRequest(http);
+      expect(req.request.params.get('filter')).toBe('(CASEI(naam) LIKE CASEI(\'Am%\'))');
+      expect(req.request.params.get('filter-lang')).toBe('cql2-text');
+      expect(req.request.params.get('bbox')).toBe('154990,462990,155010,463010');
+    });
+
+    test('sends no filter when the service does not support CQL2 text filters', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$({ ...featureInfoParams, filterGroups: [naamStartsWith('Am')] }));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithout(OGC_API_FEATURES_CONFORMANCE.CQL2_TEXT));
+      expect(expectItemsRequest(http).request.params.has('filter')).toBe(false);
     });
 
     test('sends EPSG:4326 as CRS84', () => {
@@ -337,6 +369,33 @@ describe('OgcApiFeaturesDataSourceService', () => {
       http.verify();
     });
 
+    test('sends the filter, case-sensitive when the service does not support case-insensitive comparison', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$({ ...pageParams(1), filterGroups: [naamStartsWith('Am')] }));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithout(OGC_API_FEATURES_CONFORMANCE.CASE_INSENSITIVE_COMPARISON));
+      expect(expectItemsRequest(http).request.params.get('filter')).toBe('(naam LIKE \'Am%\')');
+    });
+
+    test('forgets the next links when the filter changes', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
+
+      const filtered = { ...pageParams(1), filterGroups: [naamStartsWith('Am')] };
+      const outOfDate = subscribe(service.getFeatures$({ ...filtered, page: 2 }));
+      expect(outOfDate.error).toBeInstanceOf(DataSourceError);
+      http.verify();
+
+      subscribe(service.getFeatures$(filtered));
+      const req = expectItemsRequest(http);
+      expect(req.request.params.get('filter')).toBe('(CASEI(naam) LIKE CASEI(\'Am%\'))');
+      req.flush(featurePage('f', 100, 'f2'));
+      subscribe(service.getFeatures$({ ...filtered, page: 2 }));
+      http.expectOne(`${ITEMS_URL}?cursor=f2`);
+      http.verify();
+    });
+
     test('gives the number of features as the page size of a short page with a next link, so it still has a next page', () => {
       const { service, http } = setup();
       const outcome = subscribe(service.getFeatures$(pageParams(1)));
@@ -436,15 +495,45 @@ describe('OgcApiFeaturesDataSourceService', () => {
       ]);
     });
 
-    test('supports no sorting, filtering, jumping to a page or unique values', async () => {
-      const { service } = setup();
-      expect(await firstValueFrom(service.getCapabilities$('ogc-1'))).toEqual({
+    test('can filter the queryables, case-insensitive, and supports no sorting, jumping to a page or unique values', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getCapabilities$('ogc-1'));
+      flushMetadata(http);
+      expect(outcome.result).toEqual({
         sortableAttributes: [],
-        filterableAttributes: [],
-        caseInsensitiveFilter: false,
+        filterableAttributes: [ 'identificatie', 'ligt_in_provincie_naam', 'naam' ],
+        caseInsensitiveFilter: true,
         jumpToPage: false,
         uniqueValues: false,
       });
+    });
+
+    test.each([
+      OGC_API_FEATURES_CONFORMANCE.FILTER,
+      OGC_API_FEATURES_CONFORMANCE.FEATURES_FILTER,
+      OGC_API_FEATURES_CONFORMANCE.CQL2_TEXT,
+      OGC_API_FEATURES_CONFORMANCE.BASIC_CQL2,
+    ])('can filter nothing without %s', conformanceClass => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getCapabilities$('ogc-1'));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithout(conformanceClass));
+      expect(outcome.result?.filterableAttributes).toEqual([]);
+    });
+
+    test('filters case-sensitive only without case-insensitive comparison', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getCapabilities$('ogc-1'));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithout(OGC_API_FEATURES_CONFORMANCE.CASE_INSENSITIVE_COMPARISON));
+      expect(outcome.result?.caseInsensitiveFilter).toBe(false);
+      expect(outcome.result?.filterableAttributes).toEqual([ 'identificatie', 'ligt_in_provincie_naam', 'naam' ]);
+    });
+
+    test('can filter nothing when the metadata fails to load', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getCapabilities$('ogc-1'));
+      flushMetadata(http, getOgcApiCollection({ crs: [OGC_API_CRS84] }));
+      expect(outcome.error).toBeUndefined();
+      expect(outcome.result?.filterableAttributes).toEqual([]);
     });
 
     test('offers no export formats and no unique values', async () => {

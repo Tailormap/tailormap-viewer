@@ -88,6 +88,15 @@ describe('OgcApiFeaturesService', () => {
     expect(error).toBeTruthy();
   });
 
+  test('sends a filter as CQL2 text', () => {
+    service.getItems$({ url: URL, collectionId: 'gemeentegebied', limit: 10, filter: 'CASEI(naam) LIKE CASEI(\'Am%\')' }).subscribe();
+    const req = httpController.expectOne(r => r.url === `${URL}/collections/gemeentegebied/items`);
+    expect(req.request.params.get('filter')).toBe('CASEI(naam) LIKE CASEI(\'Am%\')');
+    expect(req.request.params.get('filter-lang')).toBe('cql2-text');
+    expect(req.request.params.has('filter-crs')).toBe(false);
+    req.flush(getOgcApiFeatureCollection());
+  });
+
   test('gets items in a bbox', () => {
     let result: unknown;
     service.getItems$({ url: URL, collectionId: 'ws:layer', limit: 10, crs: RD, bbox: [ 1, 2, 3, 4 ], bboxCrs: RD })
@@ -99,6 +108,8 @@ describe('OgcApiFeaturesService', () => {
     expect(req.request.params.get('bbox')).toBe('1,2,3,4');
     expect(req.request.params.get('bbox-crs')).toBe(RD);
     expect(req.request.params.has('filter-crs')).toBe(false);
+    expect(req.request.params.has('filter')).toBe(false);
+    expect(req.request.params.has('filter-lang')).toBe(false);
     expect(req.request.params.has('f')).toBe(false);
     req.flush(getOgcApiFeatureCollection());
     expect(result).toEqual(getOgcApiFeatureCollection());

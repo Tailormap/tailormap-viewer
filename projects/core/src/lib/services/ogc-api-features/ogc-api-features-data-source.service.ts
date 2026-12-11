@@ -2,7 +2,7 @@ import { inject, Service } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Store } from '@ngrx/store';
 import {
-  ColumnMetadataModel, FeatureModel, FeaturesResponseModel, HiddenLayerFunctionality, LayerDetailsModel, LayerExtractCapabilitiesModel,
+  AttributeTypeHelper, ColumnMetadataModel, FeatureModel, FilterGroupModel, FeaturesResponseModel, HiddenLayerFunctionality, LayerDetailsModel, LayerExtractCapabilitiesModel,
   OGC_API_CRS84, OgcApiFeatureCollectionModel, OgcApiFeatureModel, OGC_API_FEATURES_CONFORMANCE, OgcApiFeaturesHelper,
   OgcApiFeaturesLayerSourceModel, OgcApiFeaturesService, OgcApiGetItemsParams, UniqueValuesResponseModel,
 } from '@tailormap-viewer/api';
@@ -23,6 +23,7 @@ import {
 import { AttributeListCapabilitiesModel } from '../../components/attribute-list/models/attribute-list-capabilities.model';
 import { DEFAULT_ATTRIBUTE_LIST_CONFIG } from '../../components/attribute-list/models/attribute-list-config.model';
 import { TabModel } from '../../components/attribute-list/models/attribute-list-source.model';
+import { Cql2TextFilterCapabilities, Cql2TextFilterHelper } from '../../filter/helpers/cql2-text-filter.helper';
 
 interface LayerMetadata {
   source: OgcApiFeaturesLayerSourceModel;
@@ -32,6 +33,10 @@ interface LayerMetadata {
    */
   crsParam: string | null;
   layerDetails: LayerDetailsModel;
+  /**
+   * The queryables can be filtered when the service supports basic CQL2 text filters on items; otherwise nothing can be filtered.
+   */
+  filterCapabilities: Cql2TextFilterCapabilities;
 }
 
 /**
@@ -40,7 +45,7 @@ interface LayerMetadata {
  */
 interface LayerPaging {
   /**
-   * The request parameters of page 1. When they change (for example another CRS), the stored links are no longer valid.
+   * The request parameters of page 1, including the filter. When they change, the stored links are no longer valid.
    */
   queryKey: string;
   /**
@@ -110,23 +115,35 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
     if (params.__fid !== undefined) {
       response$ = this.getFeatureById$(params.layerId, params.__fid);
     } else if (params.x !== undefined && params.y !== undefined && params.distance !== undefined) {
-      response$ = this.getFeatureInfo$(params.layerId, params.x, params.y, params.distance);
+      response$ = this.getFeatureInfo$(params.layerId, params.x, params.y, params.distance, params.filterGroups);
     } else if (params.bbox) {
       response$ = of(OgcApiFeaturesDataSourceService.emptyResponse());
     } else {
-      response$ = this.getPage$(params.layerId, params.page ?? 1, params.pageSize ?? DEFAULT_ATTRIBUTE_LIST_CONFIG.pageSize);
+      response$ = this.getPage$(
+        params.layerId,
+        params.page ?? 1,
+        params.pageSize ?? DEFAULT_ATTRIBUTE_LIST_CONFIG.pageSize,
+        params.filterGroups,
+      );
     }
     return response$.pipe(catchError(error => throwError(() => OgcApiFeaturesErrorHelper.toDataSourceError(error))));
   }
 
-  public getCapabilities$(_layerId: string): Observable<AttributeListCapabilitiesModel> {
-    return of({
-      sortableAttributes: [],
-      filterableAttributes: [],
-      caseInsensitiveFilter: false,
-      jumpToPage: false,
-      uniqueValues: false,
-    });
+  /**
+   * When the layer metadata can't be loaded, nothing can be filtered; the attribute list shows the error when it loads the features.
+   */
+  public getCapabilities$(layerId: string): Observable<AttributeListCapabilitiesModel> {
+    const noFilter: Cql2TextFilterCapabilities = { filterableAttributes: [], caseInsensitiveFilter: false };
+    return this.getLayerMetadata$(layerId).pipe(
+      map(metadata => metadata?.filterCapabilities ?? noFilter),
+      catchError(() => of(noFilter)),
+      map(filterCapabilities => ({
+        sortableAttributes: [],
+        ...filterCapabilities,
+        jumpToPage: false,
+        uniqueValues: false,
+      })),
+    );
   }
 
   public getLayerExtractCapabilities$(_params: GetLayerExtractCapabilitiesParams): Observable<LayerExtractCapabilitiesModel> {
@@ -148,7 +165,16 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
     return of({ values: [], filterApplied: false });
   }
 
-  private getFeatureInfo$(layerId: string, x: number, y: number, distance: number): Observable<FeaturesResponseModel> {
+  /**
+   * The features in a square of `distance` around the point, filtered by the filter groups for this layer.
+   */
+  private getFeatureInfo$(
+    layerId: string,
+    x: number,
+    y: number,
+    distance: number,
+    filterGroups: FilterGroupModel[] | undefined,
+  ): Observable<FeaturesResponseModel> {
     return this.getLayerMetadata$(layerId).pipe(
       switchMap(metadata => {
         if (!metadata) {
@@ -162,6 +188,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
           bbox: [ x - distance, y - distance, x + distance, y + distance ],
           bboxCrs: crs,
           crs,
+          filter: OgcApiFeaturesDataSourceService.getFilter(layerId, metadata, filterGroups),
         }).pipe(map(response => {
           const features = OgcApiFeaturesDataSourceService.toFeatureModels(response.features, metadata, 1);
           return {
@@ -207,7 +234,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
    * features on the page. Without a `next` link and without `numberMatched`, the total is given, so a full last page also ends the
    * list.
    */
-  private getPage$(layerId: string, page: number, limit: number): Observable<FeaturesResponseModel> {
+  private getPage$(layerId: string, page: number, limit: number, filterGroups: FilterGroupModel[] | undefined): Observable<FeaturesResponseModel> {
     return this.getLayerMetadata$(layerId).pipe(
       switchMap(metadata => {
         if (!metadata) {
@@ -218,6 +245,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
           collectionId: metadata.source.collectionId,
           limit,
           crs: metadata.crsParam ?? undefined,
+          filter: OgcApiFeaturesDataSourceService.getFilter(layerId, metadata, filterGroups),
         };
         const paging = this.getPaging(layerId, JSON.stringify(itemsParams));
         const itemsUrl = OgcApiFeaturesService.getItemsUrl(itemsParams.url, itemsParams.collectionId);
@@ -325,8 +353,16 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
       this.ogcApiFeaturesService.getQueryables$(url, collectionId),
     ]).pipe(
       map(([ conformance, collection, queryables ]) => {
+        const conformsTo = conformance.conformsTo;
+        const canFilter = [
+          OGC_API_FEATURES_CONFORMANCE.FILTER,
+          OGC_API_FEATURES_CONFORMANCE.FEATURES_FILTER,
+          OGC_API_FEATURES_CONFORMANCE.CQL2_TEXT,
+          OGC_API_FEATURES_CONFORMANCE.BASIC_CQL2,
+        ].every(c => conformsTo.includes(c));
+        const layerDetails = OgcApiFeaturesHelper.getLayerDetails(layerId, collectionId, queryables);
         const crsUri = OgcApiFeaturesHelper.getCrsUri(projectionCode);
-        const hasCrsPart = conformance.conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CRS);
+        const hasCrsPart = conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CRS);
         const crsSupported = !!crsUri && (collection.crs
           ? collection.crs.includes(crsUri)
           : !hasCrsPart && crsUri === OGC_API_CRS84);
@@ -338,7 +374,15 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
           projectionCode,
           // A service without Part 2 may refuse the `crs` parameters as unknown, so leave them out when the default is right.
           crsParam: !hasCrsPart && crsUri === OGC_API_CRS84 ? null : crsUri,
-          layerDetails: OgcApiFeaturesHelper.getLayerDetails(layerId, collectionId, queryables),
+          layerDetails,
+          filterCapabilities: {
+            // The attributes are the queryables, plus a geometry attribute when there is no geometry queryable. Geometries can't be
+            // filtered: the filter helper only compares attributes with values.
+            filterableAttributes: canFilter
+              ? layerDetails.attributes.filter(a => !AttributeTypeHelper.isGeometryType(a.type)).map(a => a.name)
+              : [],
+            caseInsensitiveFilter: conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CASE_INSENSITIVE_COMPARISON),
+          },
         };
       }),
     );
@@ -364,6 +408,10 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
         crs: metadata.projectionCode,
       };
     });
+  }
+
+  private static getFilter(layerId: string, metadata: LayerMetadata, filterGroups: FilterGroupModel[] | undefined): string | undefined {
+    return Cql2TextFilterHelper.getFilterForLayer(filterGroups ?? [], layerId, metadata.filterCapabilities) ?? undefined;
   }
 
   private static emptyResponse(): FeaturesResponseModel {
