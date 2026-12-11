@@ -869,6 +869,9 @@
       <trans-unit id="admin-core.catalog.insert-feature-type-attribute" datatype="html">
         <source>Insert feature type attribute</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.keep-password-hint" datatype="html">
+        <source>Leave empty to keep the current password</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.keywords" datatype="html">
         <source>Keywords (<x id="INTERPOLATION" equiv-text="{{ (getKeywords(layerKeywords$ | async)).length }}"/>)</source>
       </trans-unit>

@@ -77,7 +77,8 @@ export class GeoServiceFormComponent implements OnInit, OnDestroy {
       serverType: geoService?.settings?.serverType || AdminServerType.AUTO,
       useProxy: geoService?.settings?.useProxy || false,
       username: geoService?.authentication?.username || '',
-      password: geoService?.authentication?.password || '',
+      // The API never returns the stored password
+      password: '',
       authorizationRules: geoService ? geoService.authorizationRules : [AUTHORIZATION_RULE_ANONYMOUS],
     }, { emitEvent: false });
     if (!geoService) {
@@ -115,9 +116,18 @@ export class GeoServiceFormComponent implements OnInit, OnDestroy {
       this.groups$ = groupDetailsService.getGroups$();
   }
 
+  /**
+   * The API never returns the stored password. For a service which already has credentials, an empty password
+   * field keeps the stored password, so only a username is needed.
+   */
   private formHasAuthentication() {
     const value = this.geoServiceForm.getRawValue();
-    return StringHelper.isNotBlank(value.username) && StringHelper.isNotBlank(value.password);
+    return StringHelper.isNotBlank(value.username)
+      && (StringHelper.isNotBlank(value.password) || this.hasStoredPassword());
+  }
+
+  public hasStoredPassword() {
+    return !!this.geoService?.authentication;
   }
 
   public isXyz() {
@@ -160,7 +170,7 @@ export class GeoServiceFormComponent implements OnInit, OnDestroy {
           authentication: !this.formHasAuthentication() ? null : {
             method: 'password',
             username: value.username as string,
-            password: value.password as string,
+            password: value.password || '',
           },
           authorizationRules: value.authorizationRules || [],
         });

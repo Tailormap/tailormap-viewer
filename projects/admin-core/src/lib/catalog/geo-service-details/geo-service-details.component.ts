@@ -93,7 +93,8 @@ export class GeoServiceDetailsComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroyed))
       .subscribe(updatedGeoService => {
         if (updatedGeoService && updatedGeoService.protocol !== GeoServiceProtocolEnum.XYZ) {
-          this.checkToRefresh(geoService, updatedGeoService);
+          // The API never returns passwords, so check whether a new password was sent
+          this.checkToRefresh(geoService, updatedGeoService, !!this.updatedGeoService?.authentication?.password);
           this.adminSnackbarService.showMessage($localize `:@@admin-core.catalog.service-updated:Service updated`);
           this.updatedGeoService = null;
           this.updatedDefaultLayerSettings = null;
@@ -102,11 +103,10 @@ export class GeoServiceDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
-  private checkToRefresh(service: GeoServiceModel, updatedService: GeoServiceWithLayersModel | null) {
-    if (!updatedService || !FormHelper.someValuesChanged([
+  private checkToRefresh(service: GeoServiceModel, updatedService: GeoServiceWithLayersModel | null, passwordChanged: boolean) {
+    if (!updatedService || !passwordChanged && !FormHelper.someValuesChanged([
       [ service.url, updatedService.url ],
       [ service.authentication?.username, updatedService.authentication?.username ],
-      [ service.authentication?.password, updatedService.authentication?.password ],
     ])) {
       return;
     }
