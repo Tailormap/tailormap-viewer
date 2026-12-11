@@ -89,6 +89,10 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
    */
   private extraColumns = new Map<string, ColumnMetadataModel[]>();
 
+  /**
+   * Registers this service in the data source manager (feature info) and the attribute list manager. Call it after the attribute
+   * list state is provided: the attribute list manager selects that state as soon as it is created.
+   */
   public init(): void {
     this.dataSourceManager.addSource({
       id: OgcApiFeaturesDataSourceService.SOURCE_ID,
@@ -96,12 +100,6 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
         .pipe(map(OgcApiFeaturesDataSourceService.mapLayersToDataSourceLayers)),
       dataLoader: this,
     });
-  }
-
-  /**
-   * Registers this service as a source of attribute list tabs. Call it after the attribute list state is provided.
-   */
-  public initAttributeListSource(): void {
     this.attributeListManager.addAttributeListSource({
       id: OgcApiFeaturesDataSourceService.SOURCE_ID,
       tabs$: this.store$.select(selectOrderedVisibleLayersWithServices)

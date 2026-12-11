@@ -48,7 +48,6 @@ const setup = (projectionCode = 'EPSG:28992', layers: AppLayerModel[] = [ogcLaye
   });
   const service = TestBed.inject(OgcApiFeaturesDataSourceService);
   service.init();
-  service.initAttributeListSource();
   return {
     service,
     attributeListSource: addAttributeListSource.mock.calls[0][0],
