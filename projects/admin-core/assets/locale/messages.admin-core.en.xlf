@@ -920,6 +920,9 @@
       <trans-unit id="admin-core.catalog.not-set" datatype="html">
         <source>Not set</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.ogc-api-features-url-hint" datatype="html">
+        <source>The landing page URL. The service must allow cross-origin requests (CORS). Only public services are supported. For GeoServer, use the same scope as the WMS: the global URL for the global WMS, the workspace URL for a workspace WMS.</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.override-legend" datatype="html">
         <source>Override service default legend</source>
       </trans-unit>
@@ -934,6 +937,9 @@
       </trans-unit>
       <trans-unit id="admin-core.catalog.protocol" datatype="html">
         <source>Protocol</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.protocol-ogc-api-features" datatype="html">
+        <source>OGC API – Features</source>
       </trans-unit>
       <trans-unit id="admin-core.catalog.proxy-enabled" datatype="html">
         <source>Proxy enabled</source>

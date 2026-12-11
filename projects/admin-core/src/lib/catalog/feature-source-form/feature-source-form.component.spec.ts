@@ -91,6 +91,71 @@ describe('FeatureSourceFormComponent', () => {
     expect(await screen.queryByPlaceholderText('Database')).toBeInTheDocument();
   });
 
+  test('should show only the URL with a hint for the OGC API - Features protocol', async () => {
+    const ue = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    const changedFn = vi.fn();
+    await render(FeatureSourceFormComponent, {
+      imports: [],
+      providers: [{ provide: AdminSseService, useValue: createAdminSseServiceMock() }],
+      on: { changed: changedFn },
+    });
+    await ue.type(await screen.findByPlaceholderText('Title'), 'Some OGC API source');
+    await ue.click(await screen.findByPlaceholderText('Protocol'));
+    await ue.click(await screen.findByText('OGC API – Features'));
+    expect(await screen.findByText(/The landing page URL\. The service must allow cross-origin requests \(CORS\)/)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Username')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Database')).not.toBeInTheDocument();
+    await ue.type(await screen.findByPlaceholderText('URL'), 'https://example.com/ogc');
+    await vi.waitFor(() => {
+      expect(changedFn).toHaveBeenLastCalledWith({
+        title: 'Some OGC API source',
+        url: 'https://example.com/ogc',
+        protocol: 'OGCAPIFEATURES',
+        authentication: undefined,
+        jdbcConnection: undefined,
+      });
+    });
+  });
+
+  test('should not send credentials entered for another protocol with an OGC API - Features source', async () => {
+    const ue = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    const changedFn = vi.fn();
+    await render(FeatureSourceFormComponent, {
+      imports: [],
+      providers: [{ provide: AdminSseService, useValue: createAdminSseServiceMock() }],
+      on: { changed: changedFn },
+    });
+    await ue.click(await screen.findByPlaceholderText('Protocol'));
+    await ue.click(await screen.findByText('WFS'));
+    await ue.type(await screen.findByPlaceholderText('Username'), 'some_user');
+    await ue.click(await screen.findByPlaceholderText('Protocol'));
+    await ue.click(await screen.findByText('OGC API – Features'));
+    await ue.type(await screen.findByPlaceholderText('URL'), 'https://example.com/ogc');
+    await vi.waitFor(() => {
+      expect(changedFn).toHaveBeenLastCalledWith(expect.objectContaining({
+        protocol: 'OGCAPIFEATURES',
+        url: 'https://example.com/ogc',
+        authentication: undefined,
+      }));
+    });
+  });
+
+  test('should listen for OGC API - Features capabilities loading progress using the URL when title is empty', async () => {
+    const ue = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    const adminSseService = createAdminSseServiceMock();
+    await render(FeatureSourceFormComponent, {
+      imports: [],
+      providers: [{ provide: AdminSseService, useValue: adminSseService }],
+    });
+    await ue.click(await screen.findByPlaceholderText('Protocol'));
+    await ue.click(await screen.findByText('OGC API – Features'));
+    await ue.type(await screen.findByPlaceholderText('URL'), 'https://example.com/ogc');
+    await vi.waitFor(() => {
+      expect(adminSseService.listenForCapabilitiesLoadingProgressEventsByTitle$).toHaveBeenLastCalledWith('https://example.com/ogc');
+    });
+  });
+
   test('should show capabilities loading progress from sse events', async () => {
     const capabilitiesLoadingProgress$ = new Subject<SSECapabilitiesLoadingProgressEvent>();
     const adminSseService = {
