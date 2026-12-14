@@ -108,9 +108,9 @@ Dependency direction (enforced by lint, see below): `app` → `core` → (`map`,
 
 ### Shared project setup (`projects/setup`)
 
-`projects/setup` is the npm package `@tailormap-viewer/setup`, released with the libraries (same version). It is not an Angular project. Workspaces built on Tailormap (starter and extension repos) use it so their setup doesn't drift from the viewer: `tsconfig.base.json` (root `tsconfig.json` extends it), `eslint.config.factory.js`, `vitest-base.config.mjs`, `test-globals.mjs` and `test-setup.mjs`. The viewer itself uses these files through relative paths, so they're tested here first.
+`projects/setup` is the npm package `@tailormap-viewer/setup`, released with the libraries (same version; a release candidate of only this package is possible too). It is not an Angular project. Workspaces built on Tailormap (starter and extension repos) use it so their setup doesn't drift from the viewer: `tsconfig.base.json` (root `tsconfig.json` extends it), `eslint.config.factory.js`, `vitest-base.config.mjs`, `test-globals.mjs` and `test-setup.mjs`. The viewer itself uses these files through relative paths, so they're tested here first.
 
-Its `tm-upgrade` command writes the viewer's dependency versions (root `package.json`, plus the Tailormap libraries at the release version) into a workspace's `package.json`; `managed-dependencies.json` is generated from the root `package.json` on `npm pack`. So:
+Its `tm-upgrade` command writes the viewer's dependency versions (root `package.json`, plus the Tailormap libraries at the version in their own `package.json`, so a release of only the setup package keeps them at their last release) into a workspace's `package.json`; `managed-dependencies.json` is generated from the root `package.json` on `npm pack`. So:
 
 - A change to tsconfig, lint or test setup that consumers should get goes in `projects/setup`, not in the root files (those only re-export or extend it, plus viewer-specific paths and projects).
 - A dependency added to, bumped in or removed from the root `package.json` reaches consumers with `tm-upgrade`; nothing else to do. If a dependency is only needed to develop the viewer itself, add it to `viewerOnly` in `projects/setup/bin/generate-managed-dependencies.mjs`.
