@@ -12,23 +12,23 @@ describe('provideTailormap', () => {
 
   test('puts the environment providers before the core', () => {
     const environmentProvider: Provider = { provide: ENVIRONMENT_TOKEN, useValue: 'devtools' };
-    const providers = provideTailormap({ production: false, viewerBaseUrl: 'http://localhost:4200/app/', providers: [environmentProvider] });
+    const providers = provideTailormap({ production: false, providers: [environmentProvider] });
     const coreIndex = providers.findIndex(isEnvironmentConfigProvider);
     expect(coreIndex).toBeGreaterThan(-1);
     expect(providers.indexOf(environmentProvider)).toBeGreaterThan(-1);
     expect(providers.indexOf(environmentProvider)).toBeLessThan(coreIndex);
   });
 
-  test('passes only production and viewerBaseUrl to the core', () => {
-    const providers = provideTailormap({ production: true, viewerBaseUrl: '/app/', providers: [] });
+  test('passes only production to the core', () => {
+    const providers = provideTailormap({ production: true, providers: [] });
     expect(providers.find(isEnvironmentConfigProvider)).toEqual({
       provide: ENVIRONMENT_CONFIG,
-      useValue: { production: true, viewerBaseUrl: '/app/' },
+      useValue: { production: true },
     });
   });
 
   test('works without environment providers', () => {
-    expect(provideTailormap({ production: false, viewerBaseUrl: '/app/' }).some(isEnvironmentConfigProvider)).toBe(true);
+    expect(provideTailormap({ production: false }).some(isEnvironmentConfigProvider)).toBe(true);
   });
 
 });

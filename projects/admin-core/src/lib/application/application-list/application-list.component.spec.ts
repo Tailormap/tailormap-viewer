@@ -10,15 +10,13 @@ import { Store } from '@ngrx/store';
 import userEvent from '@testing-library/user-event';
 import { of } from 'rxjs';
 import { ConfigService } from '../../config/services/config.service';
-import { ENVIRONMENT_CONFIG } from '@tailormap-viewer/api';
-import { APP_BASE_HREF } from '@angular/common';
+import { APP_BASE_HREF, LocationStrategy, PathLocationStrategy } from '@angular/common';
 import { ApplicationService } from '../services/application.service';
 
 const setup = async (
   loadStatus: LoadingStateEnum = LoadingStateEnum.INITIAL,
   listFilter = '',
   errorMessage?: string,
-  viewerUrl?: string,
   baseHref?: string,
 ) => {
   const appModels = [
@@ -43,8 +41,8 @@ const setup = async (
     providers: [
       { provide: Store, useValue: mockStore },
       { provide: ConfigService, useValue: configService },
-      { provide: ENVIRONMENT_CONFIG, useValue: { viewerBaseUrl: viewerUrl || '' } },
-      { provide: APP_BASE_HREF, useValue: baseHref || '' },
+      { provide: APP_BASE_HREF, useValue: baseHref || '/' },
+      { provide: LocationStrategy, useClass: PathLocationStrategy },
       { provide: ApplicationService, useValue: { loadApplications } },
     ],
   });
@@ -88,8 +86,8 @@ describe('ApplicationListComponent', () => {
     expect(loadApplications).toHaveBeenCalledTimes(2);
   });
 
-  test('sets viewer url when on different base href', async () => {
-    await setup(LoadingStateEnum.LOADED, '', undefined, '/app/', '/en/some-pr/');
+  test('links to the viewer with the base href', async () => {
+    await setup(LoadingStateEnum.LOADED, '', undefined, '/en/some-pr/');
     const openViewerBtns: HTMLAnchorElement[] = await screen.findAllByLabelText('Open application');
     expect(openViewerBtns).toHaveLength(2);
     expect(openViewerBtns.map(b => b.getAttribute('href'))).toEqual([

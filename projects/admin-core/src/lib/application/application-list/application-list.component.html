@@ -31,7 +31,7 @@
             }
             <a (click)="stopPropagation($event)"
               class="icon-link"
-              [href]="viewerBaseUrl + application.name"
+              [routerLink]="['/app', application.name]"
               target="new"
               tmTooltip="Open application"
               matTooltipPosition="right"

@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/angular';
 import { ApplicationPageComponent } from './application-page.component';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { provideMockStore } from '@ngrx/store/testing';
-import { ENVIRONMENT_CONFIG } from '@tailormap-viewer/api';
 import { APP_BASE_HREF } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { ApplicationService } from '../../application/services/application.service';
@@ -22,7 +21,6 @@ describe('ApplicationPageComponent', () => {
       providers: [
         provideMockStore({ initialState }),
         provideHttpClient(),
-        { provide: ENVIRONMENT_CONFIG, useValue: { viewerBaseUrl: '' } },
         { provide: APP_BASE_HREF, useValue: '' },
         { provide: ApplicationService, useValue: { loadApplications: vi.fn() } },
       ],
