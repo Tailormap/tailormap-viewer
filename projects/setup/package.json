@@ -17,6 +17,7 @@
     "eslint.config.factory.js",
     "eslint-custom-rules.js",
     "managed-dependencies.json",
+    "proxy.config.factory.js",
     "test-globals.mjs",
     "test-setup.mjs",
     "tsconfig.base.json",
