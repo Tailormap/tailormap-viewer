@@ -45,14 +45,9 @@ describe('Cql2TextFilterHelper', () => {
     expect(toCql2({ value: [] })).toBeNull();
   });
 
-  test('escapes quotes in values and quotes attribute names that are not plain identifiers', () => {
+  test('escapes quotes in values', () => {
     expect(toCql2({ condition: FilterConditionEnum.STRING_EQUALS_KEY, value: ['O\'Brien'], caseSensitive: true }))
       .toBe('(attribute LIKE \'O\'\'Brien\')');
-    expect(toCql2({ attribute: 'street name', condition: FilterConditionEnum.STRING_EQUALS_KEY, value: ['x'], caseSensitive: true }))
-      .toBe('("street name" LIKE \'x\')');
-    expect(toCql2({ attribute: 'a"b', condition: FilterConditionEnum.NULL_KEY, value: [] })).toBe('("a""b" IS NULL)');
-    expect(toCql2({ attribute: 'date', condition: FilterConditionEnum.NULL_KEY, value: [] })).toBe('("date" IS NULL)');
-    expect(toCql2({ attribute: 'naam_2', condition: FilterConditionEnum.NULL_KEY, value: [] })).toBe('(naam_2 IS NULL)');
   });
 
   test('leaves out filters on attributes that are not filterable, and everything when no attribute is filterable', () => {

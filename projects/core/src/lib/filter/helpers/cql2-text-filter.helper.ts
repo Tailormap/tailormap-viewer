@@ -24,20 +24,6 @@ export interface Cql2TextFilterCapabilities {
  */
 export class Cql2TextFilterHelper {
 
-  private static readonly PLAIN_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
-  /**
-   * A date in the extended ISO 8601 format (`2020-01-31`), which CQL2 date and timestamp literals use.
-   */
-  private static readonly ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-  /**
-   * CQL2 keywords that can't be used as an unquoted attribute name.
-   */
-  private static readonly KEYWORDS = new Set([
-    'AND', 'OR', 'NOT', 'LIKE', 'BETWEEN', 'IN', 'IS', 'NULL', 'TRUE', 'FALSE', 'CASEI', 'ACCENTI', 'DATE', 'TIMESTAMP', 'INTERVAL',
-  ]);
-
   private static readonly NUMBER_OPERATORS = new Set<FilterConditionEnum>([
     FilterConditionEnum.NUMBER_EQUALS_KEY,
     FilterConditionEnum.NUMBER_NOT_EQUALS_KEY,
@@ -81,7 +67,7 @@ export class Cql2TextFilterHelper {
   }
 
   private static getCondition(filter: AttributeFilterModel, capabilities: Cql2TextFilterCapabilities): string | null {
-    const attribute = Cql2TextFilterHelper.getAttributeName(filter.attribute);
+    const attribute = filter.attribute;
     if (filter.condition === FilterConditionEnum.NULL_KEY) {
       return `${attribute} IS NULL`;
     }
@@ -158,7 +144,14 @@ export class Cql2TextFilterHelper {
    */
   private static getDateLiteral(value: string | undefined): string | null {
     const day = (value ?? '').split('T')[0];
-    return Cql2TextFilterHelper.ISO_DATE.test(day) && DateTime.fromISO(day).isValid ? `DATE('${day}')` : null;
+    return Cql2TextFilterHelper.isIsoDate(day) ? `DATE('${day}')` : null;
+  }
+
+  /**
+   * Whether the value is an existing date in the extended ISO 8601 format (`2020-01-31`), which CQL2 date and timestamp literals use.
+   */
+  private static isIsoDate(value: string): boolean {
+    return DateTime.fromFormat(value, 'yyyy-MM-dd').isValid;
   }
 
   /**
@@ -169,7 +162,7 @@ export class Cql2TextFilterHelper {
   private static getTimestampLiteral(value: string | undefined, isStart: boolean): string | null {
     const text = value ?? '';
     const dateTime = DateTime.fromISO(text, { zone: 'utc' });
-    if (!dateTime.isValid || !Cql2TextFilterHelper.ISO_DATE.test(text.split('T')[0])) {
+    if (!dateTime.isValid || !Cql2TextFilterHelper.isIsoDate(text.split('T')[0])) {
       return null;
     }
     if (!text.includes('T')) {
@@ -226,14 +219,8 @@ export class Cql2TextFilterHelper {
     return text !== '' && Number.isFinite(number) ? `${number}` : null;
   }
 
-  private static getAttributeName(name: string): string {
-    return Cql2TextFilterHelper.PLAIN_IDENTIFIER.test(name) && !Cql2TextFilterHelper.KEYWORDS.has(name.toUpperCase())
-      ? name
-      : `"${name.replace(/"/g, '""')}"`;
-  }
-
   private static getStringLiteral(value: string): string {
-    return `'${value.replace(/'/g, '\'\'')}'`;
+    return `'${value.replaceAll('\'', '\'\'')}'`;
   }
 
 }
