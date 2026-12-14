@@ -20,7 +20,8 @@ export interface Cql2TextFilterCapabilities {
 
 /**
  * Turns filter groups into a CQL2 text filter (`filter-lang=cql2-text`) for an OGC API - Features service. Uses the same filter group
- * logic as {@link CqlFilterHelper}; only the conditions are written differently, using basic CQL2 only.
+ * logic as {@link CqlFilterHelper}; only the conditions are written differently. Uses basic CQL2, advanced comparison operators
+ * (`LIKE`, `BETWEEN`, `IN`) and, when the service supports it, `CASEI`.
  */
 export class Cql2TextFilterHelper {
 
@@ -72,12 +73,8 @@ export class Cql2TextFilterHelper {
       return `${attribute} IS NULL`;
     }
     if (filter.condition === FilterConditionEnum.UNIQUE_VALUES_KEY) {
-      // CQL2 `IN` needs advanced comparison operators, which a service with basic CQL2 may not support.
-      const comparisons = filter.value.map(value => {
-        const literal = Cql2TextFilterHelper.getLiteral(value, filter.attributeType);
-        return literal === null ? null : `${attribute} = ${literal}`;
-      });
-      return comparisons.length === 0 || comparisons.includes(null) ? null : comparisons.join(' OR ');
+      const literals = filter.value.map(value => Cql2TextFilterHelper.getLiteral(value, filter.attributeType));
+      return literals.length === 0 || literals.includes(null) ? null : `${attribute} IN (${literals.join(', ')})`;
     }
     if (CqlFilterHelper.isNumeric(filter.attributeType)) {
       return Cql2TextFilterHelper.getNumberCondition(filter, attribute);
@@ -103,9 +100,8 @@ export class Cql2TextFilterHelper {
       return null;
     }
     if (filter.condition === FilterConditionEnum.NUMBER_BETWEEN_KEY) {
-      // CQL2 `BETWEEN` needs advanced comparison operators, which a service with basic CQL2 may not support.
       const until = Cql2TextFilterHelper.getNumberLiteral(filter.value[1]);
-      return until === null ? null : `${attribute} >= ${from} AND ${attribute} <= ${until}`;
+      return until === null ? null : `${attribute} BETWEEN ${from} AND ${until}`;
     }
     return Cql2TextFilterHelper.NUMBER_OPERATORS.has(filter.condition) ? `${attribute} ${filter.condition} ${from}` : null;
   }
@@ -175,18 +171,20 @@ export class Cql2TextFilterHelper {
     if (filter.value.length === 0) {
       return null;
     }
-    const pattern = Cql2TextFilterHelper.getLikePattern(filter.condition, filter.value[0]);
+    // Equals uses `=` rather than `LIKE` without a wildcard: some services (such as PDOK) reject a `LIKE` pattern without a wildcard.
+    const operator = filter.condition === FilterConditionEnum.STRING_EQUALS_KEY ? '=' : 'LIKE';
+    const pattern = operator === '=' ? filter.value[0] : Cql2TextFilterHelper.getLikePattern(filter.condition, filter.value[0]);
     if (pattern === null) {
       return null;
     }
+    const literal = Cql2TextFilterHelper.getStringLiteral(pattern);
     return !filter.caseSensitive && capabilities.caseInsensitiveFilter
-      ? `CASEI(${attribute}) LIKE CASEI(${Cql2TextFilterHelper.getStringLiteral(pattern)})`
-      : `${attribute} LIKE ${Cql2TextFilterHelper.getStringLiteral(pattern)}`;
+      ? `CASEI(${attribute}) ${operator} CASEI(${literal})`
+      : `${attribute} ${operator} ${literal}`;
   }
 
   private static getLikePattern(condition: FilterConditionEnum, value: string): string | null {
     switch (condition) {
-      case FilterConditionEnum.STRING_EQUALS_KEY: return value;
       case FilterConditionEnum.STRING_LIKE_KEY: return `%${value}%`;
       case FilterConditionEnum.STRING_STARTS_WITH_KEY: return `${value}%`;
       case FilterConditionEnum.STRING_ENDS_WITH_KEY: return `%${value}`;

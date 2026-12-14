@@ -24,7 +24,8 @@ describe('Cql2TextFilterHelper', () => {
 
   test('string conditions', () => {
     const string = (condition: FilterConditionEnum, caseSensitive = true) => toCql2({ condition, value: ['Am'], caseSensitive });
-    expect(string(FilterConditionEnum.STRING_EQUALS_KEY)).toBe('(attribute LIKE \'Am\')');
+    expect(string(FilterConditionEnum.STRING_EQUALS_KEY)).toBe('(attribute = \'Am\')');
+    expect(string(FilterConditionEnum.STRING_EQUALS_KEY, false)).toBe('(CASEI(attribute) = CASEI(\'Am\'))');
     expect(string(FilterConditionEnum.STRING_LIKE_KEY)).toBe('(attribute LIKE \'%Am%\')');
     expect(string(FilterConditionEnum.STRING_STARTS_WITH_KEY)).toBe('(attribute LIKE \'Am%\')');
     expect(string(FilterConditionEnum.STRING_ENDS_WITH_KEY)).toBe('(attribute LIKE \'%Am\')');
@@ -47,7 +48,7 @@ describe('Cql2TextFilterHelper', () => {
 
   test('escapes quotes in values', () => {
     expect(toCql2({ condition: FilterConditionEnum.STRING_EQUALS_KEY, value: ['O\'Brien'], caseSensitive: true }))
-      .toBe('(attribute LIKE \'O\'\'Brien\')');
+      .toBe('(attribute = \'O\'\'Brien\')');
   });
 
   test('leaves out filters on attributes that are not filterable, and everything when no attribute is filterable', () => {
@@ -69,8 +70,8 @@ describe('Cql2TextFilterHelper', () => {
     expect(number(FilterConditionEnum.NUMBER_SMALLER_THAN_KEY, ['1.5'])).toBe('(attribute < 1.5)');
     expect(number(FilterConditionEnum.NUMBER_LARGER_EQUALS_THAN_KEY, ['-1'])).toBe('(attribute >= -1)');
     expect(number(FilterConditionEnum.NUMBER_SMALLER_EQUALS_THAN_KEY, ['1'])).toBe('(attribute <= 1)');
-    expect(number(FilterConditionEnum.NUMBER_BETWEEN_KEY, [ '0', '1' ])).toBe('(attribute >= 0 AND attribute <= 1)');
-    expect(number(FilterConditionEnum.NUMBER_BETWEEN_KEY, [ '0', '1' ], true)).toBe('(NOT (attribute >= 0 AND attribute <= 1))');
+    expect(number(FilterConditionEnum.NUMBER_BETWEEN_KEY, [ '0', '1' ])).toBe('(attribute BETWEEN 0 AND 1)');
+    expect(number(FilterConditionEnum.NUMBER_BETWEEN_KEY, [ '0', '1' ], true)).toBe('(NOT (attribute BETWEEN 0 AND 1))');
     expect(number(FilterConditionEnum.NUMBER_SMALLER_THAN_KEY, ['1'], true)).toBe('(NOT (attribute < 1))');
   });
 
@@ -93,11 +94,11 @@ describe('Cql2TextFilterHelper', () => {
       .toBe('(NOT (attribute = FALSE))');
   });
 
-  test('unique values as comparisons combined with OR', () => {
+  test('unique values with IN', () => {
     expect(toCql2({ condition: FilterConditionEnum.UNIQUE_VALUES_KEY, value: [ 'a', 'O\'Brien' ] }))
-      .toBe('(attribute = \'a\' OR attribute = \'O\'\'Brien\')');
+      .toBe('(attribute IN (\'a\', \'O\'\'Brien\'))');
     expect(toCql2({ attributeType: AttributeType.INTEGER, condition: FilterConditionEnum.UNIQUE_VALUES_KEY, value: [ '1', '2' ], invertCondition: true }))
-      .toBe('(NOT (attribute = 1 OR attribute = 2))');
+      .toBe('(NOT (attribute IN (1, 2)))');
     expect(toCql2({ condition: FilterConditionEnum.UNIQUE_VALUES_KEY, value: [] })).toBeNull();
   });
 
@@ -168,7 +169,7 @@ describe('Cql2TextFilterHelper', () => {
     };
     const otherLayer = { ...attributeFilter({ condition: FilterConditionEnum.NULL_KEY, value: [] }), id: 'other', layerIds: ['2'] };
     const groups = [ naam, orGroup, otherLayer, { ...getSpatialFilterGroup(['POINT(1 2)']), id: 'spatial' }];
-    expect(Cql2TextFilterHelper.getFilterForLayer(groups, '1', ALL_FILTERABLE)).toBe('((naam LIKE \'A\') AND ((code = 1) OR (code = 2)))');
+    expect(Cql2TextFilterHelper.getFilterForLayer(groups, '1', ALL_FILTERABLE)).toBe('((naam = \'A\') AND ((code = 1) OR (code = 2)))');
     expect(Cql2TextFilterHelper.getFilterForLayer([{ ...getSpatialFilterGroup(['POINT(1 2)']), id: 'spatial' }], '1', ALL_FILTERABLE)).toBeNull();
     expect(Cql2TextFilterHelper.getFilterForLayer([], '1', ALL_FILTERABLE)).toBeNull();
   });
