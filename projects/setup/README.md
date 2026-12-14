@@ -6,7 +6,7 @@ released together with the `@tailormap-viewer/*` libraries.
 ## Upgrading a workspace
 
 ```bash
-npm install -D -E @tailormap-viewer/setup@latest
+npm install -D -E --prefer-online @tailormap-viewer/setup@latest
 npx tm-upgrade
 npm update
 ```
@@ -39,6 +39,17 @@ anything: remove the dependency or give it the same spec.
 | `vitest-base.config.mjs` | re-export from the root `vitest-base.config.ts` (the Angular unit-test builder only looks for that name) |
 | `test-setup.mjs` | import from the root `test-setup.ts`, after the app polyfills |
 | `proxy.config.factory.js` | `proxy(remoteHost, localPort)` for each context in the dev server's `proxy.config.js`, see below |
+
+## Agent instructions
+
+`AGENTS.md` holds instructions for coding agents that apply to every Tailormap workspace (conventions, upgrading,
+viewer runtime behavior, testing). Import it from the workspace's own `AGENTS.md` or `CLAUDE.md`:
+
+```markdown
+@node_modules/@tailormap-viewer/setup/AGENTS.md
+```
+
+Claude Code follows `@` imports; for other agents, point to the file in the workspace's instructions.
 
 ## Dev server proxy
 

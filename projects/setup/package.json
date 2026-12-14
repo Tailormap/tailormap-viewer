@@ -22,6 +22,7 @@
     "test-setup.mjs",
     "tsconfig.base.json",
     "vitest-base.config.mjs",
-    "README.md"
+    "README.md",
+    "AGENTS.md"
   ]
 }
