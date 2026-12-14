@@ -35,7 +35,6 @@ export function provideTailormap(environment: TailormapEnvironment): Array<Provi
     ...(environment.providers ?? []),
     ...provideCore({
       production: environment.production,
-      viewerBaseUrl: environment.viewerBaseUrl,
     }),
     provideHttpClient(withXhr(), withInterceptorsFromDi(), withXsrfConfiguration({
       cookieName: TailormapApiConstants.XSRF_COOKIE_NAME,
