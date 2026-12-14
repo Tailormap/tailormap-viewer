@@ -79,16 +79,16 @@ circular refs), and viewer code must not import from `@tailormap-admin/*`.
 
 ### Shared project setup (`projects/setup`)
 
-`projects/setup` is the npm package `@tailormap-viewer/setup`, released with the libraries (same
-version; a release candidate of only this package is possible too). It is not an Angular project.
+`projects/setup` is the npm package `@tailormap-viewer/setup`, always released with all libraries
+(same version, also for a release candidate). It is not an Angular project.
 Workspaces built on Tailormap (starter and extension repos) use it so their setup doesn't drift from
 the viewer: `tsconfig.base.json` (root `tsconfig.json` extends it), `eslint.config.factory.js`,
 `vitest-base.config.mjs`, `test-globals.mjs` and `test-setup.mjs`. The viewer itself uses these
 files through relative paths, so they're tested here first.
 
 Its `tm-upgrade` command writes the viewer's dependency versions (root `package.json`, plus the
-Tailormap libraries at the version in their own `package.json`, so a release of only the setup
-package keeps them at their last release) into a workspace's `package.json`;
+Tailormap libraries at the same version; packing refuses a library with another version) into a
+workspace's `package.json`;
 `managed-dependencies.json` is generated from the root `package.json` on `npm pack`. So:
 
 - Agent instructions that apply to those workspaces too go in `projects/setup/AGENTS.md` (imported
