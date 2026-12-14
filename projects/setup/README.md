@@ -20,9 +20,9 @@ Angular, the build, lint and test tooling, and everything else the viewer uses. 
 are left alone. The managed names are recorded per section (`dependencies`, `devDependencies`, `overrides`) in
 `tm-project.json`, so an entry Tailormap drops from a section is removed again.
 
-The Tailormap libraries get the version they had when this package was published. Usually that is the same version,
-but a release candidate of only this package (to try a change in this setup) keeps them at the last release, so
-`npm run upgrade-tailormap -- <version>` (or `-- next`) also works for that.
+The Tailormap libraries get the version of this package, so it is always published together with all libraries
+(`npm run release-packages`, also for a release candidate to try a change in this setup). Packing it refuses a library
+with another version.
 
 npm refuses an override for a package that is also a direct dependency with a different spec (`EOVERRIDE`). When one
 of Tailormap's overrides collides with a dependency of the workspace like that, `tm-upgrade` stops without changing

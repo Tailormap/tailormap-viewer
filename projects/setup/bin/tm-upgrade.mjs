@@ -83,9 +83,6 @@ for (const [ name, range ] of Object.entries(managed.engines ?? {})) {
   }
 }
 
-// The setup can be released on its own (a release candidate), so the Tailormap version is that of core
-const tailormapVersion = managed.dependencies['@tailormap-viewer/core'];
-
 const record = {
   version: managed.version,
   managed: Object.fromEntries(sections.map(section => [ section, Object.keys(managed[section] ?? {}).sort() ])),
@@ -93,17 +90,17 @@ const record = {
 const recordChanged = JSON.stringify(tmProject.setup) !== JSON.stringify(record);
 
 if (changes.length === 0 && !recordChanged) {
-  console.log(`package.json is in sync with Tailormap ${tailormapVersion}.`);
+  console.log(`package.json is in sync with Tailormap ${managed.version}.`);
   process.exit(0);
 }
 
 changes.forEach(change => console.log(`  ${change}`));
 if (check) {
-  console.error(`package.json is not in sync with Tailormap ${tailormapVersion}, run: npx tm-upgrade`);
+  console.error(`package.json is not in sync with Tailormap ${managed.version}, run: npx tm-upgrade`);
   process.exit(1);
 }
 
 await writeFile(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n');
 tmProject.setup = record;
 await writeFile(tmProjectPath, JSON.stringify(tmProject, null, 2) + '\n');
-console.log(`Updated package.json to Tailormap ${tailormapVersion} (${changes.length} changes). Now run: npm install`);
+console.log(`Updated package.json to Tailormap ${managed.version} (${changes.length} changes). Now run: npm install`);
