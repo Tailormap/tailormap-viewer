@@ -61,6 +61,7 @@ export * from './date-interval-filter.model';
 export * from './unique-values-response.model';
 export * from './tileset-3d-style.model';
 export * from './attachment-attribute.model';
+export * from './combination-list.model';
 export * from './attachment-metadata.model';
 export * from './wms-style.model';
 export * from './layer-extract-capabilities.model';

@@ -24,6 +24,9 @@
       </mat-autocomplete>
     } @else {
       <mat-select [placeholder]="item.placeholder || item.label" [formControl]="formControl">
+        @if (item.inCombinationList) {
+          <mat-option [value]="null" i18n="@@core.common.none">None</mat-option>
+        }
         @if (loading) {
           <mat-option><mat-spinner color="primary" diameter="20"></mat-spinner></mat-option>
         } @else {

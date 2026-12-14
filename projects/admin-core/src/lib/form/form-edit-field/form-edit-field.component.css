@@ -38,3 +38,8 @@
 .select-form-control {
   margin-right: 4px;
 }
+
+.combination-list-info {
+  display: block;
+  margin-top: 8px;
+}
