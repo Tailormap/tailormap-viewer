@@ -113,6 +113,10 @@ Resetting a password in this way will securely hash the password (depending on y
 prevent the password from remaining in your shell history). If you're in a bind you can also set a plain text password with a value like
 `{noop}changeme` but it is recommended you change it immediately so it will be hashed securely using bcrypt.
 
+Logging in with a Tailormap account always works, also when the login form is hidden in the theme settings to only show
+the SSO buttons. When SSO doesn't work (for instance after its client secret expired), log in at `/login/form`, which
+always shows the form.
+
 ## Running in production behind a reverse proxy
 
 To run Tailormap in production, you need to put it behind a reverse proxy that handles SSL termination.

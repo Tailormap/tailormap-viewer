@@ -3,6 +3,8 @@ import { LoginComponent, ViewerAppComponent, PasswordResetComponent } from './pa
 
 export const coreRoutes: Routes = [
   { path: 'login', component: LoginComponent },
+  // Login with a Tailormap account also when the theme hides the form, for when logging in with SSO doesn't work
+  { path: 'login/form', component: LoginComponent, data: { alwaysShowLoginForm: true } },
   { path: 'user/password-reset/:token', component: PasswordResetComponent },
   { path: 'app/:name', component: ViewerAppComponent },
   { path: 'app', component: ViewerAppComponent },

@@ -35,9 +35,9 @@
         }
       </div>
     }
-    @if (!loginConfiguration.hideLoginForm) {
+    @if (!loginConfiguration.hideLoginForm || alwaysShowLoginForm()) {
       @if (hasSSOButtons) {
-        <mat-expansion-panel class="mat-elevation-z0">
+        <mat-expansion-panel class="mat-elevation-z0" [expanded]="alwaysShowLoginForm()">
           <mat-expansion-panel-header class="login-form-panel-header">
             <mat-panel-title class="tailormap-account-title" i18n="@@shared.login-form.tm-title">Login with your Tailormap account</mat-panel-title>
           </mat-expansion-panel-header>
