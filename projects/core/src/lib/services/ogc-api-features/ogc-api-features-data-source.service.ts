@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Store } from '@ngrx/store';
 import {
   AttributeTypeHelper, ColumnMetadataModel, FeatureModel, FilterGroupModel, FeaturesResponseModel, HiddenLayerFunctionality, LayerDetailsModel, LayerExtractCapabilitiesModel,
-  OGC_API_CRS84, OgcApiFeatureCollectionModel, OgcApiFeatureModel, OGC_API_FEATURES_CONFORMANCE, OgcApiFeaturesHelper,
+  OGC_API_CRS84, OgcApiCollectionModel, OgcApiFeatureCollectionModel, OgcApiFeatureModel, OGC_API_FEATURES_CONFORMANCE, OgcApiFeaturesHelper,
   OgcApiFeaturesLayerSourceModel, OgcApiFeaturesService, OgcApiGetItemsParams, Sortorder, UniqueValuesResponseModel,
 } from '@tailormap-viewer/api';
 import { FeatureHelper, MapService } from '@tailormap-viewer/map';
@@ -57,6 +57,11 @@ interface LayerPaging {
    */
   pageLinks: Map<number, string>;
   /**
+   * The number of features before each page that has been loaded or has a `next` link to it. A service may return fewer features
+   * than the limit, so this is counted from the pages loaded, not computed from the limit.
+   */
+  pageOffsets: Map<number, number>;
+  /**
    * The features of the last page loaded. The row a user clicks is on it, so a highlight needs no request.
    */
   currentFeatures: FeatureModel[];
@@ -75,6 +80,11 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
    * The same number of features as WMS GetFeatureInfo gives.
    */
   private static readonly FEATURE_INFO_LIMIT = 10;
+
+  /**
+   * In the `crs` of a collection: the CRS list of `/collections` (OGC API - Features Part 2).
+   */
+  private static readonly GLOBAL_CRS_REFERENCE = '#/crs';
 
   private store$ = inject(Store);
   private dataSourceManager = inject(DataSourceManagerService);
@@ -228,8 +238,9 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
    * Page 1 is built from the parameters, a later page is loaded from the `next` link of the page before it. Whether there is a next
    * page is decided by that link, not by the number of features: a service may return fewer features than the limit (its maximum).
    * The attribute list treats a page shorter than the page size as the last page, so with a `next` link the page size is the number of
-   * features on the page. Without a `next` link and without `numberMatched`, the total is given, so a full last page also ends the
-   * list.
+   * features on the page. The last page gets the size of the page before it, so the paginator range follows on from that page.
+   * Without a `next` link and without `numberMatched`, the total is given, counted from the pages loaded, so a full last page also
+   * ends the list.
    */
   private getPage$(params: GetFeaturesParams): Observable<FeaturesResponseModel> {
     const layerId = params.layerId;
@@ -253,18 +264,23 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
         return this.getItemsForPage$(itemsParams, paging, page).pipe(
           map(response => {
             const nextLink = OgcApiFeaturesHelper.getNextLink(response.links, itemsUrl);
+            const features = OgcApiFeaturesDataSourceService.toFeatureModels(response.features, metadata, page);
+            const offset = paging.pageOffsets.get(page) ?? (page - 1) * limit;
             Array.from(paging.pageLinks.keys()).filter(p => p > page).forEach(p => paging.pageLinks.delete(p));
+            Array.from(paging.pageOffsets.keys()).filter(p => p > page).forEach(p => paging.pageOffsets.delete(p));
             if (nextLink) {
               paging.pageLinks.set(page + 1, nextLink);
+              paging.pageOffsets.set(page + 1, offset + features.length);
             }
-            const features = OgcApiFeaturesDataSourceService.toFeatureModels(response.features, metadata, page);
             paging.currentFeatures = features;
+            const previousOffset = paging.pageOffsets.get(page - 1);
+            const lastPageSize = previousOffset === undefined ? limit : offset - previousOffset;
             return {
               features,
               columnMetadata: this.getAttributeListColumns(layerId, metadata.layerDetails, features),
-              total: response.numberMatched ?? (nextLink ? null : (page - 1) * limit + features.length),
+              total: response.numberMatched ?? (nextLink ? null : offset + features.length),
               page,
-              pageSize: nextLink ? response.numberReturned ?? features.length : limit,
+              pageSize: nextLink ? features.length : lastPageSize,
               template: null,
             };
           }),
@@ -295,7 +311,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
   private getPaging(layerId: string, queryKey: string): LayerPaging {
     let paging = this.paging.get(layerId);
     if (!paging || paging.queryKey !== queryKey) {
-      paging = { queryKey, pageLinks: new Map(), currentFeatures: [] };
+      paging = { queryKey, pageLinks: new Map(), pageOffsets: new Map([[ 1, 0 ]]), currentFeatures: [] };
       this.paging.set(layerId, paging);
     }
     return paging;
@@ -353,7 +369,10 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
       ),
       this.ogcApiFeaturesService.getQueryables$(url, collectionId),
     ]).pipe(
-      map(([ conformance, collection, queryables ]) => {
+      switchMap(([ conformance, collection, queryables ]) => this.getCollectionCrs$(url, collection).pipe(
+        map(collectionCrs => ({ conformance, collectionCrs, queryables })),
+      )),
+      map(({ conformance, collectionCrs, queryables }) => {
         const conformsTo = conformance.conformsTo;
         const canFilter = [
           OGC_API_FEATURES_CONFORMANCE.FILTER,
@@ -367,8 +386,8 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
         const nonGeometryAttributes = layerDetails.attributes.filter(a => !AttributeTypeHelper.isGeometryType(a.type)).map(a => a.name);
         const crsUri = OgcApiFeaturesHelper.getCrsUri(projectionCode);
         const hasCrsPart = conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CRS);
-        const crsSupported = !!crsUri && (collection.crs
-          ? collection.crs.includes(crsUri)
+        const crsSupported = !!crsUri && (collectionCrs
+          ? collectionCrs.includes(crsUri)
           : !hasCrsPart && crsUri === OGC_API_CRS84);
         if (!crsSupported) {
           throw new DataSourceError(OgcApiFeaturesErrorHelper.CRS_NOT_SUPPORTED);
@@ -386,6 +405,20 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
           sortableAttributes: conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.SORTBY) ? nonGeometryAttributes : [],
         };
       }),
+    );
+  }
+
+  /**
+   * The CRS URIs of the collection, or undefined when it lists none. A collection may list `#/crs` for the CRS list of
+   * `/collections`, which is then added.
+   */
+  private getCollectionCrs$(url: string, collection: OgcApiCollectionModel): Observable<string[] | undefined> {
+    const crs = collection.crs;
+    if (!crs?.includes(OgcApiFeaturesDataSourceService.GLOBAL_CRS_REFERENCE)) {
+      return of(crs);
+    }
+    return this.ogcApiFeaturesService.getCollections$(url).pipe(
+      map(collections => [ ...crs.filter(c => c !== OgcApiFeaturesDataSourceService.GLOBAL_CRS_REFERENCE), ...(collections.crs ?? []) ]),
     );
   }
 

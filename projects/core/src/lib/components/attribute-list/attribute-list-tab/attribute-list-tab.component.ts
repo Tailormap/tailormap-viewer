@@ -22,13 +22,14 @@ export class AttributeListTabComponent {
   private attributeListManagerService = inject(AttributeListManagerService);
 
   /**
-   * What the source of the selected tab supports. Retrieved once per tab here, as both the toolbar and the content (table and filter
-   * dialog) need it.
+   * What the source of the selected tab supports. Retrieved here, as both the toolbar and the content (table and filter dialog) need
+   * it. Retrieved again when a load error appears or clears: a source may give no capabilities while its metadata fails to load,
+   * and the error clears when the data is loaded again.
    */
   public capabilities = toSignal(
     this.store$.select(selectSelectedTab).pipe(
-      map(tab => tab?.layerId ? { tabSourceId: tab.tabSourceId, layerId: tab.layerId } : null),
-      distinctUntilChanged((a, b) => a?.tabSourceId === b?.tabSourceId && a?.layerId === b?.layerId),
+      map(tab => tab?.layerId ? { tabSourceId: tab.tabSourceId, layerId: tab.layerId, loadingFailed: !!tab.loadingError } : null),
+      distinctUntilChanged((a, b) => a?.tabSourceId === b?.tabSourceId && a?.layerId === b?.layerId && a?.loadingFailed === b?.loadingFailed),
       switchMap(tab => tab
         ? this.attributeListManagerService.getCapabilities$(tab.tabSourceId, tab.layerId)
         : of(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES)),

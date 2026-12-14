@@ -213,6 +213,26 @@ describe('OgcApiFeaturesDataSourceService', () => {
       expect(req.request.params.get('bbox-crs')).toBe(RD);
     });
 
+    test('accepts a map CRS from the global CRS list when the collection lists #/crs', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getFeatures$(featureInfoParams));
+      flushMetadata(http, getOgcApiCollection({ crs: [ '#/crs', OGC_API_CRS84 ] }));
+      http.expectOne(`${URL}/collections`).flush({ collections: [], crs: [RD], links: [] });
+      const req = expectItemsRequest(http);
+      expect(req.request.params.get('crs')).toBe(RD);
+      req.flush(getOgcApiFeatureCollection());
+      expect(outcome.error).toBeUndefined();
+    });
+
+    test('refuses a map CRS that is neither in the collection nor in the global CRS list', () => {
+      const { service, http } = setup();
+      const outcome = subscribe(service.getFeatures$(featureInfoParams));
+      flushMetadata(http, getOgcApiCollection({ crs: ['#/crs'] }));
+      http.expectOne(`${URL}/collections`).flush({ collections: [], crs: [OGC_API_CRS84], links: [] });
+      http.expectNone(r => r.url.endsWith('/items'));
+      expectDataSourceError(outcome.error, 'This layer\'s feature service doesn\'t support the map projection.');
+    });
+
     test('makes no metadata requests after the first click', () => {
       const { service, http } = setup();
       subscribe(service.getFeatures$(featureInfoParams));
@@ -459,6 +479,46 @@ describe('OgcApiFeaturesDataSourceService', () => {
       http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 100));
       expect(page2.result?.total).toBe(200);
       expect(page2.result?.pageSize).toBe(100);
+    });
+
+    test('counts the total from the pages loaded when the service returns fewer features than the limit', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 10, 'p2'));
+      const page2 = subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 10, 'p3'));
+      expect(page2.result?.pageSize).toBe(10);
+      expect(page2.result?.total).toBeNull();
+      const page3 = subscribe(service.getFeatures$(pageParams(3)));
+      http.expectOne(`${ITEMS_URL}?cursor=p3`).flush(featurePage('c', 5));
+      expect(page3.result?.total).toBe(25);
+      expect(page3.result?.pageSize).toBe(10);
+    });
+
+    test('gives the last page the size of the page before it when the service returns fewer features than the limit', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 10, 'p2', 20));
+      const page2 = subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 10, undefined, 20));
+      expect(page2.result?.total).toBe(20);
+      expect(page2.result?.pageSize).toBe(10);
+    });
+
+    test('counts the total again after going back to an earlier page', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(pageParams(1)));
+      flushMetadata(http);
+      expectItemsRequest(http).flush(featurePage('a', 10, 'p2'));
+      subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 10, 'p3'));
+      subscribe(service.getFeatures$(pageParams(1)));
+      expectItemsRequest(http).flush(featurePage('a', 10, 'p2'));
+      const page2 = subscribe(service.getFeatures$(pageParams(2)));
+      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 7));
+      expect(page2.result?.total).toBe(17);
     });
 
     test('gives an error for a page after the last known page, without a request', () => {

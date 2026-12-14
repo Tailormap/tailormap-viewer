@@ -10,6 +10,7 @@ import { createDummyAttributeListTab } from '../state/mocks/attribute-list-state
 import { AttributeListManagerService } from '../services/attribute-list-manager.service';
 import { AttributeListDataService } from '../services/attribute-list-data.service';
 import { AttributeListCapabilitiesModel, DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
+import { attributeListStateKey, initialAttributeListState } from '../state/attribute-list.state';
 
 const sourceCapabilities: AttributeListCapabilitiesModel = {
   sortableAttributes: ['name'],
@@ -28,6 +29,7 @@ const setup = async () => {
     inputs: { id: tab.id },
     providers: [
       provideMockStore({
+        initialState: { [attributeListStateKey]: { ...initialAttributeListState, tabs: [tab] } },
         selectors: [
           { selector: selectSelectedTab, value: tab },
           { selector: selectAttributeListTab(tab.id), value: tab },
@@ -55,10 +57,27 @@ describe('AttributeListTabComponent', () => {
     expect(getCapabilitiesOf('tm-attribute-list-content')).toEqual(sourceCapabilities);
   });
 
-  it('gets the capabilities again only when another layer is selected', async () => {
+  it('gets the capabilities again when a load error appears or clears', async () => {
+    const { getCapabilities$, tab } = await setup();
+    const store = TestBed.inject(MockStore);
+    store.overrideSelector(selectSelectedTab, { ...tab, loadingError: 'Failed' });
+    store.refreshState();
+    expect(getCapabilities$).toHaveBeenCalledTimes(2);
+    store.overrideSelector(selectSelectedTab, { ...tab, loadingData: true });
+    store.refreshState();
+    expect(getCapabilities$).toHaveBeenCalledTimes(3);
+    store.overrideSelector(selectSelectedTab, { ...tab, loadingData: false });
+    store.refreshState();
+    expect(getCapabilities$).toHaveBeenCalledTimes(3);
+  });
+
+  it('gets the capabilities again when another layer is selected, not while loading without errors', async () => {
     const { getCapabilities$, getCapabilitiesOf, fixture, tab } = await setup();
     const store = TestBed.inject(MockStore);
     store.overrideSelector(selectSelectedTab, { ...tab, loadingData: true });
+    store.refreshState();
+    expect(getCapabilities$).toHaveBeenCalledTimes(1);
+    store.overrideSelector(selectSelectedTab, { ...tab, loadingData: false });
     store.refreshState();
     expect(getCapabilities$).toHaveBeenCalledTimes(1);
     store.overrideSelector(selectSelectedTab, { ...tab, id: '2', layerId: 'layer-2' });

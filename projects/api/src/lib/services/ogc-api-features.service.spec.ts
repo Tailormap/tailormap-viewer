@@ -6,6 +6,7 @@ import { OgcApiFeaturesService } from './ogc-api-features.service';
 import {
   getOgcApiCollection, getOgcApiConformance, getOgcApiFeature, getOgcApiFeatureCollection, getPdokGemeentegebiedQueryables,
 } from '../mock-data/ogc-api-features.mock-data';
+import { OGC_API_CRS84 } from '../models/ogc-api-features';
 
 const URL = 'https://example.com/ogc/v1';
 const RD = 'http://www.opengis.net/def/crs/EPSG/0/28992';
@@ -54,6 +55,15 @@ describe('OgcApiFeaturesService', () => {
     service.getConformance$(URL).subscribe(r => result = r);
     httpController.expectOne(`${URL}/conformance`).flush(getOgcApiConformance());
     expect(result).toEqual(getOgcApiConformance());
+  });
+
+  test('gets the collections, cached', () => {
+    service.getCollections$(URL).subscribe();
+    const req = httpController.expectOne(`${URL}/collections`);
+    expect(req.request.headers.get('Accept')).toBe('application/json');
+    req.flush({ collections: [], crs: [OGC_API_CRS84], links: [] });
+    service.getCollections$(URL).subscribe();
+    httpController.expectNone(`${URL}/collections`);
   });
 
   test('gets a collection with an encoded collection id, cached', () => {

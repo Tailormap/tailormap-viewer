@@ -2,7 +2,7 @@ import { inject, Service } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { catchError, Observable, of, shareReplay, throwError } from 'rxjs';
 import {
-  OgcApiCollectionModel, OgcApiConformanceModel, OgcApiFeatureCollectionModel, OgcApiFeatureModel, OgcApiGetItemsParams,
+  OgcApiCollectionModel, OgcApiCollectionsModel, OgcApiConformanceModel, OgcApiFeatureCollectionModel, OgcApiFeatureModel, OgcApiGetItemsParams,
   OgcApiQueryablesModel,
 } from '../models/ogc-api-features';
 
@@ -10,8 +10,9 @@ import {
  * Reads an OGC API - Features service directly from the browser, without credentials. Errors are passed on as the
  * `HttpErrorResponse`.
  *
- * Use `Accept` headers rather than `f=json`, because the `f` values differ per server. The metadata (conformance, collection,
- * queryables) is cached per URL for as long as the page is open; a failed request isn't cached, so the next use tries again.
+ * Use `Accept` headers rather than `f=json`, because the `f` values differ per server. The metadata (conformance, collections,
+ * collection, queryables) is cached per URL for as long as the page is open; a failed request isn't cached, so the next use tries
+ * again.
  */
 @Service()
 export class OgcApiFeaturesService {
@@ -25,6 +26,10 @@ export class OgcApiFeaturesService {
 
   public getConformance$(url: string): Observable<OgcApiConformanceModel> {
     return this.getCached$(`${url}/conformance`, OgcApiFeaturesService.JSON);
+  }
+
+  public getCollections$(url: string): Observable<OgcApiCollectionsModel> {
+    return this.getCached$(`${url}/collections`, OgcApiFeaturesService.JSON);
   }
 
   public getCollection$(url: string, collectionId: string): Observable<OgcApiCollectionModel> {

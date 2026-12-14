@@ -1,4 +1,5 @@
 export * from './ogc-api-collection.model';
+export * from './ogc-api-collections.model';
 export * from './ogc-api-conformance.model';
 export * from './ogc-api-feature-collection.model';
 export * from './ogc-api-features-conformance';

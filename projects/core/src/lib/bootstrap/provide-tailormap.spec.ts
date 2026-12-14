@@ -10,13 +10,13 @@ const isEnvironmentConfigProvider = (provider: unknown) =>
 
 describe('provideTailormap', () => {
 
-  test('puts the environment providers before the core', () => {
+  test('puts the environment providers after the core, so they can override core tokens', () => {
     const environmentProvider: Provider = { provide: ENVIRONMENT_TOKEN, useValue: 'devtools' };
     const providers = provideTailormap({ production: false, viewerBaseUrl: 'http://localhost:4200/app/', providers: [environmentProvider] });
     const coreIndex = providers.findIndex(isEnvironmentConfigProvider);
     expect(coreIndex).toBeGreaterThan(-1);
     expect(providers.indexOf(environmentProvider)).toBeGreaterThan(-1);
-    expect(providers.indexOf(environmentProvider)).toBeLessThan(coreIndex);
+    expect(providers.indexOf(environmentProvider)).toBeGreaterThan(coreIndex);
   });
 
   test('passes only production and viewerBaseUrl to the core', () => {
