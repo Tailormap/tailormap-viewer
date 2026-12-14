@@ -34,3 +34,20 @@ anything: remove the dependency or give it the same spec.
 | `eslint.config.factory.js` | `createTailormapEslintConfig({ rootDir: __dirname, projects: [...] }, ...extraConfigs)` in `eslint.config.js` |
 | `vitest-base.config.mjs` | re-export from the root `vitest-base.config.ts` (the Angular unit-test builder only looks for that name) |
 | `test-setup.mjs` | import from the root `test-setup.ts`, after the app polyfills |
+| `proxy.config.factory.js` | `proxy(remoteHost, localPort)` for each context in the dev server's `proxy.config.js`, see below |
+
+## Dev server proxy
+
+`proxy(remoteHost, localPort)` proxies to `https://<remoteHost>`, or to `http://127.0.0.1:<localPort>` with
+`PROXY_USE_LOCALHOST=true`. It rewrites the `Location` header of redirects (login and logout) and the absolute URLs in
+JSON responses (app logo, layer proxy and legend URLs), which the API builds from the remote host name, to the dev
+server. Put the more specific paths first:
+
+```js
+const { proxy } = require('@tailormap-viewer/setup/proxy.config.factory');
+
+module.exports = {
+  '/api/my-extension': proxy('my-extension.example.com', 8081),
+  '/api': proxy(process.env.PROXY_REMOTE || 'snapshot.tailormap.nl', 8080),
+};
+```

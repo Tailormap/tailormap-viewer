@@ -85,7 +85,7 @@ npm run analyze-bundle     # esbuild bundle stats
 
 Lint config: a single flat `eslint.config.js` at the repo root (ESLint 9 / `@angular-eslint/builder` v22 require flat config; there is no per-project `.eslintrc.js` anymore). It composes `eslint:recommended`, `typescript-eslint`, and `angular-eslint`'s recommended configs, then appends one block per library with that project's `parserOptions.project` tsconfigs and its `no-restricted-imports` rule. The shared rules live in `projects/setup/eslint.config.factory.js` (see Shared project setup below); `eslint.config.js` only lists the projects. `npx eslint <file>` now works directly since the flat config is auto-discovered, but prefer `ng lint` as shown above so results match CI.
 
-Note: the dev server proxies `/api` to `https://snapshot.tailormap.nl` by default (see `proxy.config.js`), so **no local backend or database is needed** for frontend work. Set `PROXY_USE_LOCALHOST=true` to point at a locally running tailormap-api.
+Note: the dev server proxies `/api` to `https://snapshot.tailormap.nl` by default (see `proxy.config.js`, `PROXY_REMOTE` for another host), so **no local backend or database is needed** for frontend work. Set `PROXY_USE_LOCALHOST=true` to point at a locally running tailormap-api.
 
 Before committing, run `npm run lint-fix` and `npm run test`.
 
