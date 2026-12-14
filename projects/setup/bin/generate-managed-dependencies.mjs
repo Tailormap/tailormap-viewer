@@ -17,15 +17,20 @@ const viewerOnly = new Set([
 
 const pick = (deps = {}) => Object.fromEntries(Object.entries(deps).filter(([ name ]) => !viewerOnly.has(name)));
 
-// The Tailormap libraries are released together with this package, so they get its exact version.
-const tailormapLibraries = Object.fromEntries([
+// The Tailormap libraries get the exact version in their own package.json: the version last published from this
+// checkout. Publishing all libraries bumps them before this package (the last library in tm-project.json), so they
+// get the same version; publishing only this package (a release candidate of the setup) keeps them at their release.
+const tailormapLibraries = Object.fromEntries(await Promise.all([
   '@tailormap-viewer/api',
   '@tailormap-viewer/shared',
   '@tailormap-viewer/map',
   '@tailormap-viewer/core',
   '@tailormap-admin/admin-api',
   '@tailormap-admin/admin-core',
-].map(name => [ name, setupPackageJson.version ]));
+].map(async name => {
+  const libraryPackageJson = JSON.parse(await readFile(new URL(`../${name.split('/')[1]}/package.json`, setupDir), 'utf8'));
+  return [ name, libraryPackageJson.version ];
+})));
 
 const managed = {
   version: setupPackageJson.version,
@@ -39,4 +44,4 @@ const managed = {
 };
 
 await writeFile(new URL('managed-dependencies.json', setupDir), JSON.stringify(managed, null, 2) + '\n');
-console.log(`Wrote managed-dependencies.json for ${setupPackageJson.name}@${setupPackageJson.version}`);
+console.log(`Wrote managed-dependencies.json for ${setupPackageJson.name}@${setupPackageJson.version}, Tailormap ${tailormapLibraries['@tailormap-viewer/core']}`);
