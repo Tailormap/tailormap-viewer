@@ -9,6 +9,13 @@ import { provideMockStore } from '@ngrx/store/testing';
 import { initialUserState, userStateKey } from '../../user/state/user.state';
 import { applicationStateKey, initialApplicationState } from '../state/application.state';
 import { AuthenticatedUserTestHelper } from '../../test-helpers/authenticated-user-test.helper';
+import { ConfigService } from '../../config/services/config.service';
+import { CrsInfoModel } from '../../coordinate-reference-systems/models/crs-info.model';
+
+const selectedCoordinateReferenceSystems: CrsInfoModel[] = [
+  { code: 'EPSG:28992', name: 'EPSG:28992 (Amersfoort / RD New)', type: 'projected', bounds: getBoundsModel() },
+  { code: 'EPSG:3857', name: 'EPSG:3857 (WGS 84 / Pseudo-Mercator)', type: 'projected' },
+];
 
 const setup = async (hasApp?: boolean, addAppToState?: boolean) => {
   const onUpdate = vi.fn();
@@ -28,6 +35,7 @@ const setup = async (hasApp?: boolean, addAppToState?: boolean) => {
     },
     providers: [
       { provide: TailormapAdminApiV1Service, useValue: { getGroups$: vi.fn(() => of([])) } },
+      { provide: ConfigService, useValue: { getSelectedCoordinateReferenceSystems$: () => of(selectedCoordinateReferenceSystems) } },
       AuthenticatedUserTestHelper.provideAuthenticatedUserServiceWithAdminUser(),
       provideMockStore({ initialState: {
         [userStateKey]: initialUserState,

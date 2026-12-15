@@ -2,7 +2,8 @@ import { Component, forwardRef, inject, input, output, signal, linkedSignal, eff
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { disabled, form, FormField } from '@angular/forms/signals';
 import { BoundsModel } from '@tailormap-viewer/api';
-import { AdminProjectionsHelper } from '../../../application/helpers/admin-projections-helper';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ConfigService } from '../../../config/services/config.service';
 import { ClipboardHelper, TooltipDirective } from '@tailormap-viewer/shared';
 import { MatLabel, MatFormField } from '@angular/material/form-field';
 import { MatButton } from '@angular/material/button';
@@ -49,6 +50,7 @@ const toFormValue = (bounds: BoundsModel | null): BoundsFormValue => {
 })
 export class BoundsFieldComponent implements ControlValueAccessor {
   private clipboard = inject(Clipboard);
+  private selectedProjections = toSignal(inject(ConfigService).getSelectedCoordinateReferenceSystems$(), { initialValue: [] });
 
   public bounds = input<BoundsModel | null>(null);
   public projection = input<string | null>(null);
@@ -115,7 +117,7 @@ export class BoundsFieldComponent implements ControlValueAccessor {
     if (!projection) {
       return;
     }
-    const bounds = AdminProjectionsHelper.find(projection)?.bounds;
+    const bounds = this.selectedProjections().find(p => p.code === projection)?.bounds;
     if (bounds) {
       this.formValue.set(toFormValue(bounds));
     }

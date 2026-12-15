@@ -22,6 +22,7 @@ import { selectForms, selectFormsForFeatureType, selectFormsLoadStatus } from '.
 import { FormService } from '../../form/services/form.service';
 import { selectSearchIndexesForFeatureType, selectSearchIndexesLoadStatus } from '../../search-index/state/search-index.selectors';
 import { SearchIndexService } from '../../search-index/services/search-index.service';
+import { ConfigService } from '../../config/services/config.service';
 import {
   ApplicationFeature, ApplicationFeatureSwitchService, BaseComponentTypeEnum, HiddenLayerFunctionality, Tileset3dStyle, WmsStyleModel,
 } from '@tailormap-viewer/api';
@@ -87,6 +88,7 @@ export class ApplicationLayerSettingsComponent implements OnInit, OnDestroy {
   private formService = inject(FormService);
   private searchIndexService = inject(SearchIndexService);
   private applicationFeatureSwitchService = inject(ApplicationFeatureSwitchService);
+  private configService = inject(ConfigService);
   private _node: TreeModel<AppTreeLayerNodeModel> | null = null;
   private _serviceLayer: ExtendedGeoServiceAndLayerModel | null = null;
   private prevNodeId?: string;
@@ -490,13 +492,14 @@ export class ApplicationLayerSettingsComponent implements OnInit, OnDestroy {
     if (!serviceLayer) {
       return of(null);
     }
-    return this.store$.select(selectGeoServiceLayersByGeoServiceId(serviceLayer.service.id))
-      .pipe(
-        take(1),
-        map(layersInService => {
-          return AdminProjectionsHelper.getProjectionAvailabilityForServiceLayer(serviceLayer.layer, layersInService);
-        }),
-      );
+    return combineLatest([
+      this.store$.select(selectGeoServiceLayersByGeoServiceId(serviceLayer.service.id)).pipe(take(1)),
+      this.configService.getSelectedCoordinateReferenceSystems$(),
+    ]).pipe(
+      map(([ layersInService, projections ]) => {
+        return AdminProjectionsHelper.getProjectionAvailabilityForServiceLayer(serviceLayer.layer, layersInService, projections);
+      }),
+    );
   }
 
   private getTileset3dStyleFromString(styleString?: string | null): Tileset3dStyle | null {

@@ -1,0 +1,69 @@
+import { describe, test, expect, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { CrsInfoModel } from '../models/crs-info.model';
+import { SelectedCoordinateReferenceSystemsComponent } from './selected-coordinate-reference-systems.component';
+
+const coordinateReferenceSystems: CrsInfoModel[] = [
+  { code: 'EPSG:28992', name: 'Amersfoort / RD New', type: 'projected', unit: 'm', areaOfUse: 'Netherlands - onshore.' },
+  { code: 'EPSG:3857', name: 'WGS 84 / Pseudo-Mercator', type: 'projected', unit: 'm', areaOfUse: 'World.' },
+];
+
+const setup = async (inputs: { coordinateReferenceSystems: CrsInfoModel[]; changed?: boolean; saving?: boolean }) => {
+  const remove = vi.fn();
+  const reorder = vi.fn();
+  const save = vi.fn();
+  const { fixture } = await render(SelectedCoordinateReferenceSystemsComponent, {
+    inputs,
+    on: { remove, reorder, save },
+  });
+  return { remove, reorder, save, component: fixture.componentInstance };
+};
+
+const getCodes = () => within(screen.getByRole('list')).getAllByRole('listitem')
+  .map(item => item.querySelector('.code')?.textContent?.trim());
+
+const getDropEvent = (previousIndex: number, currentIndex: number) =>
+  ({ previousIndex, currentIndex }) as CdkDragDrop<CrsInfoModel[]>;
+
+describe('SelectedCoordinateReferenceSystemsComponent', () => {
+
+  test('shows the selected coordinate reference systems in order', async () => {
+    await setup({ coordinateReferenceSystems });
+    expect(getCodes()).toEqual([ 'EPSG:28992', 'EPSG:3857' ]);
+    expect(screen.getByText('Amersfoort / RD New')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  test('shows a message when nothing is selected', async () => {
+    await setup({ coordinateReferenceSystems: [] });
+    expect(screen.getByText('No coordinate reference systems selected')).toBeInTheDocument();
+  });
+
+  test('emits reorder for a drop at another position', async () => {
+    const { reorder, component } = await setup({ coordinateReferenceSystems });
+    component.drop(getDropEvent(1, 1));
+    expect(reorder).not.toHaveBeenCalled();
+    component.drop(getDropEvent(1, 0));
+    expect(reorder).toHaveBeenCalledWith({ previousIndex: 1, currentIndex: 0 });
+  });
+
+  test('emits remove with the index of the coordinate reference system', async () => {
+    const { remove } = await setup({ coordinateReferenceSystems });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:3857 from the selection' }));
+    expect(remove).toHaveBeenCalledWith(1);
+  });
+
+  test('emits save when changed', async () => {
+    const { save } = await setup({ coordinateReferenceSystems, changed: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(save).toHaveBeenCalled();
+  });
+
+  test('disables save while saving', async () => {
+    await setup({ coordinateReferenceSystems, changed: true, saving: true });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+});

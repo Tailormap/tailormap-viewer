@@ -8,7 +8,7 @@ import {
 import { ExtendedFeatureSourceModel } from '../models/extended-feature-source.model';
 import { Store } from '@ngrx/store';
 import { selectDraftFeatureSource, selectFeatureSourceByFeatureTypeOriginalId } from '../state/catalog.selectors';
-import { AttachmentAttributeModel } from '@tailormap-viewer/api';
+import { AttachmentAttributeModel, CombinationListModel } from '@tailormap-viewer/api';
 import { MatDialogTitle, MatDialogContent, MatDialogActions } from '@angular/material/dialog';
 import { NgTemplateOutlet, AsyncPipe } from '@angular/common';
 import { FeatureTypeTemplateComponent } from '../feature-type-template/feature-type-template.component';
@@ -112,6 +112,7 @@ export class FeatureTypeFormComponent {
         attachmentAttributes: currentUpdatedValue?.settings?.attachmentAttributes || featureType.settings.attachmentAttributes || [],
         attributeOrder: currentUpdatedValue?.settings?.attributeOrder || featureType.settings.attributeOrder || [],
         template: currentUpdatedValue?.settings?.template || featureType.settings.template || undefined,
+        combinationLists: currentUpdatedValue?.settings?.combinationLists || featureType.settings.combinationLists || [],
       },
     };
     this.savingSubject.next(true);
@@ -181,6 +182,10 @@ export class FeatureTypeFormComponent {
 
   public attachmentAttributesChanged(attachmentAttributes: AttachmentAttributeModel[]) {
     this.updateSettings('attachmentAttributes', attachmentAttributes);
+  }
+
+  public combinationListsChanged(combinationLists: CombinationListModel[]) {
+    this.updateSettings('combinationLists', combinationLists);
   }
 
   private updateSettings(type: keyof FeatureTypeSettingsModel, value: any) {

@@ -11,6 +11,7 @@ import { provideApplication } from './application/application.providers';
 import { provideSearchIndex } from './search-index/search-index.providers';
 import { provideTasks } from './tasks/tasks.providers';
 import { provideOIDCConfiguration } from './oidc/oidc-configuration.providers';
+import { provideCoordinateReferenceSystems } from './coordinate-reference-systems/coordinate-reference-systems.providers';
 
 function initAdminCore() {
   const matIconRegistry = inject(MatIconRegistry);
@@ -42,6 +43,7 @@ export function provideAdminCore(): Array<Provider | EnvironmentProviders> {
     ...provideSearchIndex(),
     ...provideTasks(),
     ...provideOIDCConfiguration(),
+    ...provideCoordinateReferenceSystems(),
     provideAdminInitializer(initAdminCore),
   ];
 }

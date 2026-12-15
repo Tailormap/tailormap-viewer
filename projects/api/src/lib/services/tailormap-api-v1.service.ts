@@ -172,6 +172,10 @@ export class TailormapApiV1Service implements TailormapApiV1ServiceModel {
     return this.httpClient.get<ConfigResponseModel<T>>(`${TailormapApiConstants.BASE_URL}/config/${key}`);
   }
 
+  public getProjectionWKT$(projection: string): Observable<ConfigResponseModel<string>> {
+    return this.httpClient.get<ConfigResponseModel<string>>(`${TailormapApiConstants.BASE_URL}/projection/${projection}`);
+  }
+
   public search$(params: {
     applicationId: string;
     layerId: string;

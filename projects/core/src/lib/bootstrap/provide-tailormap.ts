@@ -39,7 +39,6 @@ export function provideTailormap(environment: TailormapEnvironment): Array<Provi
     provideZoneChangeDetection(),
     ...provideCore({
       production: environment.production,
-      viewerBaseUrl: environment.viewerBaseUrl,
     }),
     ...(environment.providers ?? []),
     provideHttpClient(withXhr(), withInterceptorsFromDi(), withXsrfConfiguration({

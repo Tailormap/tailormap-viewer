@@ -59,6 +59,7 @@
         <tm-select-field
           [formControl]="getControl(item.name)"
           [item]="item"
+          [combinationOptions]="item.inCombinationList ? (combinationOptions()[item.name] ?? []) : null"
           [layerId]="layerId"
           (clearUniqueValueCacheAfterSave)="clearUniqueValueCacheAfterSave.emit($event)"></tm-select-field>
       }

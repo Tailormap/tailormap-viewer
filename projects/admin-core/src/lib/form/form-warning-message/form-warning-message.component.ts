@@ -21,7 +21,7 @@ export class FormWarningMessageComponent implements OnChanges {
   @Input()
   public form: FormModel | null = null;
 
-  public warnings: FormFieldWarnings = { notShown: [], readOnly: [], requiredReadOnly: [] };
+  public warnings: FormFieldWarnings = { notShown: [], readOnly: [], requiredReadOnly: [], unusedCombinationLists: [] };
   public hasWarnings = false;
 
   public ngOnChanges() {

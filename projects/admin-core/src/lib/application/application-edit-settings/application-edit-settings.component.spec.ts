@@ -27,6 +27,7 @@ const setup = async (hasApplication: boolean, isDefaultApplication?: boolean) =>
   const configService = {
     getConfigValue$: vi.fn(() => of(isDefaultApplication ? 'app1' : '')),
     saveConfig$: vi.fn(() => of(null)),
+    getSelectedCoordinateReferenceSystems$: vi.fn(() => of([])),
   };
   await render(ApplicationEditSettingsComponent, {
     schemas: [CUSTOM_ELEMENTS_SCHEMA],

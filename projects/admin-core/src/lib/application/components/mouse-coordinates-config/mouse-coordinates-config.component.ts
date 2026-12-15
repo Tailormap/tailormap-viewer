@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Input, computed, inject } from '@angular/core';
 import {
   BaseComponentTypeEnum,
   MOUSE_COORDINATES_MAP_PROJECTION,
@@ -7,12 +7,12 @@ import {
   MouseCoordinatesFormat,
 } from '@tailormap-viewer/api';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
 import { nanoid } from 'nanoid';
 import { ComponentConfigurationService } from '../../services/component-configuration.service';
 import { ConfigurationComponentModel } from '../configuration-component.model';
-import { AdminProjectionsHelper } from '../../helpers/admin-projections-helper';
+import { ConfigService } from '../../../config/services/config.service';
 import { BaseComponentConfigComponent } from '../base-component-config/base-component-config.component';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
@@ -50,6 +50,7 @@ type DisplayFormType = FormGroup<{
 export class MouseCoordinatesConfigComponent implements ConfigurationComponentModel<MouseCoordinatesConfigModel> {
   private componentConfigService = inject(ComponentConfigurationService);
   private destroyRef = inject(DestroyRef);
+  private selectedProjections = toSignal(inject(ConfigService).getSelectedCoordinateReferenceSystems$(), { initialValue: [] });
 
   @Input()
   public type: BaseComponentTypeEnum | undefined;
@@ -73,14 +74,14 @@ export class MouseCoordinatesConfigComponent implements ConfigurationComponentMo
     displays: new FormArray<DisplayFormType>([]),
   });
 
-  public projections = [
+  public projections = computed(() => [
     {
       code: MOUSE_COORDINATES_MAP_PROJECTION,
       label: $localize `:@@admin-core.components.mouse-coordinates-map-crs:Map CRS`,
     },
     { code: 'EPSG:4326', label: 'EPSG:4326 (WGS84)' },
-    ...AdminProjectionsHelper.projections,
-  ];
+    ...this.selectedProjections().map(p => ({ code: p.code, label: p.name })),
+  ]);
 
   public get displayList() {
     return this.formGroup.get('displays') as FormArray<DisplayFormType>;

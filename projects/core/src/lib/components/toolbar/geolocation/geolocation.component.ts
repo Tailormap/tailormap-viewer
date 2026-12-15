@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal, DestroyRef } from '@angular/core';
-import { CoordinateHelper, MapService, ProjectionsHelper } from '@tailormap-viewer/map';
-import { Subject, take } from 'rxjs';
+import { CoordinateHelper, MapService } from '@tailormap-viewer/map';
+import { map, Subject, switchMap, take } from 'rxjs';
 import { BaseComponentTypeEnum, FeatureModel, GeolocationConfigModel } from '@tailormap-viewer/api';
 import { ApplicationStyleService } from '../../../services/application-style.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -10,6 +10,7 @@ import { SnackBarMessageComponent, SnackBarMessageOptionsModel, TooltipDirective
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+import { ProjectionService } from '../../../services/projection.service';
 
 @Component({
     selector: 'tm-geolocation',
@@ -25,6 +26,7 @@ import { MatIcon } from '@angular/material/icon';
 export class GeolocationComponent implements OnInit {
   private store$ = inject(Store);
   private mapService = inject(MapService);
+  private projectionService = inject(ProjectionService);
   private snackBar = inject(MatSnackBar);
 
   private destroyRef = inject(DestroyRef);
@@ -91,10 +93,12 @@ export class GeolocationComponent implements OnInit {
 
   private positionSuccess(pos: GeolocationPosition) {
     this.mapService.getProjectionCode$()
-      .pipe(take(1))
-      .subscribe(projectionCode => {
-          const location = ProjectionsHelper.projectCoordinates([ pos.coords.longitude, pos.coords.latitude ], 'EPSG:4326', projectionCode);
-
+      .pipe(
+        take(1),
+        switchMap(projectionCode => this.projectionService.projectCoordinates$([ pos.coords.longitude, pos.coords.latitude ], 'EPSG:4326', projectionCode)
+          .pipe(map(location => ({ projectionCode, location })))),
+      )
+      .subscribe(({ projectionCode, location }) => {
           const pointWkt = `POINT(${location[0]} ${location[1]})`;
           const circleWkt = CoordinateHelper.circleFromWGS84CoordinatesAndRadius([ pos.coords.longitude, pos.coords.latitude ], pos.coords.accuracy, projectionCode);
 

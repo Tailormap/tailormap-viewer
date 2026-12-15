@@ -1,0 +1,34 @@
+<h2 class="page-details-title" i18n="@@admin-core.coordinate-reference-systems.selected-title">Selected coordinate reference systems</h2>
+
+@if (coordinateReferenceSystems().length === 0) {
+  <p class="no-selection" i18n="@@admin-core.coordinate-reference-systems.no-selection">No coordinate reference systems selected</p>
+} @else {
+  <p i18n="@@admin-core.coordinate-reference-systems.selected-description">The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</p>
+  <ol #selectedList
+      class="selected-list"
+      cdkDropList
+      [cdkDropListData]="coordinateReferenceSystems()"
+      (cdkDropListDropped)="drop($event)"
+      i18n-aria-label="@@admin-core.coordinate-reference-systems.selected-title"
+      aria-label="Selected coordinate reference systems">
+    @for (crs of coordinateReferenceSystems(); track crs.code; let idx = $index) {
+      <li class="selected-item" cdkDrag cdkDragLockAxis="y">
+        <span class="code">{{ crs.code }}</span>
+        <span class="name">{{ crs.name }}</span>
+        <mat-icon class="drag-handle" cdkDragHandle svgIcon="reorder" aria-hidden="true"></mat-icon>
+        <button mat-icon-button
+                type="button"
+                class="remove-button"
+                (click)="remove.emit(idx)"
+                [matTooltip]="getRemoveLabel(crs.code)"
+                [attr.aria-label]="getRemoveLabel(crs.code)">
+          <mat-icon svgIcon="trash_filled"></mat-icon>
+        </button>
+      </li>
+    }
+  </ol>
+}
+
+<div class="page-details-actions">
+  <tm-admin-save-button [saving$]="saving$" [disabled]="!changed() || saving()" (save)="save.emit()"></tm-admin-save-button>
+</div>

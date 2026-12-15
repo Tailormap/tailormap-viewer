@@ -1161,6 +1161,10 @@
         <source>Insert feature type attribute</source>
         <target>Object attribuut invoegen</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.keep-password-hint" datatype="html">
+        <source>Leave empty to keep the current password</source>
+        <target>Laat leeg om het huidige wachtwoord te behouden</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.keywords" datatype="html">
         <source>Keywords (<x id="INTERPOLATION" equiv-text="{{ (getKeywords(layerKeywords$ | async)).length }}"/>)</source>
         <target>Trefwoorden (<x id="INTERPOLATION" equiv-text="{{ (getKeywords(layerKeywords$ | async)).length }}"/>)</target>
@@ -1893,6 +1897,74 @@
         <source>Snapping tooltip</source>
         <target>Snapping tooltip</target>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.area-of-use" datatype="html">
+        <source>Area of use</source>
+        <target>Toepassingsgebied</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.code" datatype="html">
+        <source>Code</source>
+        <target>Code</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.error-loading" datatype="html">
+        <source>Error while loading coordinate reference systems</source>
+        <target>Fout bij het laden van coördinaatreferentiesystemen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.filter" datatype="html">
+        <source>Filter on code or name</source>
+        <target>Filter op code of naam</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.name" datatype="html">
+        <source>Name</source>
+        <target>Naam</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.no-results" datatype="html">
+        <source>No coordinate reference systems found</source>
+        <target>Geen coördinaatreferentiesystemen gevonden</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.no-selection" datatype="html">
+        <source>No coordinate reference systems selected</source>
+        <target>Geen coördinaatreferentiesystemen geselecteerd</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.selected-description" datatype="html">
+        <source>The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</source>
+        <target>De volgende coördinaatreferentiesystemen zijn geselecteerd voor gebruik in Tailormap. Het eerste in de lijst wordt gebruikt als het standaard coördinaatreferentiesysteem.</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.remove" datatype="html">
+        <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
+        <target><x id="PH" equiv-text="code"/> uit de selectie verwijderen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
+        <source>Select page of coordinate reference systems</source>
+        <target>Selecteer pagina met coördinaatreferentiesystemen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.selected-title" datatype="html">
+        <source>Selected coordinate reference systems</source>
+        <target>Geselecteerde coördinaatreferentiesystemen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.title" datatype="html">
+        <source>Coordinate reference systems</source>
+        <target>Coördinaatreferentiesystemen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type" datatype="html">
+        <source>Type</source>
+        <target>Type</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-all" datatype="html">
+        <source>All</source>
+        <target>Alle</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-geographic" datatype="html">
+        <source>Geographic</source>
+        <target>Geografisch</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.type-projected" datatype="html">
+        <source>Projected</source>
+        <target>Geprojecteerd</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.unit" datatype="html">
+        <source>Unit</source>
+        <target>Eenheid</target>
+      </trans-unit>
       <trans-unit id="admin-core.copy-extent-to-clipboard" datatype="html">
         <source>Copy extent to clipboard</source>
         <target>Kopieer extent naar klembord</target>
@@ -1940,6 +2012,10 @@
       <trans-unit id="admin-core.form.choice-list-source-unique-values" datatype="html">
         <source>Unique values of the attribute</source>
         <target>Unieke waarden van het attribuut</target>
+      </trans-unit>
+      <trans-unit id="admin-core.form.combination-list-app-layer-note" datatype="html">
+        <source>Where an application layer hides an attribute of the list, the list is not used.</source>
+        <target>Waar een applicatielaag een attribuut van de lijst verbergt, wordt de lijst niet gebruikt.</target>
       </trans-unit>
       <trans-unit id="admin-core.form.control-type" datatype="html">
         <source>Edit control</source>
@@ -2097,6 +2173,10 @@
         <source>A form with this name already exists for this feature type.</source>
         <target>Er bestaat al een formulier met deze naam voor dit feature type.</target>
       </trans-unit>
+      <trans-unit id="admin-core.form.options-from-combination-list" datatype="html">
+        <source>Options from combination list (<x id="attributes" equiv-text="attributes"/>)</source>
+        <target>Opties uit combinatielijst (<x id="attributes" equiv-text="attributes"/>)</target>
+      </trans-unit>
       <trans-unit id="admin-core.form.read-only" datatype="html">
         <source>Read-only</source>
         <target>Alleen-lezen</target>
@@ -2112,6 +2192,10 @@
       <trans-unit id="admin-core.form.tab-label" datatype="html">
         <source>Tab label</source>
         <target>Label tabblad</target>
+      </trans-unit>
+      <trans-unit id="admin-core.form.unused-combination-lists" datatype="html">
+        <source>The following combination lists are not used in the viewer, because the attributes in parentheses are hidden or no longer exist in the feature type. Their fields use the control configured in the form. Give all attributes of a combination list the same settings.</source>
+        <target>De volgende combinatielijsten worden niet gebruikt in de viewer, omdat de attributen tussen haakjes verborgen zijn of niet meer bestaan in het feature type. Hun velden gebruiken de control die in het formulier is ingesteld. Geef alle attributen van een combinatielijst dezelfde instellingen.</target>
       </trans-unit>
       <trans-unit id="admin-core.form.value-list-label" datatype="html">
         <source>Label</source>
@@ -2232,6 +2316,10 @@
       <trans-unit id="admin-core.navigation.catalog" datatype="html">
         <source>Catalog</source>
         <target>Catalogus</target>
+      </trans-unit>
+      <trans-unit id="admin-core.navigation.coordinate-reference-systems" datatype="html">
+        <source>Coordinate reference systems</source>
+        <target>Coördinaatreferentiesystemen</target>
       </trans-unit>
       <trans-unit id="admin-core.navigation.forms" datatype="html">
         <source>Forms</source>

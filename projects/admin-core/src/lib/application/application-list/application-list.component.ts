@@ -10,8 +10,7 @@ import {
 } from '../state/application.selectors';
 import { LoadingStateEnum, ErrorMessageComponent, TooltipDirective } from '@tailormap-viewer/shared';
 import { ConfigService } from '../../config/services/config.service';
-import { ENVIRONMENT_CONFIG, EnvironmentConfigModel } from '@tailormap-viewer/api';
-import { APP_BASE_HREF, AsyncPipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { ApplicationService } from '../services/application.service';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatButton } from '@angular/material/button';
@@ -51,21 +50,9 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   public applicationsLoadStatus$: Observable<LoadingStateEnum> = of(LoadingStateEnum.INITIAL);
   public errorMessage$: Observable<string | undefined> = of(undefined);
 
-  public viewerBaseUrl: string;
   public filterTerm$ = this.store$.select(selectApplicationListFilter);
 
   private destroyed = new Subject();
-
-  constructor() {
-    const config = inject<EnvironmentConfigModel>(ENVIRONMENT_CONFIG);
-    const baseHref = inject(APP_BASE_HREF);
-
-    const urlPrefix = config.viewerBaseUrl.startsWith('http') ? '' : baseHref;
-    const viewerBaseUrl = config.viewerBaseUrl.startsWith('/') && urlPrefix.endsWith('/')
-      ? config.viewerBaseUrl.substring(1)
-      : config.viewerBaseUrl;
-    this.viewerBaseUrl = urlPrefix + viewerBaseUrl;
-  }
 
   public ngOnInit(): void {
     this.filter.valueChanges

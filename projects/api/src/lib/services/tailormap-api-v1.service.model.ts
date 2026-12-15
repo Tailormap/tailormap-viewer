@@ -94,6 +94,8 @@ export interface TailormapApiV1ServiceModel {
 
   getConfig$<T>(key: string): Observable<ConfigResponseModel<T>>;
 
+  getProjectionWKT$(projection: string): Observable<ConfigResponseModel<string>>;
+
   search$(params: {
     applicationId: string;
     layerId: string;

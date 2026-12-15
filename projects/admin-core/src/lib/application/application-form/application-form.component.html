@@ -26,9 +26,9 @@
     <mat-form-field>
       <mat-label i18n="@@admin-core.application.projection">Projection</mat-label>
       <mat-select formControlName="crs" placeholder="Projection" i18n-placeholder="@@admin-core.application.projection">
-        @for (projection of projections; track projection) {
+        @for (projection of projections(); track projection.code) {
           <mat-option [value]="projection.code">
-            {{ projection.label }}
+            {{ projection.name }}
           </mat-option>
         }
       </mat-select>

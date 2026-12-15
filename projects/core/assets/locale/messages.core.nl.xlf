@@ -630,6 +630,10 @@
         <source>Attachments</source>
         <target>Bijlagen</target>
       </trans-unit>
+      <trans-unit id="core.edit.combination-list-cleared" datatype="html">
+        <source>Cleared because they do not fit <x id="changedLabel" equiv-text="changedLabel"/>: <x id="clearedLabels" equiv-text="clearedLabels"/></source>
+        <target>Leeggemaakt omdat ze niet passen bij <x id="changedLabel" equiv-text="changedLabel"/>: <x id="clearedLabels" equiv-text="clearedLabels"/></target>
+      </trans-unit>
       <trans-unit id="core.edit.copy-from-other-layer" datatype="html">
         <source>Copy from other layer</source>
         <target>Kopiëren van andere laag</target>

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/angular';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { StreetviewComponent } from './streetview.component';
 import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
+import { projectionServiceProvider } from '../../../test-helpers/projection-service.mock';
 
 describe('StreetviewComponent', () => {
 
@@ -11,7 +12,7 @@ describe('StreetviewComponent', () => {
     await render(StreetviewComponent, {
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [],
-      providers: [mapServiceMock.provider],
+      providers: [ mapServiceMock.provider, projectionServiceProvider ],
     });
     expect(mapServiceMock.createTool$).toHaveBeenCalled();
     expect(mapServiceMock.mapService.getProjectionCode$).toHaveBeenCalled();

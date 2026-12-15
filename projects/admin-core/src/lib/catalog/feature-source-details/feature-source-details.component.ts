@@ -82,7 +82,8 @@ export class FeatureSourceDetailsComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroyed))
       .subscribe(updatedSource => {
         if (updatedSource) {
-          this.checkToRefresh(featureSource, updatedSource);
+          // The API never returns passwords, so check whether a new password was sent
+          this.checkToRefresh(featureSource, updatedSource, !!this.updatedFeatureSource?.authentication?.password);
           this.adminSnackbarService.showMessage($localize `:@@admin-core.catalog.feature-source-updated:Feature source updated`);
           this.updatedFeatureSource = null;
         }
@@ -97,15 +98,14 @@ export class FeatureSourceDetailsComponent implements OnInit, OnDestroy {
     return featureSource.protocol !== FeatureSourceProtocolEnum.OGCAPIFEATURES;
   }
 
-  private checkToRefresh(featureSource: FeatureSourceModel, updatedFeatureSource?: FeatureSourceModel) {
-    if (!updatedFeatureSource || !this.canRefresh(featureSource) || !FormHelper.someValuesChanged([
+  private checkToRefresh(featureSource: FeatureSourceModel, updatedFeatureSource: FeatureSourceModel | undefined, passwordChanged: boolean) {
+    if (!updatedFeatureSource || !passwordChanged || !this.canRefresh(featureSource) && !FormHelper.someValuesChanged([
       [ featureSource.url, updatedFeatureSource.url ],
       [ featureSource.jdbcConnection?.host, updatedFeatureSource.jdbcConnection?.host ],
       [ featureSource.jdbcConnection?.database, updatedFeatureSource.jdbcConnection?.database ],
       [ featureSource.jdbcConnection?.schema, updatedFeatureSource.jdbcConnection?.schema ],
       [ featureSource.jdbcConnection?.port, updatedFeatureSource.jdbcConnection?.port ],
       [ featureSource.authentication?.username, updatedFeatureSource.authentication?.username ],
-      [ featureSource.authentication?.password, updatedFeatureSource.authentication?.password ],
     ])) {
       return;
     }

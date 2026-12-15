@@ -4,6 +4,7 @@ import { GeolocationComponent } from './geolocation.component';
 import { LoadingStateEnum } from '@tailormap-viewer/shared';
 import userEvent from '@testing-library/user-event';
 import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
+import { projectionServiceProvider } from '../../../test-helpers/projection-service.mock';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectComponentsConfig, selectViewerLoadingState } from '../../../state/core.selectors';
 
@@ -34,6 +35,7 @@ describe('GeolocationComponent', () => {
     await render(GeolocationComponent, {
       providers: [
         mapService.provider,
+        projectionServiceProvider,
         provideMockStore({
           selectors: [
             { selector: selectComponentsConfig, value: [] },

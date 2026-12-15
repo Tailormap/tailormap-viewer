@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { MapClickToolConfigModel, MapClickToolModel, MapService, ProjectionsHelper, ToolTypeEnum } from '@tailormap-viewer/map';
+import { MapClickToolConfigModel, MapClickToolModel, MapService, ToolTypeEnum } from '@tailormap-viewer/map';
 import { selectComponentsConfigForType, selectComponentTitle } from '../../../state/core.selectors';
 import { BaseComponentTypeEnum, CoordinateLinkWindowConfigModel, CoordinateLinkWindowConfigUrlModel } from '@tailormap-viewer/api';
-import { combineLatest, filter, map, Observable, of, switchMap, tap } from 'rxjs';
+import { combineLatest, filter, firstValueFrom, map, Observable, of, switchMap, tap } from 'rxjs';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { take, withLatestFrom } from 'rxjs/operators';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -19,6 +19,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatSelectionList, MatListOption, MatListItemIcon, MatListItemTitle } from '@angular/material/list';
 import { AsyncPipe } from '@angular/common';
+import { ProjectionService } from '../../../services/projection.service';
 
 @Component({
     selector: 'tm-coordinate-link-window',
@@ -45,6 +46,7 @@ import { AsyncPipe } from '@angular/common';
 export class CoordinateLinkWindowComponent implements OnInit, OnDestroy {
   private store$ = inject(Store);
   private mapService = inject(MapService);
+  private projectionService = inject(ProjectionService);
   private destroyRef = inject(DestroyRef);
   private componentRegistrationService = inject(ComponentRegistrationService);
   private menubarService = inject(MenubarService);
@@ -149,9 +151,10 @@ export class CoordinateLinkWindowComponent implements OnInit, OnDestroy {
             return of(mapCoordinates);
           }
           return this.mapService.getProjectionCode$()
-            .pipe(take(1), map(mapProjection => {
-              return ProjectionsHelper.projectCoordinates(mapCoordinates, mapProjection, currentUrl.projection);
-            }));
+            .pipe(
+              take(1),
+              switchMap(mapProjection => this.projectionService.projectCoordinates$(mapCoordinates, mapProjection, currentUrl.projection)),
+            );
         }),
       ).subscribe(coordinates => {
         const currentUrl = this.urlControl.value;
@@ -183,17 +186,18 @@ export class CoordinateLinkWindowComponent implements OnInit, OnDestroy {
     return new Promise((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          const [ x, y ] = ProjectionsHelper.projectCoordinates(
+          firstValueFrom(this.projectionService.projectCoordinates$(
             [ pos.coords.longitude, pos.coords.latitude ],
             'EPSG:4326',
             projection,
-          );
-          const result = url
-            .replace(/\[GPS-X]/i, `${x}`)
-            .replace(/\[GPS-Y]/i, `${y}`)
-            .replace(/\[GPS-lat]/i, `${pos.coords.latitude}`)
-            .replace(/\[GPS-lon]/i, `${pos.coords.longitude}`);
-          resolve(result);
+          )).then(([ x, y ]) => {
+            const result = url
+              .replace(/\[GPS-X]/i, `${x}`)
+              .replace(/\[GPS-Y]/i, `${y}`)
+              .replace(/\[GPS-lat]/i, `${pos.coords.latitude}`)
+              .replace(/\[GPS-lon]/i, `${pos.coords.longitude}`);
+            resolve(result);
+          }).catch((err: Error) => reject(err.message));
         },
         (err) => {
           reject(err.message);

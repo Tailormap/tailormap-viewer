@@ -15,12 +15,16 @@ export class ProjectionsHelper {
     register(Proj4Helper.proj4);
   }
 
+  public static isRegistered(projection: string): boolean {
+    return !!Proj4Helper.proj4.defs(projection);
+  }
+
+  /**
+   * Check that a projection is registered. To fetch and register a projection that is not registered yet from the API,
+   * use ProjectionService.ensureProjection$() of the core module.
+   */
   public static ensureProjection(projection: string) {
-    if (!Proj4Helper.proj4.defs(projection)) {
-      // TODO this can call out to the API to fetch the definition for a projection and register it if it is not registered,
-      //      but for now we just throw an error.
-      //      The API will be created as part of https://b3partners.atlassian.net/browse/HTM-2456 after the API is
-      //      built, see https://b3partners.atlassian.net/browse/HTM-2455
+    if (!ProjectionsHelper.isRegistered(projection)) {
       throw new Error(`Projection "${projection}" is not registered in proj4`);
     }
   }

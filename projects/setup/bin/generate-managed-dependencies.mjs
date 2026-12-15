@@ -17,15 +17,24 @@ const viewerOnly = new Set([
 
 const pick = (deps = {}) => Object.fromEntries(Object.entries(deps).filter(([ name ]) => !viewerOnly.has(name)));
 
-// The Tailormap libraries are released together with this package, so they get its exact version.
-const tailormapLibraries = Object.fromEntries([
+// The Tailormap libraries are released together with this package, so they get its exact version. Publishing all
+// libraries bumps them before this package (the last library in tm-project.json); refuse to pack when one has another
+// version, such as when publishing only this package, which would pin library versions that don't exist.
+const tailormapLibraries = Object.fromEntries(await Promise.all([
   '@tailormap-viewer/api',
   '@tailormap-viewer/shared',
   '@tailormap-viewer/map',
   '@tailormap-viewer/core',
   '@tailormap-admin/admin-api',
   '@tailormap-admin/admin-core',
-].map(name => [ name, setupPackageJson.version ]));
+].map(async name => {
+  const libraryPackageJson = JSON.parse(await readFile(new URL(`../${name.split('/')[1]}/package.json`, setupDir), 'utf8'));
+  if (libraryPackageJson.version !== setupPackageJson.version) {
+    console.error(`${name} has version ${libraryPackageJson.version}, not ${setupPackageJson.version}: publish all libraries together (npm run release-packages), not ${setupPackageJson.name} on its own.`);
+    process.exit(1);
+  }
+  return [ name, setupPackageJson.version ];
+})));
 
 const managed = {
   version: setupPackageJson.version,

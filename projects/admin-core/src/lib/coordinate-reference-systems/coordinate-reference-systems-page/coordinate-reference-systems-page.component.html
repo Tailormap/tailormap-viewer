@@ -1,0 +1,11 @@
+<tm-admin-selected-coordinate-reference-systems class="selected"
+                                               [coordinateReferenceSystems]="coordinateReferenceSystems()"
+                                               [changed]="changed()"
+                                               [saving]="saving()"
+                                               (remove)="remove($event)"
+                                               (reorder)="reorder($event)"
+                                               (save)="save()"></tm-admin-selected-coordinate-reference-systems>
+
+<tm-admin-coordinate-reference-system-list class="list"
+                                           [selectedCodes]="selectedCodes()"
+                                           (addToSelection)="add($event)"></tm-admin-coordinate-reference-system-list>

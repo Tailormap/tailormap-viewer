@@ -6,7 +6,7 @@ released together with the `@tailormap-viewer/*` libraries.
 ## Upgrading a workspace
 
 ```bash
-npm install -D -E @tailormap-viewer/setup@latest
+npm install -D -E --prefer-online @tailormap-viewer/setup@latest
 npx tm-upgrade
 npm update
 ```
@@ -19,6 +19,10 @@ lock file. Prefer it over deleting `package-lock.json`, which re-resolves the wh
 Angular, the build, lint and test tooling, and everything else the viewer uses. Dependencies the workspace adds itself
 are left alone. The managed names are recorded per section (`dependencies`, `devDependencies`, `overrides`) in
 `tm-project.json`, so an entry Tailormap drops from a section is removed again.
+
+The Tailormap libraries get the version of this package, so it is always published together with all libraries
+(`npm run release-packages`, also for a release candidate to try a change in this setup). Packing it refuses a library
+with another version.
 
 npm refuses an override for a package that is also a direct dependency with a different spec (`EOVERRIDE`). When one
 of Tailormap's overrides collides with a dependency of the workspace like that, `tm-upgrade` stops without changing
@@ -34,3 +38,31 @@ anything: remove the dependency or give it the same spec.
 | `eslint.config.factory.js` | `createTailormapEslintConfig({ rootDir: __dirname, projects: [...] }, ...extraConfigs)` in `eslint.config.js` |
 | `vitest-base.config.mjs` | re-export from the root `vitest-base.config.ts` (the Angular unit-test builder only looks for that name) |
 | `test-setup.mjs` | import from the root `test-setup.ts`, after the app polyfills |
+| `proxy.config.factory.js` | `proxy(remoteHost, localPort)` for each context in the dev server's `proxy.config.js`, see below |
+
+## Agent instructions
+
+`AGENTS.md` holds instructions for coding agents that apply to every Tailormap workspace (conventions, upgrading,
+viewer runtime behavior, testing). Import it from the workspace's own `AGENTS.md` or `CLAUDE.md`:
+
+```markdown
+@node_modules/@tailormap-viewer/setup/AGENTS.md
+```
+
+Claude Code follows `@` imports; for other agents, point to the file in the workspace's instructions.
+
+## Dev server proxy
+
+`proxy(remoteHost, localPort)` proxies to `https://<remoteHost>`, or to `http://127.0.0.1:<localPort>` with
+`PROXY_USE_LOCALHOST=true`. It rewrites the `Location` header of redirects (login and logout) and the absolute URLs in
+JSON responses (app logo, layer proxy and legend URLs), which the API builds from the remote host name, to the dev
+server. Put the more specific paths first:
+
+```js
+const { proxy } = require('@tailormap-viewer/setup/proxy.config.factory');
+
+module.exports = {
+  '/api/my-extension': proxy('my-extension.example.com', 8081),
+  '/api': proxy(process.env.PROXY_REMOTE || 'snapshot.tailormap.nl', 8080),
+};
+```
