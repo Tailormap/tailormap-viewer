@@ -1,5 +1,9 @@
+/* Takes the width it gets instead of the width of its content: a wide section (a table, unwrapped text, even when it is cut off)
+   would otherwise widen the page through the flex and grid containers of the expansion panels. A section with wide content
+   makes it scroll itself. */
 :host {
   display: block;
+  contain: inline-size;
 }
 
 .toolbar {
