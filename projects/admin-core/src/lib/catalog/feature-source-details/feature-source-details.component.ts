@@ -99,7 +99,7 @@ export class FeatureSourceDetailsComponent implements OnInit, OnDestroy {
   }
 
   private checkToRefresh(featureSource: FeatureSourceModel, updatedFeatureSource: FeatureSourceModel | undefined, passwordChanged: boolean) {
-    if (!updatedFeatureSource || !passwordChanged || !this.canRefresh(featureSource) && !FormHelper.someValuesChanged([
+    if (!updatedFeatureSource || !this.canRefresh(featureSource) || !passwordChanged && !FormHelper.someValuesChanged([
       [ featureSource.url, updatedFeatureSource.url ],
       [ featureSource.jdbcConnection?.host, updatedFeatureSource.jdbcConnection?.host ],
       [ featureSource.jdbcConnection?.database, updatedFeatureSource.jdbcConnection?.database ],
