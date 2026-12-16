@@ -13,8 +13,8 @@ export interface TailormapEnvironment extends EnvironmentConfigModel {
 }
 
 /**
- * All application providers a Tailormap application needs: zone change detection, the viewer core, the environment's
- * providers and the HTTP client with the XSRF settings of the Tailormap API. An app's main.ts is then:
+ * All application providers a Tailormap application needs: zone change detection, the environment's providers,
+ * the viewer core and the HTTP client with the XSRF settings of the Tailormap API. An app's main.ts is then:
  *
  * ```ts
  * bootstrapApplication(TailormapRootComponent, {
@@ -28,11 +28,6 @@ export interface TailormapEnvironment extends EnvironmentConfigModel {
  * main.ts keeps the `bootstrapApplication()` call with a literal `providers` array, because `ng add` of an extension
  * library (`addRootProvider()` from `@schematics/angular`) adds its `provideX()` call there. Extension providers come
  * after this one, so for a single-value token an extension overrides the core.
- *
- * The environment's providers come after the core for the same reason: `provideStoreDevtools()` only connects to the
- * Redux DevTools extension if it overrides the `StateObservable` and `ReducerManagerDispatcher` tokens that
- * `provideStore()` in the core provides, and libraries linked with `tm-link-libraries` must be able to override the
- * core like an extension added with `ng add`.
  */
 export function provideTailormap(environment: TailormapEnvironment): Array<Provider | EnvironmentProviders> {
   return [
