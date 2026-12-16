@@ -1,0 +1,3 @@
+<tm-admin-feature-type-attachment-attributes [attachmentAttributes]="featureTypeSettingsService.settings().attachmentAttributes ?? []"
+                                             (attachmentAttributesChange)="attachmentAttributesChanged($event)"
+                                             (validChange)="validChanged($event)"></tm-admin-feature-type-attachment-attributes>

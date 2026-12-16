@@ -1,7 +1,9 @@
 <div class="attributes-wrapper">
 
   <mat-card class="attributes-table">
-    <mat-card-title i18n="@@admin-core.catalog.attributes">Attributes</mat-card-title>
+    @if (showTitle) {
+      <mat-card-title i18n="@@admin-core.catalog.attributes">Attributes</mat-card-title>
+    }
     <mat-card-content>
       <form [formGroup]="aliasForm">
         <mat-table
@@ -124,17 +126,5 @@
       }
     </mat-card-content>
   </mat-card>
-
-  @if (writable && showFullSettings) {
-    <div class="attachments-attributes">
-      <mat-card>
-        <mat-card-title i18n="@@admin-core.catalog.attachment-attributes">Attachment attributes</mat-card-title>
-        <mat-card-content>
-          <tm-admin-feature-type-attachment-attributes (attachmentAttributesChange)="onAttachmentAttributesChanged($event)"
-                                                       [attachmentAttributes]="attachmentAttributes"></tm-admin-feature-type-attachment-attributes>
-        </mat-card-content>
-      </mat-card>
-    </div>
-  }
 
 </div>

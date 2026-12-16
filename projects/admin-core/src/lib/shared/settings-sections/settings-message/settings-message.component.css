@@ -1,0 +1,43 @@
+:host {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--message-border-color);
+  border-radius: 2px;
+  background-color: var(--message-background-color);
+  color: var(--message-color);
+  line-height: 1.5em;
+}
+
+:host(.settings-message--info) {
+  --message-color: var(--info-color);
+  --message-border-color: var(--info-border-color);
+  --message-background-color: var(--info-background-color);
+  --message-icon-color: var(--info-color);
+}
+
+:host(.settings-message--warning) {
+  --message-color: #4d3300;
+  --message-border-color: #e8c26a;
+  --message-background-color: #fff6e0;
+  --message-icon-color: #9a5b00;
+}
+
+:host(.settings-message--error) {
+  --message-color: #6b1414;
+  --message-border-color: var(--error-color-0_5);
+  --message-background-color: #fdeded;
+  --message-icon-color: var(--error-color);
+}
+
+.settings-message__icon {
+  flex: 0 0 24px;
+  color: var(--message-icon-color);
+}
+
+.settings-message__content {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0;
+}

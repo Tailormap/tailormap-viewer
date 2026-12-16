@@ -1,0 +1,51 @@
+@if (sections().length > 1) {
+  <div class="toolbar" style="display: flex; justify-content: flex-end">
+    @if (isAnyExpanded()) {
+      <button mat-icon-button type="button" [tmTooltip]="collapseAllLabel" [attr.aria-label]="collapseAllLabel" (click)="collapseAll()">
+        <mat-icon svgIcon="collapse_all"></mat-icon>
+      </button>
+    } @else {
+      <button mat-icon-button type="button" [tmTooltip]="expandAllLabel" [attr.aria-label]="expandAllLabel" (click)="expandAll()">
+        <mat-icon svgIcon="expand_all"></mat-icon>
+      </button>
+    }
+  </div>
+}
+<mat-accordion multi class="settings-sections">
+  @for (section of sections(); track section.registration.type) {
+    <mat-expansion-panel [attr.data-section]="section.registration.type"
+                         [expanded]="isExpanded(section.registration.type)"
+                         (expandedChange)="setExpanded(section.registration.type, $event)">
+      <mat-expansion-panel-header>
+        <mat-panel-title class="section-title">{{ section.registration.title }}</mat-panel-title>
+        <mat-panel-description class="section-summary">
+          <span class="problem-slot">
+            @if (section.worstProblem) {
+              <mat-icon svgIcon="admin_warning"
+                        [class]="'problem-icon problem-icon--' + section.worstProblem"
+                        [tmTooltip]="section.problemsTooltip"
+                        role="img"
+                        [attr.aria-label]="section.problemsTooltip"></mat-icon>
+            }
+          </span>
+          <span class="summary-text" [tmTooltip]="section.summary.text">{{ section.summary.text }}</span>
+          @if (section.summary.icons?.length) {
+            <span class="summary-icons">
+              @for (icon of section.summary.icons; track $index) {
+                <mat-icon [svgIcon]="icon.svgIcon"
+                          [style.color]="icon.color"
+                          [tmTooltip]="icon.label"
+                          role="img"
+                          [attr.aria-label]="icon.label"></mat-icon>
+              }
+            </span>
+          }
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+      <ng-template matExpansionPanelContent>
+        <tm-admin-settings-problems [problems]="section.summary.problems"></tm-admin-settings-problems>
+        <ng-container *ngComponentOutlet="section.registration.component"></ng-container>
+      </ng-template>
+    </mat-expansion-panel>
+  }
+</mat-accordion>

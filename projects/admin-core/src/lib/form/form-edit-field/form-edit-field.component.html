@@ -12,7 +12,14 @@
             />
         </mat-form-field>
         @if (combinationListInfo) {
-          <tm-info-message class="combination-list-info">{{ combinationListInfo }}</tm-info-message>
+          <tm-info-message class="combination-list-info">
+            {{ combinationListInfo }}
+            @if (hasCombinationListsSection()) {
+              <div>
+                <button mat-stroked-button type="button" (click)="openCombinationLists()" i18n="@@admin-core.form.show-combination-lists">Show combination lists</button>
+              </div>
+            }
+          </tm-info-message>
         } @else {
           <mat-form-field>
             <mat-label i18n="@@admin-core.form.control-type">Edit control</mat-label>

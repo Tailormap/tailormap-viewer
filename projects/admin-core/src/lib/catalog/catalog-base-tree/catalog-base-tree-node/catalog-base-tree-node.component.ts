@@ -4,7 +4,7 @@ import { CatalogTreeModelTypeEnum } from '../../models/catalog-tree-model-type.e
 import { CatalogTreeHelper } from '../../helpers/catalog-tree.helper';
 import { ExtendedFeatureTypeModel } from '../../models/extended-feature-type.model';
 import { GeoServiceProtocolEnum } from '@tailormap-admin/admin-api';
-import { RouterLink } from '@angular/router';
+import { QueryParamsHandling, RouterLink } from '@angular/router';
 import { MatIcon } from '@angular/material/icon';
 import { TooltipDirective } from '@tailormap-viewer/shared';
 
@@ -69,6 +69,10 @@ export class CatalogBaseTreeNodeComponent {
 
   @Input()
   public link: string | null = null;
+
+  /** 'preserve' keeps page state such as the expanded settings sections when moving to another node. */
+  @Input()
+  public linkQueryParamsHandling: QueryParamsHandling | null = null;
 
   private static getNodeIcon(node: CatalogTreeModel | null) {
     if (!node || !node.metadata || !node.type) {

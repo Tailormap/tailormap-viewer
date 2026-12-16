@@ -51,6 +51,8 @@ export class FeatureTypeAttachmentAttributesComponent {
 
   public attachmentAttributes = input<AttachmentAttributeModel[]>([]);
   public attachmentAttributesChange = output<AttachmentAttributeModel[]>();
+  /** Changes are only emitted while the form is valid, so whoever saves them must know when it isn't. */
+  public validChange = output<boolean>();
 
   public globalMaxFileSizeMB = toSignal(this.adminApiService.getServerConfig$().pipe(
     map(config => Math.round(config.multipart.maxFileSize / 1024 / 1024))));
@@ -76,6 +78,10 @@ export class FeatureTypeAttachmentAttributesComponent {
     this.attributes.valueChanges
       .pipe(debounceTime(100), takeUntilDestroyed())
       .subscribe(() => this.revalidateAttributeNames());
+
+    this.attachmentForm.statusChanges
+      .pipe(map(() => this.isValid()), takeUntilDestroyed())
+      .subscribe(valid => this.validChange.emit(valid));
 
     effect(() => {
       const inputData = this.attachmentAttributes();
@@ -215,8 +221,16 @@ export class FeatureTypeAttachmentAttributesComponent {
     }
   }
 
+  /**
+   * Whether the rows are valid, apart from rows without a name: those are left out when saving, like the empty row that
+   * is shown when there are no attachment attributes yet.
+   */
+  private isValid(): boolean {
+    return this.attributes.controls.every(row => row.valid || !`${row.get('attributeName')?.value ?? ''}`.trim());
+  }
+
   private emitChanges(): void {
-    if (!this.attachmentForm.valid) {
+    if (!this.isValid()) {
       return;
     }
     const formData: AttachmentAttributeModel[] = this.attributes.value;

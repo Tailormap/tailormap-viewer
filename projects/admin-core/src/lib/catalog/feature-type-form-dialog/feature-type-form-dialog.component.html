@@ -1,6 +1,7 @@
 @if (data.featureType) {
   <tm-admin-feature-type-form [featureType]="data.featureType"
     [dialogLayout]="true"
+    [expandedSections]="expandedSections"
     (featureTypeUpdated)="saved($event)"
   (cancelled)="cancelled()"></tm-admin-feature-type-form>
 }

@@ -17,6 +17,11 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton, MatButton } from '@angular/material/button';
 import { AutoFocusDirective, InfoMessageComponent } from '@tailormap-viewer/shared';
+import { MatDialog } from '@angular/material/dialog';
+import { SettingsSectionRegistryService } from '../../shared/settings-sections/settings-section-registry.service';
+import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
+import { FeatureTypeFormDialogComponent } from '../../catalog/feature-type-form-dialog/feature-type-form-dialog.component';
+import { FEATURE_TYPE_SETTINGS_FORM, FeatureTypeSettingsSectionEnum } from '../../catalog/feature-type-sections/feature-type-settings-form';
 
 type ValueListFormType = FormGroup<{ value: FormControl<string>; label: FormControl<string> }>;
 
@@ -47,6 +52,11 @@ export class FormEditFieldComponent implements OnInit, OnDestroy {
   private store$ = inject(Store);
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
+  private dialog = inject(MatDialog);
+  private adminSnackbarService = inject(AdminSnackbarService);
+
+  public hasCombinationListsSection = inject(SettingsSectionRegistryService)
+    .hasSection(FEATURE_TYPE_SETTINGS_FORM, FeatureTypeSettingsSectionEnum.COMBINATION_LISTS);
 
 
   @Input({ required: true })
@@ -65,6 +75,21 @@ export class FormEditFieldComponent implements OnInit, OnDestroy {
 
   /** Set when the options of the field come from combination lists, which replace the control and choice list settings. */
   public combinationListInfo: string | null = null;
+
+  /** Opens the feature type settings with only the combination lists section expanded. */
+  public openCombinationLists() {
+    if (!this.featureType) {
+      return;
+    }
+    FeatureTypeFormDialogComponent.open(this.dialog, {
+      featureType: this.featureType,
+      expandedSection: FeatureTypeSettingsSectionEnum.COMBINATION_LISTS,
+    }).afterClosed().subscribe(updatedFeatureType => {
+      if (updatedFeatureType) {
+        this.adminSnackbarService.showMessage($localize `:@@admin-core.feature-type-settings-updated:Feature type settings updated`);
+      }
+    });
+  }
 
   public choiceListSources = [
     { value: ChoiceListSourceEnum.LIST, label: $localize `:@@admin-core.form.choice-list-source-list:Values from the list` },

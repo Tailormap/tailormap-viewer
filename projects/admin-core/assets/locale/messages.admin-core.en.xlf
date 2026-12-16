@@ -623,6 +623,9 @@
       <trans-unit id="admin-core.catalog.attachment-attributes" datatype="html">
         <source>Attachment attributes</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.attachment-attributes-invalid" datatype="html">
+        <source>Attachment attributes: each needs a unique name and a size of 0 or more.</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.attribute" datatype="html">
         <source>Attribute</source>
       </trans-unit>
@@ -644,6 +647,12 @@
       <trans-unit id="admin-core.catalog.attributes" datatype="html">
         <source>Attributes</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.attributes-description" datatype="html">
+        <source>Total: <x id="total" equiv-text="total"/>, hidden: <x id="hidden" equiv-text="hidden"/>, editable: <x id="editable" equiv-text="editable"/></source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.attributes-description-read-only" datatype="html">
+        <source>Total: <x id="total" equiv-text="total"/>, hidden: <x id="hidden" equiv-text="hidden"/></source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.authentication-and-proxy" datatype="html">
         <source>Authentication and proxy</source>
       </trans-unit>
@@ -655,6 +664,15 @@
       </trans-unit>
       <trans-unit id="admin-core.catalog.catalog-shortcuts" datatype="html">
         <source>Catalog shortcuts</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.combination-list-item" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ list.attributes }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ list.rows }}"/> rows)</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.combination-lists" datatype="html">
+        <source>Combination lists</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.combination-lists-description" datatype="html">
+        <source>Lists: <x id="lists" equiv-text="lists.length"/>, rows: <x id="rows" equiv-text="rows"/></source>
       </trans-unit>
       <trans-unit id="admin-core.catalog.common.cancel" datatype="html">
         <source>Cancel</source>
@@ -851,6 +869,18 @@
       <trans-unit id="admin-core.catalog.geometry-attributes" datatype="html">
         <source>Geometry attributes</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-any" datatype="html">
+        <source>Geometry type: any geometry</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-line" datatype="html">
+        <source>Geometry type: line</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-point" datatype="html">
+        <source>Geometry type: point</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-polygon" datatype="html">
+        <source>Geometry type: polygon</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.hi-dpi-enabled" datatype="html">
         <source>High-DPI enabled</source>
       </trans-unit>
@@ -914,11 +944,17 @@
       <trans-unit id="admin-core.catalog.min-zoom-level" datatype="html">
         <source>Minimum zoom level</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.no-combination-lists" datatype="html">
+        <source>No combination lists configured.</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.no-feature-source" datatype="html">
         <source>No feature source</source>
       </trans-unit>
       <trans-unit id="admin-core.catalog.no-feature-type" datatype="html">
         <source>No feature type</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.none" datatype="html">
+        <source>None</source>
       </trans-unit>
       <trans-unit id="admin-core.catalog.not-set" datatype="html">
         <source>Not set</source>
@@ -1015,6 +1051,9 @@
       </trans-unit>
       <trans-unit id="admin-core.catalog.service-used-body" datatype="html">
         <source>The service <x id="INTERPOLATION" equiv-text="{{data.service.title}}"/> is used in the following applications.</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.set" datatype="html">
+        <source>Set</source>
       </trans-unit>
       <trans-unit id="admin-core.catalog.show-next-zoom-level" datatype="html">
         <source>Show next zoom level</source>
@@ -1415,14 +1454,14 @@
       <trans-unit id="admin-core.coordinate-reference-systems.no-selection" datatype="html">
         <source>No coordinate reference systems selected</source>
       </trans-unit>
-      <trans-unit id="admin-core.coordinate-reference-systems.selected-description" datatype="html">
-        <source>The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</source>
-      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.remove" datatype="html">
         <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
       </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
         <source>Select page of coordinate reference systems</source>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.selected-description" datatype="html">
+        <source>The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</source>
       </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.selected-title" datatype="html">
         <source>Selected coordinate reference systems</source>
@@ -1612,6 +1651,9 @@
       </trans-unit>
       <trans-unit id="admin-core.form.required-field" datatype="html">
         <source>Required field</source>
+      </trans-unit>
+      <trans-unit id="admin-core.form.show-combination-lists" datatype="html">
+        <source>Show combination lists</source>
       </trans-unit>
       <trans-unit id="admin-core.form.tab-label" datatype="html">
         <source>Tab label</source>
@@ -2005,6 +2047,21 @@
       </trans-unit>
       <trans-unit id="admin-core.select-upload.upload-new-logo" datatype="html">
         <source>Upload a new logo</source>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.collapse-all" datatype="html">
+        <source>Collapse all sections</source>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.expand-all" datatype="html">
+        <source>Expand all sections</source>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.info" datatype="html">
+        <source>Information:</source>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.problem-error" datatype="html">
+        <source>Error:</source>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.problem-warning" datatype="html">
+        <source>Warning:</source>
       </trans-unit>
       <trans-unit id="admin-core.settings.home" datatype="html">
         <source>Select settings from the left side</source>
