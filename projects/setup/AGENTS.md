@@ -58,6 +58,18 @@ practices.
 - Do NOT use `ngStyle`, use `style` bindings instead
 - When using external templates/styles, use paths relative to the component TS file.
 
+## Styling
+
+- Material icon buttons and other buttons with a touch target (`.mat-mdc-button-touch-target`, 48px) stick out past
+  the button, 4px on every side for a 40px icon button. At the edge of a scroll container without padding (a
+  `mat-dialog-content` or a form field's suffix), or in a row lower than 48px, that gives a scrollbar. Keep the
+  button that far from the edge (padding on its container, which can also line it up with other icons, or a
+  `min-height` of 48px for a row), or clip the container with `overflow-x: clip`.
+- A container that may start scrolling when content expands (accordions, expandable rows, dialogs with a fixed
+  height) shifts its right-aligned content when the scrollbar appears, in browsers with classic scrollbars such as
+  Chrome on Linux and Windows. Use `scrollbar-gutter: stable` on the scroll container instead of hardcoded right
+  margins or padding for the scrollbar. It only reserves the space and shows no scrollbar while nothing scrolls.
+
 ## State management
 
 - Use signals for local component state
