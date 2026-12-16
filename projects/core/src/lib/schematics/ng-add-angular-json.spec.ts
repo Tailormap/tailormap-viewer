@@ -68,6 +68,12 @@ describe('addLibraryToProject', () => {
     expect(project).toEqual(afterFirstRun);
   });
 
+  test('uses another assets folder for a library linked from its source', () => {
+    const project = createProject();
+    addLibraryToProject(project, '@acme/timeline', { icons: true }, 'projects/timeline/assets');
+    expect(project.build.options.assets).toContainEqual({ glob: '**/*', input: 'projects/timeline/assets/icons', output: 'icons' });
+  });
+
   test('skips translations for a locale the app does not have', () => {
     const project = createProject();
     const messages = addLibraryToProject(project, '@acme/timeline', { translations: { fr: 'locale/messages.timeline.fr.xlf' } });
