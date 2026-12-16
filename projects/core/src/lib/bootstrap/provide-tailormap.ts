@@ -32,10 +32,10 @@ export interface TailormapEnvironment extends EnvironmentConfigModel {
 export function provideTailormap(environment: TailormapEnvironment): Array<Provider | EnvironmentProviders> {
   return [
     provideZoneChangeDetection(),
-    ...(environment.providers ?? []),
     ...provideCore({
       production: environment.production,
     }),
+    ...(environment.providers ?? []),
     provideHttpClient(withXhr(), withInterceptorsFromDi(), withXsrfConfiguration({
       cookieName: TailormapApiConstants.XSRF_COOKIE_NAME,
       headerName: TailormapApiConstants.XSRF_HEADER_NAME,
