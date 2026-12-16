@@ -34,6 +34,7 @@ function proxy(remoteHost, localPort) {
           headers['access-control-allow-origin'] = req.headers.origin;
           headers['access-control-allow-credentials'] = 'true';
         }
+        // TODO: When API returns relative URLs, remove this rewrite and the selfHandleResponse option (see HTM-2486)
         if (useLocalhost || !(headers['content-type'] || '').includes('json')) {
           res.writeHead(proxyRes.statusCode, proxyRes.statusMessage, headers);
           proxyRes.pipe(res);
