@@ -41,7 +41,6 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
 
   private _featureSourceId: string | null = null;
   private _featureTypeName: string | null | undefined;
-  private _layerName: string | null | undefined;
 
   private prevFeatureSourceId: string | null | undefined = null;
   private prevFeatureTypeName: string | null | undefined = null;
@@ -69,13 +68,7 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
   }
 
   @Input()
-  public set layerName(layerName: string | null | undefined) {
-    this._layerName = layerName;
-    this.patchCollectionId();
-  }
-  public get layerName() {
-    return this._layerName;
-  }
+  public layerName: string | null | undefined;
 
   @Input()
   public set disabled(disabled: boolean) {
@@ -152,7 +145,11 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
           if (!TypesHelper.isDefined(value) || this.prevFeatureSourceId === value) {
             return;
           }
-          this.featureTypeSelectorForm.patchValue({ featureTypeName: null, collectionId: '' });
+          // Like the feature type drop-down, an OGC API - Features source starts with the collection that has the layer name
+          this.featureTypeSelectorForm.patchValue({
+            featureTypeName: null,
+            collectionId: this.isOgcApiFeaturesSource(value) ? this.layerName ?? '' : '',
+          });
           this.showFeatureTypesForSource(value);
         });
     }
@@ -173,23 +170,14 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * The collection id field stores the layer name when it is empty. This and getCollectionIdForFeatureTypeName() convert between the two.
+   * An empty collection id field stores no name: the backend then uses the layer name, which the field shows as placeholder.
    */
   private getFeatureTypeNameForCollectionId(collectionId: string | undefined): string | undefined {
-    return collectionId?.trim() || this._layerName || undefined;
-  }
-
-  /**
-   * Returns an empty collection id for the layer name, see getFeatureTypeNameForCollectionId().
-   */
-  private getCollectionIdForFeatureTypeName(featureTypeName: string | null | undefined): string {
-    return featureTypeName && featureTypeName !== this._layerName ? featureTypeName : '';
+    return collectionId?.trim() || undefined;
   }
 
   private patchCollectionId() {
-    this.featureTypeSelectorForm.patchValue({
-      collectionId: this.getCollectionIdForFeatureTypeName(this._featureTypeName),
-    }, { emitEvent: false });
+    this.featureTypeSelectorForm.patchValue({ collectionId: this._featureTypeName ?? '' }, { emitEvent: false });
   }
 
   private isOgcApiFeaturesSource(featureSourceId: string | null | undefined) {

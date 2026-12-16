@@ -92,12 +92,12 @@ describe('FeatureTypeSelectorComponent', () => {
     expect(screen.queryByRole('textbox', { name: 'Collection id' })).not.toBeInTheDocument();
   });
 
-  test('should show a collection id field for an OGC API - Features source and store the layer name when it is empty', async () => {
+  test('should show a collection id field for an OGC API - Features source, filled in with the layer name', async () => {
     const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied');
     await userEvent.click((await screen.findAllByRole('combobox'))[0]);
     await userEvent.click(await screen.findByRole('option', { name: 'PDOK BestuurlijkeGebieden' }));
     const collectionIdField = await screen.findByRole('textbox', { name: 'Collection id' });
-    expect(collectionIdField).toHaveValue('');
+    expect(collectionIdField).toHaveValue('Gemeentegebied');
     expect(collectionIdField).toHaveAttribute('placeholder', 'Gemeentegebied');
     expect(screen.getAllByRole('combobox')).toHaveLength(1);
     expect(featureTypeSelected).toHaveBeenLastCalledWith({
@@ -107,20 +107,21 @@ describe('FeatureTypeSelectorComponent', () => {
     });
   });
 
-  test('should store the entered collection id', async () => {
+  test('should store the entered collection id, and no name when the field is empty', async () => {
     const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied');
     await userEvent.click((await screen.findAllByRole('combobox'))[0]);
     await userEvent.click(await screen.findByRole('option', { name: 'PDOK BestuurlijkeGebieden' }));
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Collection id' }), 'gemeentegebied');
+    const collectionIdField = await screen.findByRole('textbox', { name: 'Collection id' });
+    await userEvent.clear(collectionIdField);
+    expect(featureTypeSelected).toHaveBeenLastCalledWith({
+      featureSourceId: 2,
+      featureTypeName: undefined,
+      featureTypeId: undefined,
+    });
+    await userEvent.type(collectionIdField, 'gemeentegebied');
     expect(featureTypeSelected).toHaveBeenLastCalledWith({
       featureSourceId: 2,
       featureTypeName: 'gemeentegebied',
-      featureTypeId: undefined,
-    });
-    await userEvent.clear(screen.getByRole('textbox', { name: 'Collection id' }));
-    expect(featureTypeSelected).toHaveBeenLastCalledWith({
-      featureSourceId: 2,
-      featureTypeName: 'Gemeentegebied',
       featureTypeId: undefined,
     });
   });
@@ -131,9 +132,17 @@ describe('FeatureTypeSelectorComponent', () => {
     expect(featureTypeSelected).not.toHaveBeenCalled();
   });
 
-  test('should show an empty collection id field when the stored collection id is the layer name', async () => {
+  test('should show the stored collection id when it is the layer name', async () => {
     const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied', { featureSourceId: 2, featureTypeName: 'Gemeentegebied' });
-    expect(await screen.findByRole('textbox', { name: 'Collection id' })).toHaveValue('');
+    expect(await screen.findByRole('textbox', { name: 'Collection id' })).toHaveValue('Gemeentegebied');
+    expect(featureTypeSelected).not.toHaveBeenCalled();
+  });
+
+  test('should show an empty collection id field with the layer name as placeholder when no name is stored', async () => {
+    const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied', { featureSourceId: 2 });
+    const collectionIdField = await screen.findByRole('textbox', { name: 'Collection id' });
+    expect(collectionIdField).toHaveValue('');
+    expect(collectionIdField).toHaveAttribute('placeholder', 'Gemeentegebied');
     expect(featureTypeSelected).not.toHaveBeenCalled();
   });
 
@@ -146,11 +155,11 @@ describe('FeatureTypeSelectorComponent', () => {
     await userEvent.click((await screen.findAllByRole('combobox'))[0]);
     await userEvent.click(await screen.findByRole('option', { name: 'PDOK BestuurlijkeGebieden' }));
     const collectionIdField = await screen.findByRole('textbox', { name: 'Collection id' });
-    await userEvent.type(collectionIdField, 'gemeentegebied');
     expect(collectionIdField).toHaveValue('gemeentegebied');
     await userEvent.clear(collectionIdField);
-    await userEvent.type(collectionIdField, 'a b');
-    expect(collectionIdField).toHaveValue('a b');
+    expect(collectionIdField).toHaveValue('');
+    await userEvent.type(collectionIdField, 'a b ');
+    expect(collectionIdField).toHaveValue('a b ');
     expect(featureTypeSelected).toHaveBeenLastCalledWith({ featureSourceId: 2, featureTypeName: 'a b', featureTypeId: undefined });
   });
 
