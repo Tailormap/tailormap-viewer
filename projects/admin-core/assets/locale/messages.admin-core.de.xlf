@@ -2250,6 +2250,10 @@
         <source>Error while deleting group <x id="PH" equiv-text="groupName"/>. <x id="PH_1" equiv-text="response.error?.message"/></source>
         <target>Fehler beim Löschen der Gruppe<x id="PH" equiv-text="groupName"/>. <x id="PH_1" equiv-text="response.error?.message"/> </target>
       </trans-unit>
+      <trans-unit id="admin-core.groups.error-loading-group" datatype="html">
+        <source>Error while loading group <x id="PH" equiv-text="name"/></source>
+        <target>Fehler beim Laden der Gruppe <x id="PH" equiv-text="name"/></target>
+      </trans-unit>
       <trans-unit id="admin-core.groups.error-loading-groups" datatype="html">
         <source>Error while loading list of groups</source>
         <target>Fehler beim Laden der Liste der Gruppen</target>

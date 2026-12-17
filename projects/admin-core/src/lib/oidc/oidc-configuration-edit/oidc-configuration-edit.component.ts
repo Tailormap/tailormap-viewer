@@ -5,12 +5,11 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { selectOIDCConfigurationsLoadStatus, selectDraftOIDCConfiguration, selectDraftOIDCConfigurationUpdated } from '../state/oidc-configuration.selectors';
-import { GroupModel, OIDCConfigurationModel } from '@tailormap-admin/admin-api';
+import { GroupModel, OIDCConfigurationModel, TailormapAdminApiV1Service } from '@tailormap-admin/admin-api';
 import { clearSelectedOIDCConfiguration, setSelectedOIDCConfiguration } from '../state/oidc-configuration.actions';
 import { ConfirmDialogService, LoadingStateEnum } from '@tailormap-viewer/shared';
 import { OIDCConfigurationService } from '../services/oidc-configuration.service';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
-import { GroupService } from '../../user/services/group.service';
 import { OIDCConfigurationEditSettingsComponent } from '../oidc-configuration-edit-settings/oidc-configuration-edit-settings.component';
 import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
 import { SaveButtonComponent } from '../../shared/components/save-button/save-button.component';
@@ -48,7 +47,7 @@ export class OIDCConfigurationEditComponent implements OnInit, OnDestroy {
   private confirmDelete = inject(ConfirmDialogService);
   private router = inject(Router);
   private adminSnackbarService = inject(AdminSnackbarService);
-  private groupService = inject(GroupService);
+  private adminApiService = inject(TailormapAdminApiV1Service);
 
 
   private savingSubject = new BehaviorSubject(false);
@@ -76,7 +75,7 @@ export class OIDCConfigurationEditComponent implements OnInit, OnDestroy {
     this.draftOIDCConfigurationPristine$ = this.store$.select(selectDraftOIDCConfigurationUpdated).pipe(map(updated => !updated));
 
     this.groups$ =
-      combineLatest( [ this.oidcConfiguration$, this.groupService.getGroups$() ] ).pipe(
+      combineLatest( [ this.oidcConfiguration$, this.adminApiService.getGroupsWithFullInfo$() ] ).pipe(
         takeUntil(this.destroyed),
         map(([ oidcConfiguration, groups ]) => {
           if (oidcConfiguration == null) {

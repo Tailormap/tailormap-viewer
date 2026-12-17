@@ -104,6 +104,10 @@ export class TailormapAdminApiV1MockService implements TailormapAdminApiV1Servic
     return of(mockData.getGroups()).pipe(delay(this.delay));
   }
 
+  public getGroupsWithFullInfo$(): Observable<GroupModel[]> {
+    return of(mockData.getGroups()).pipe(delay(this.delay));
+  }
+
   public getGroup$(name: string): Observable<GroupModel> {
     return of(mockData.getGroup({ name })).pipe(delay(this.delay));
   }
