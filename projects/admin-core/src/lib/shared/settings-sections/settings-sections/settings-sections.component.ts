@@ -101,7 +101,7 @@ export class SettingsSectionsComponent<TItem, TLookups> {
   }
 
   public isAnyExpanded() {
-    return this.expandedSections().length > 0;
+    return this.sections().some(s => this.isExpanded(s.registration.type))
   }
 
   public setExpanded(type: string, expanded: boolean) {
