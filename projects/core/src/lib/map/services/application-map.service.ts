@@ -194,6 +194,7 @@ export class ApplicationMapService implements OnDestroy {
         ? HtmlifyHelper.htmlifyContents(extendedAppLayer.attribution, this.sanitizer)
         : extendedAppLayer.attribution,
       hiDpiDisabled: extendedAppLayer.hiDpiDisabled,
+      version: service.version,
     };
     if (service.protocol === ServiceProtocol.WMTS) {
       return this.getCapabilitiesForWMTS$(service)
