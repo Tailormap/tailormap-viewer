@@ -5,6 +5,7 @@ import {
   UserResponseModel,
 } from '@tailormap-viewer/api';
 import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute } from '@angular/router';
 import { Location, AsyncPipe, LocationStrategy } from '@angular/common';
 import { LoginFormComponent } from './login-form/login-form.component';
 import { PasswordResetRequestFormComponent } from './password-reset-request-form/password-reset-request-form.component';
@@ -32,6 +33,7 @@ export class LoginComponent implements OnInit {
   private dialog = inject(MatDialog);
   private location = inject(Location);
   private locationStrategy = inject(LocationStrategy);
+  private route = inject(ActivatedRoute);
 
 
   public login$ = (username: string, password: string) => this.api.login$(username, password);
@@ -45,6 +47,7 @@ export class LoginComponent implements OnInit {
   public routeBeforeLogin: string;
   public insufficientRightsMessage: string | undefined;
   public showPasswordResetForm = false;
+  public alwaysShowLoginForm = this.route.snapshot.data['alwaysShowLoginForm'] === true;
 
   constructor() {
     const routerState = this.location.getState();

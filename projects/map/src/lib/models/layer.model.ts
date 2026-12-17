@@ -16,4 +16,5 @@ export interface LayerModel {
   opacity?: number;
   attribution?: string;
   webMercatorAvailable?: boolean;
+  version?: string;
 }

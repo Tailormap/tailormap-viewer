@@ -10,6 +10,7 @@ import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { LoadMapService } from '../map/services/load-map.service';
 import { VIEWER_ROUTE_SYNC_ENABLED } from '../viewer-instance/viewer-route-sync.token';
+import { ViewerActiveService } from './viewer-active.service';
 
 interface LoadViewerResponse {
   success: boolean;
@@ -30,6 +31,7 @@ export class LoadViewerService {
   private router = inject(Router, { optional: true });
   private loadMapService = inject(LoadMapService);
   private routeSyncEnabled = inject(VIEWER_ROUTE_SYNC_ENABLED);
+  private viewerActiveService = inject(ViewerActiveService);
 
   private static LOAD_VIEWER_ERROR = $localize `:@@core.common.error-loading-viewer:Could not find or load the requested viewer`;
 
@@ -44,6 +46,10 @@ export class LoadViewerService {
         map(LoadViewerService.parseResponse),
       )
       .subscribe(response => {
+        if (!this.viewerActiveService.isActive()) {
+          // The viewer was left before the response arrived: don't navigate back into it
+          return;
+        }
         if (!response.success || !response.result) {
           this.store$.dispatch(loadViewerFailed({ error: response.error }));
           return;

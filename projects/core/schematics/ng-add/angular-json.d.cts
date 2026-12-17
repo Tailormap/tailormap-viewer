@@ -20,4 +20,4 @@ export interface ProjectLike {
   targets: { get(name: string): TargetLike | undefined };
 }
 
-export function addLibraryToProject(project: ProjectLike, packageName: string, config: TailormapLibraryConfig): string[];
+export function addLibraryToProject(project: ProjectLike, packageName: string, config: TailormapLibraryConfig, assetPath?: string): string[];

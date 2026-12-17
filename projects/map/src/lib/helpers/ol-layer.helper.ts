@@ -380,7 +380,8 @@ export class OlLayerHelper {
   public static getWmsServiceParams(layer: WMSLayerModel, addCacheBust?: boolean): WmsServiceParamsModel {
     const params: WmsServiceParamsModel = {
       LAYERS: layer.layers,
-      VERSION: '1.3.0',
+      // fall back to the highest WMS version supported if not specified
+      VERSION: layer.version || '1.3.0',
       QUERY_LAYERS: layer.queryLayers,
       TRANSPARENT: 'TRUE',
       STYLES: '',

@@ -8,6 +8,7 @@ import { ApplicationStyleService } from '../../services/application-style.servic
 import { ApplicationBookmarkService } from '../../services/application-bookmark/application-bookmark.service';
 import { MobileLayoutService } from '../../services/viewer-layout/mobile-layout.service';
 import { LoadViewerService } from '../../services/load-viewer.service';
+import { ViewerActiveService } from '../../services/viewer-active.service';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { EmbeddedLayoutComponent } from '../../layout/embedded-layout/embedded-layout.component';
@@ -39,6 +40,7 @@ export class ViewerAppComponent implements OnInit, OnDestroy {
   private document = inject<Document>(DOCUMENT);
   private mobileLayoutService = inject(MobileLayoutService);
   private loadViewerService = inject(LoadViewerService);
+  private viewerActiveService = inject(ViewerActiveService);
 
 
   private static DEFAULT_TITLE = 'Tailormap';
@@ -52,6 +54,7 @@ export class ViewerAppComponent implements OnInit, OnDestroy {
 
 
   public ngOnInit(): void {
+    this.viewerActiveService.setActive(true);
     this.route.url
       .pipe(
         takeUntil(this.destroyed),
@@ -97,6 +100,7 @@ export class ViewerAppComponent implements OnInit, OnDestroy {
   }
 
   public ngOnDestroy() {
+    this.viewerActiveService.setActive(false);
     this.appStyleService.resetStyling();
     this.destroyed.next(null);
     this.destroyed.complete();

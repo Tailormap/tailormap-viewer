@@ -5,3 +5,4 @@ export * from './attachment.service';
 export * from './base-feature-registration.service';
 export * from './data-source-manager.service';
 export * from './projection.service';
+export * from './viewer-active.service';

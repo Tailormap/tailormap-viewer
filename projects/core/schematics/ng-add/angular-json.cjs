@@ -60,11 +60,12 @@ function resolveProjectName(angularJson, projectOption) {
  * @param {ProjectLike} project The app project, from the workspace that updateWorkspace() passes.
  * @param {string} packageName The library's npm package name.
  * @param {TailormapLibraryConfig} config
+ * @param {string} [assetPath] The library's assets folder, relative to the workspace. Another folder than the one in
+ *   node_modules is for a library linked from its source (tm-link-libraries of @tailormap-viewer/tools).
  * @returns {string[]} What was changed or skipped, for logging.
  */
-function addLibraryToProject(project, packageName, config) {
+function addLibraryToProject(project, packageName, config, assetPath = `node_modules/${packageName}/assets`) {
   const messages = [];
-  const assetPath = `node_modules/${packageName}/assets`;
   const buildOptions = project.targets.get('build')?.options;
   if (!buildOptions) {
     return [ 'No build options found in angular.json, skipped assets and styles' ];

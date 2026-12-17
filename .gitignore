@@ -61,6 +61,5 @@ lcov.info
 
 tailormap-bundle-stats.json
 
-# link-modules.sh state and backups
-.linked-modules.json
-.link-modules-backup/
+# tm-link-libraries state
+.linked-libraries.json

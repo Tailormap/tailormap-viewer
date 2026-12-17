@@ -73,7 +73,7 @@
     "@angular/localize": "^22.2.3",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@tailormap-viewer/schematics": "^0.0.18",
-    "@tailormap-viewer/tools": "^0.0.41",
+    "@tailormap-viewer/tools": "^0.0.42",
     "@testing-library/angular": "^19.5.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/user-event": "^14.6.7",
