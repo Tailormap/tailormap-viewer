@@ -134,7 +134,15 @@ export class TailormapAdminApiV1Service implements TailormapAdminApiV1ServiceMod
     );
   }
 
+  /**
+   * Returns all groups with only `name`, `label` and `systemGroup`. Use `getGroup$()` for all properties of one group.
+   */
   public getGroups$(): Observable<GroupModel[]> {
+    return this.httpClient.get<any>(`${TailormapAdminApiV1Service.BASE_URL}/groups?projection=groupName&size=1000&sort=name`)
+      .pipe(map(response => response._embedded.groups));
+  }
+
+  public getGroupsWithFullInfo$(): Observable<GroupModel[]> {
     return this.httpClient.get<any>(`${TailormapAdminApiV1Service.BASE_URL}/groups?size=1000&sort=name`)
       .pipe(map(response => response._embedded.groups));
   }
