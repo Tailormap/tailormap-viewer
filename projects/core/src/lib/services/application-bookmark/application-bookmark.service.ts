@@ -29,6 +29,7 @@ import { selectFeatureInfoShowingBookmarkFeatures } from '../../components/featu
 import { MobileLayoutBookmarkEnum, MobileLayoutService } from '../viewer-layout/mobile-layout.service';
 import { TAILORMAP_CROSS_ORIGIN_API_SERVICE } from '@tailormap-viewer/api';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ViewerActiveService } from '../viewer-active.service';
 
 @Injectable({
   providedIn: 'root',
@@ -44,6 +45,7 @@ export class ApplicationBookmarkService {
   private featureSelectionBookmarkService = inject(FeatureSelectionBookmarkService);
   private mobileLayoutService = inject(MobileLayoutService);
   private crossOriginApiService = inject(TAILORMAP_CROSS_ORIGIN_API_SERVICE);
+  private viewerActiveService = inject(ViewerActiveService);
 
   private lastLocationBookmark: string | undefined;
   private lastLayerSettingsBookmark: LayerSettingsBookmarkFragment | undefined;
@@ -54,8 +56,14 @@ export class ApplicationBookmarkService {
 
   constructor() {
     let initialRun = true;
-    this.route.fragment
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    // The URL fragment only belongs to the viewer. On other routes (such as the admin) don't read it or navigate to update it: that
+    // navigation would cancel the navigation to the other route.
+    combineLatest([ this.viewerActiveService.active$, this.route.fragment ])
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        filter(([viewerActive]) => viewerActive),
+        map(([ , fragment ]) => fragment),
+      )
       .subscribe(fragment => {
         this.bookmarkService.setBookmark(fragment === null ? undefined : fragment);
         if (initialRun) {
@@ -122,7 +130,10 @@ export class ApplicationBookmarkService {
       });
 
     this.bookmarkService.getBookmarkValue$()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        filter(() => this.viewerActiveService.isActive()),
+      )
       .subscribe(bookmark => {
         this.router.navigate([], { relativeTo: this.route, fragment: bookmark, replaceUrl: true });
       });

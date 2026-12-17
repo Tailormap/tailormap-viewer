@@ -13,6 +13,7 @@ import { LoadMapService } from '../map/services/load-map.service';
 import { loadViewer, loadViewerFailed, loadViewerSuccess } from '../state/core.actions';
 import { addAllFilterGroupsInConfig } from '../state/filter-state/filter.actions';
 import { getMockApiService } from './load-viewer.service.mock';
+import { ViewerActiveService } from './viewer-active.service';
 
 const getErrorObservable = <T>() => {
   return new Observable<T>(observer => {
@@ -41,7 +42,7 @@ describe('LoadViewerService', () => {
     const dispatched: Action[] = [];
     // `dispatch` is overloaded; spy on it through a single-signature view so the mock implementation type-checks.
     vi.spyOn(store as unknown as { dispatch: (action: Action) => void }, 'dispatch').mockImplementation(action => { dispatched.push(action); });
-    return { service, dispatched, navigate, loadMap };
+    return { service, dispatched, navigate, loadMap, viewerActiveService: TestBed.inject(ViewerActiveService) };
   };
 
   test('test working flow', () => {
@@ -78,6 +79,15 @@ describe('LoadViewerService', () => {
     const { service, navigate } = setup(undefined, '/app/default');
     service.loadViewer();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test('ignores a response that arrives after the viewer was left', () => {
+    const { service, dispatched, navigate, loadMap, viewerActiveService } = setup();
+    viewerActiveService.setActive(false);
+    service.loadViewer('app/test');
+    expect(dispatched).toEqual([loadViewer({ id: 'app/test' })]);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(loadMap).not.toHaveBeenCalled();
   });
 
 });

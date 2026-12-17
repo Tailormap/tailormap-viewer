@@ -1,16 +1,15 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectAutoRefreshableLayers } from '../state/map.selectors';
-import { Subscription, timer } from 'rxjs';
+import { combineLatest, distinctUntilChanged, map, merge, switchMap, timer } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LayerManagerModel, MapService } from '@tailormap-viewer/map';
-import { ExtendedAppLayerModel } from '../models';
+import { MapService } from '@tailormap-viewer/map';
+import { deepEqual } from 'fast-equals';
+import { ViewerActiveService } from '../../services/viewer-active.service';
 
-interface RefreshableLayer extends ExtendedAppLayerModel {
-  id: string;
-  autoRefreshInSeconds: number;
-}
-
+/**
+ * Refreshes the visible layers that have an auto refresh interval, while the viewer is shown.
+ */
 @Injectable({
   providedIn: 'root',
 })
@@ -18,44 +17,20 @@ export class ApplicationLayerRefreshService {
   private store$ = inject(Store);
   private destroyRef = inject(DestroyRef);
   private mapService = inject(MapService);
-
-
-  private refreshingLayers = new Map<string, Subscription>();
-  private layerManager: LayerManagerModel | undefined;
+  private viewerActiveService = inject(ViewerActiveService);
 
   constructor() {
-    this.mapService.getLayerManager$()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(layerManager => this.layerManager = layerManager);
-    this.store$.select(selectAutoRefreshableLayers)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(layers => {
-        const refreshableLayers: RefreshableLayer[] = layers
-          .filter((l): l is RefreshableLayer => typeof l.autoRefreshInSeconds === 'number');
-        this.setRefreshLayers(refreshableLayers);
-      });
-  }
-
-  public setRefreshLayers(refreshableLayer: RefreshableLayer[]) {
-    const ids = new Set(refreshableLayer.map(r => r.id));
-    const currentIds = Array.from(this.refreshingLayers.keys());
-    currentIds.forEach((key) => {
-      if (!ids.has(key)) {
-        this.refreshingLayers.get(key)?.unsubscribe();
-        this.refreshingLayers.delete(key);
-      }
-    });
-    refreshableLayer.forEach(layer => {
-      if (!this.refreshingLayers.has(layer.id)) {
-        const interval = layer.autoRefreshInSeconds * 1000;
-        const refreshSubscription = timer(interval, interval)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe(() => {
-            this.layerManager?.refreshLayer(layer.id);
-          });
-        this.refreshingLayers.set(layer.id, refreshSubscription);
-      }
-    });
+    combineLatest([ this.viewerActiveService.active$, this.store$.select(selectAutoRefreshableLayers) ])
+      .pipe(
+        map(([ viewerActive, layers ]) => viewerActive
+          ? layers.map(layer => ({ id: layer.id, interval: (layer.autoRefreshInSeconds ?? 0) * 1000 }))
+          : []),
+        // The selector emits on any layer change (such as opacity), only restart the timers when the refreshed layers change
+        distinctUntilChanged(deepEqual),
+        switchMap(layers => merge(...layers.map(layer => timer(layer.interval, layer.interval).pipe(map(() => layer.id))))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(layerId => this.mapService.refreshLayer(layerId));
   }
 
 }
