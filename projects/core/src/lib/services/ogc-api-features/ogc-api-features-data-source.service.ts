@@ -475,7 +475,8 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
         id: l.id,
         layerName: l.layerName,
         title: l.title || l.layerName,
-        // Without attributes and not filterable, so snapping, the spatial filter and copying features don't use this source.
+        // Without attributes and not filterable, because the source doesn't answer bbox queries: snapping and the spatial filter
+        // don't use it. Copying features to the drawing does, through feature info.
         hasAttributes: false,
         filterable: false,
         featureInfo: true,
