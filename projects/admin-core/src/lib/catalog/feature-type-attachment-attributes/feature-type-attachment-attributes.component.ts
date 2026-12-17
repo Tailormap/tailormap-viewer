@@ -219,6 +219,7 @@ export class FeatureTypeAttachmentAttributesComponent {
       const attributeNameControl = formGroup.get('attributeName');
       attributeNameControl?.updateValueAndValidity({ emitEvent: false });
     }
+    this.validChange.emit(this.isValid());
   }
 
   /**
