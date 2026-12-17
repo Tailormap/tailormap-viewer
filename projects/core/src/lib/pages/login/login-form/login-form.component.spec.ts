@@ -70,4 +70,31 @@ describe('LoginFormComponent', () => {
     expect(loggedIn).toHaveBeenCalledWith({ isAuthenticated: true, username: 'user', roles: [], groupProperties: [], properties: [] });
   });
 
+  const ssoOnlyLoginConfiguration = {
+    hideLoginForm: true,
+    enablePasswordReset: false,
+    ssoLinks: [{ name: 'My organisation', url: '/api/oauth2/authorization/1', showForViewer: true }],
+  };
+
+  test('hides the login form when the login configuration hides it', async () => {
+    await render(LoginFormComponent, {
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [ReactiveFormsModule],
+      inputs: { loginConfiguration: ssoOnlyLoginConfiguration },
+    });
+    expect(await screen.findByRole('button', { name: 'My organisation' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Username')).not.toBeInTheDocument();
+  });
+
+  test('shows the hidden login form expanded with alwaysShowLoginForm', async () => {
+    await render(LoginFormComponent, {
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [ReactiveFormsModule],
+      inputs: { loginConfiguration: ssoOnlyLoginConfiguration, alwaysShowLoginForm: true },
+    });
+    expect(await screen.findByRole('button', { name: 'My organisation' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toBeVisible();
+    expect(screen.getByLabelText('Password')).toBeVisible();
+  });
+
 });

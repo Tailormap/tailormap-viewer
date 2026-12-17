@@ -1,5 +1,5 @@
 import { LocationStrategy, NgTemplateOutlet, AsyncPipe } from '@angular/common';
-import { Component, ChangeDetectionStrategy, Output, EventEmitter, Input, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Output, EventEmitter, Input, inject, input } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { BehaviorSubject, Observable, take } from 'rxjs';
 import { LoginConfigurationModel, UserResponseModel } from '@tailormap-viewer/api';
@@ -51,6 +51,9 @@ export class LoginFormComponent {
 
   @Input()
   public redirectUrl: string | null | undefined;
+
+  /** Show the form for a Tailormap account also when the login configuration hides it, expanded below the SSO buttons. */
+  public alwaysShowLoginForm = input(false);
 
   public loginForm = this.formBuilder.group({
     username: [ '', [Validators.required]],
