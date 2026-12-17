@@ -23,7 +23,7 @@ import {
 import { AttributeListCapabilitiesModel } from '../../components/attribute-list/models/attribute-list-capabilities.model';
 import { DEFAULT_ATTRIBUTE_LIST_CONFIG } from '../../components/attribute-list/models/attribute-list-config.model';
 import { TabModel } from '../../components/attribute-list/models/attribute-list-source.model';
-import { Cql2TextFilterCapabilities, Cql2TextFilterHelper } from '../../filter/helpers/cql2-text-filter.helper';
+import { Cql2TextFilterCapabilities, CqlFilterHelper } from '../../filter/helpers/cql-filter.helper';
 
 interface LayerMetadata {
   source: OgcApiFeaturesLayerSourceModel;
@@ -445,7 +445,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
   }
 
   private static getFilter(layerId: string, metadata: LayerMetadata, filterGroups: FilterGroupModel[] | undefined): string | undefined {
-    return Cql2TextFilterHelper.getFilterForLayer(filterGroups ?? [], layerId, metadata.filterCapabilities) ?? undefined;
+    return CqlFilterHelper.getCql2TextFilterForLayer(filterGroups ?? [], layerId, metadata.filterCapabilities) ?? undefined;
   }
 
   /**
