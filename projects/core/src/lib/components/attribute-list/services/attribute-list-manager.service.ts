@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { concatMap, filter, map, takeUntil, withLatestFrom } from 'rxjs/operators';
+import { catchError, concatMap, filter, map, takeUntil, withLatestFrom } from 'rxjs/operators';
 import { BehaviorSubject, combineLatest, forkJoin, Observable, of, Subject, switchMap } from 'rxjs';
 import { selectAttributeListTabs, selectAttributeListVisible } from '../state/attribute-list.selectors';
 import { changeAttributeListTabs } from '../state/attribute-list.actions';
@@ -20,6 +20,7 @@ import {
   GetStatisticParams, GetStatisticResponse, GetUniqueValuesParams, ZoomToExtentBoundsParams,
 } from '../models/attribute-list-api-service.model';
 import { GetFeaturesParams } from '../../../models/get-features-param.model';
+import { AttributeListCapabilitiesModel, DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
 
 interface TabModelWithTabSourceId extends TabModel {
   tabSourceId: string;
@@ -214,6 +215,20 @@ export class AttributeListManagerService implements OnDestroy {
   public notifyCheckedRowsChanged(tabSourceId: string, params: CheckedRowsChangedParams): void {
     const source = this.sources$.getValue().find(s => s.id === tabSourceId);
     source?.dataLoader.onCheckedRowsChanged?.(params);
+  }
+
+  /**
+   * What the source supports for a layer. A source without getCapabilities$ (such as the default source) allows everything. When the
+   * source fails to give its capabilities, everything is allowed as well: an error here should not hide the sort, filter and paging
+   * buttons.
+   */
+  public getCapabilities$(tabSourceId: string, layerId: string): Observable<AttributeListCapabilitiesModel> {
+    const source = this.sources$.getValue().find(s => s.id === tabSourceId);
+    if (!source || typeof source.dataLoader.getCapabilities$ !== 'function') {
+      return of(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
+    }
+    return source.dataLoader.getCapabilities$(layerId)
+      .pipe(catchError(() => of(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES)));
   }
 
   public addAttributeListSource(source: AttributeListSourceModel): void {

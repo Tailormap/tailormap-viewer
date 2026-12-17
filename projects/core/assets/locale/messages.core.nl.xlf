@@ -854,6 +854,10 @@
         <source>Case sensitive</source>
         <target>Hoofdlettergevoelig</target>
       </trans-unit>
+      <trans-unit id="core.filter.case-sensitive-only" datatype="html">
+        <source>This layer&apos;s feature service only supports case-sensitive matching.</source>
+        <target>De feature service van deze laag ondersteunt alleen hoofdlettergevoelig zoeken.</target>
+      </trans-unit>
       <trans-unit id="core.filter.checkbox.check-all" datatype="html">
         <source>Check all values</source>
         <target>Vink alle waarden aan</target>
@@ -1261,6 +1265,26 @@
       <trans-unit id="core.mobile-panel.stop-editing-message" datatype="html">
         <source>Are you sure you want to stop editing?</source>
         <target>Weet u zeker dat u wilt stoppen met bewerken?</target>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-collection-not-found" datatype="html">
+        <source>Collection <x id="COLLECTION_ID" equiv-text="collectionId"/> not found.</source>
+        <target>Collectie <x id="COLLECTION_ID" equiv-text="collectionId"/> niet gevonden.</target>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-crs-not-supported" datatype="html">
+        <source>This layer&apos;s feature service doesn&apos;t support the map projection.</source>
+        <target>De feature service van deze laag ondersteunt de kaartprojectie niet.</target>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-general" datatype="html">
+        <source>Failed to load features from the feature service.</source>
+        <target>Het laden van features uit de feature service is mislukt.</target>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-not-reachable" datatype="html">
+        <source>The feature service could not be reached (CORS or network).</source>
+        <target>De feature service kon niet worden bereikt (CORS of netwerk).</target>
+      </trans-unit>
+      <trans-unit id="core.ogc-api-features.error-other-origin" datatype="html">
+        <source>The feature service returned a link to another address. Check the &apos;Proxy Base URL&apos; of the service.</source>
+        <target>De feature service gaf een link naar een ander adres. Controleer de &apos;Proxy Base URL&apos; van de service.</target>
       </trans-unit>
       <trans-unit id="core.password-reset-form.confirmedpassword" datatype="html">
         <source>Confirm Password</source>

@@ -5,6 +5,7 @@ import { HiddenLayerFunctionality } from './hidden-layer-functionality.model';
 import { Tileset3dStyle } from './tileset-3d-style.model';
 
 import { WmsStyleModel } from './wms-style.model';
+import { OgcApiFeaturesLayerSourceModel } from './ogc-api-features/ogc-api-features-layer-source.model';
 
 export interface AppLayerModel {
   id: string;
@@ -40,4 +41,5 @@ export interface AppLayerModel {
   hiddenFunctionality?: HiddenLayerFunctionality[] | null;
   styles?: WmsStyleModel[] | null;
   selectedStyleName?: string | null;
+  ogcApiFeatures?: OgcApiFeaturesLayerSourceModel;
 }

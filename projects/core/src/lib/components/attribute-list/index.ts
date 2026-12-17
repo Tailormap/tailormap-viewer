@@ -4,6 +4,7 @@ export * from './services/attribute-list-manager.service';
 export * from './services/attribute-list-data.service';
 export * from './services/attribute-list-feature-registration.service';
 export * from './models/attribute-list-api-service.model';
+export * from './models/attribute-list-capabilities.model';
 export * from './models/attribute-list-column.model';
 export * from './models/attribute-list-config.model';
 export * from './models/attribute-list-data.model';

@@ -7,6 +7,7 @@ import { SimpleAttributeFilterService } from '../../../filter/services/simple-at
 import { AttributeFilterHelper, AttributeFilterComponent } from '@tailormap-viewer/shared';
 import { AttributeListManagerService } from '../services/attribute-list-manager.service';
 import { MatButton } from '@angular/material/button';
+import { AttributeListCapabilitiesModel } from '../models/attribute-list-capabilities.model';
 
 export interface FilterDialogData {
   tabSourceId: string;
@@ -18,6 +19,8 @@ export interface FilterDialogData {
   applicationId: string;
   attributeAlias?: string;
   featureType?: string;
+  /** What the source supports. */
+  capabilities: AttributeListCapabilitiesModel;
 }
 
 interface FilterType {
@@ -45,6 +48,7 @@ export class AttributeListFilterComponent implements OnInit {
   public uniqueValues$: Observable<string[]> | null = null;
   public filter: FilterType = {};
   public updatedFilter: FilterType = {};
+  public caseInsensitiveSupported = true;
 
   private simpleAttributeFilterService = inject(SimpleAttributeFilterService);
   private dialogRef = inject(MatDialogRef<AttributeListFilterComponent>);
@@ -52,7 +56,9 @@ export class AttributeListFilterComponent implements OnInit {
   private managerService = inject(AttributeListManagerService);
 
   public ngOnInit(): void {
-    this.uniqueValues$ = this.getUniqueValues$();
+    // Without an observable the filter component doesn't offer "choose values"
+    this.uniqueValues$ = this.data.capabilities.uniqueValues ? this.getUniqueValues$() : null;
+    this.caseInsensitiveSupported = this.data.capabilities.caseInsensitiveFilter;
     if (!this.data.filter) {
       return;
     }
@@ -128,9 +134,7 @@ export class AttributeListFilterComponent implements OnInit {
       value: typeof this.updatedFilter.value === 'undefined' ? [] : this.updatedFilter.value,
       attribute: this.data.columnName,
       attributeType: this.data.columnType,
-      caseSensitive: typeof this.updatedFilter.caseSensitive === 'boolean'
-        ? this.updatedFilter.caseSensitive
-        : false,
+      caseSensitive: !this.caseInsensitiveSupported || this.updatedFilter.caseSensitive === true,
       invertCondition: typeof this.updatedFilter.invertCondition === 'boolean'
         ? this.updatedFilter.invertCondition
         : false,

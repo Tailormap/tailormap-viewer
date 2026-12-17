@@ -71,15 +71,17 @@
   @for (col of columns(); track trackByColumnId($index, col)) {
     <ng-container matColumnDef="{{col.label || col.id}}">
       <!-- Header -->
+      @let colCanSort = canSort(col.id);
+      @let colCanFilter = canFilter(col.id);
       <mat-header-cell *matHeaderCellDef
-        class="header-cell--with-resizer header-cell--with-sort"
-        [class.header-cell--with-filter]="setFilter"
+        class="header-cell--with-resizer header-cell--with-filter"
+        [class.header-cell--with-sort]="colCanSort"
         (click)="onSortClick(col.id)"
         [style.flexBasis]="getColumnWidth(col)"
         [attr.aria-sort]="getAriaSortValue(col.id)"
         [attr.aria-colindex]="$index + 1">
         <span [title]="col.label">{{col.label}}</span>
-        @if (setFilter) {
+        @if (colCanFilter) {
           <button mat-icon-button
                   [tmTooltip]="getColumnFilterLabel(col.label)"
                   class="filter-button"
@@ -92,15 +94,17 @@
             </mat-icon>
           </button>
         }
-        <button mat-icon-button
-                [tmTooltip]="getColumnSortLabel(col.label)"
-                class="sort-button"
-                (click)="onSortClick(col.id, $event)">
-          <mat-icon class="sort"
-                    [class.sort-active]="sort?.column === col.id"
-                    [svgIcon]="sort?.direction === 'desc' ? 'drop_top' : 'drop_down'">
-          </mat-icon>
-        </button>
+        @if (colCanSort) {
+          <button mat-icon-button
+                  [tmTooltip]="getColumnSortLabel(col.label)"
+                  class="sort-button"
+                  (click)="onSortClick(col.id, $event)">
+            <mat-icon class="sort"
+                      [class.sort-active]="sort?.column === col.id"
+                      [svgIcon]="sort?.direction === 'desc' ? 'drop_top' : 'drop_down'">
+            </mat-icon>
+          </button>
+        }
         <tm-panel-resize class="resizer"
           (mousedown)="stopEvent($event)"
           (positionChanged)="columnWidthChanged($event, col)"

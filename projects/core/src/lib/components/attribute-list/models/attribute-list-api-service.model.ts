@@ -3,6 +3,7 @@ import {
 } from '@tailormap-viewer/api';
 import { Observable } from 'rxjs';
 import { GetFeaturesApiModel } from '../../../models/get-features-api.model';
+import { AttributeListCapabilitiesModel } from './attribute-list-capabilities.model';
 
 export enum StatisticType {
   SUM = 'SUM',
@@ -331,4 +332,12 @@ export interface AttributeListApiServiceModel extends GetFeaturesApiModel {
    * @param params Parameters specifying the application, layer ID and the full current set of checked features.
    */
   onCheckedRowsChanged?(params: CheckedRowsChangedParams): void;
+
+  /**
+   * Tells the attribute list what this source supports for a layer: which columns can be sorted and filtered, case-insensitive
+   * filters, jumping to a page and unique values. Without this method everything is allowed.
+   * @param layerId The ID of the layer.
+   * @returns Observable emitting the capabilities of the source for the layer.
+   */
+  getCapabilities$?(layerId: string): Observable<AttributeListCapabilitiesModel>;
 }

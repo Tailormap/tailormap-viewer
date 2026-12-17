@@ -42,7 +42,10 @@ export class SearchIndexFormComponent implements OnInit {
 
   private _searchIndex: SearchIndexModel | null = null;
 
-  public nonSearchableFeatureSourceProtocols: FeatureSourceProtocolEnum[] = [FeatureSourceProtocolEnum.WFS];
+  public nonSearchableFeatureSourceProtocols: FeatureSourceProtocolEnum[] = [
+    FeatureSourceProtocolEnum.WFS,
+    FeatureSourceProtocolEnum.OGCAPIFEATURES,
+  ];
 
   public indexTaskProgress: number = 0;
 

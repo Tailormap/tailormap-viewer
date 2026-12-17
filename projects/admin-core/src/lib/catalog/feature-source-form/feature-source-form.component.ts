@@ -41,7 +41,16 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
   private capabilitiesLoadingSubscription: Subscription | null = null;
   private _featureSource: FeatureSourceModel | null = null;
 
-  public protocols: FeatureSourceProtocolEnum[] = [ FeatureSourceProtocolEnum.JDBC, FeatureSourceProtocolEnum.WFS ];
+  public protocols: FeatureSourceProtocolEnum[] = [
+    FeatureSourceProtocolEnum.JDBC,
+    FeatureSourceProtocolEnum.WFS,
+    FeatureSourceProtocolEnum.OGCAPIFEATURES,
+  ];
+  public protocolLabels: Record<FeatureSourceProtocolEnum, string> = {
+    [FeatureSourceProtocolEnum.JDBC]: 'JDBC',
+    [FeatureSourceProtocolEnum.WFS]: 'WFS',
+    [FeatureSourceProtocolEnum.OGCAPIFEATURES]: $localize `:@@admin-core.catalog.protocol-ogc-api-features:OGC API – Features`,
+  };
   public dbTypes: JdbcDatabaseType[]=[ JdbcDatabaseType.POSTGIS, JdbcDatabaseType.SQLSERVER, JdbcDatabaseType.ORACLE ];
 
   private adminSseService = inject(AdminSseService);
@@ -126,7 +135,7 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
           protocol,
           url: value.url || '',
           jdbcConnection: this.getJdbcConnection(protocol, this.featureSource?.jdbcConnection?.dbtype || value.dbType?.type, value),
-          authentication: this.getAuthentication(value),
+          authentication: this.getAuthentication(protocol, value),
         });
       });
 
@@ -164,6 +173,10 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
 
   public isWFSSource() {
     return this.featureSourceForm.get('protocol')?.value === FeatureSourceProtocolEnum.WFS;
+  }
+
+  public isOgcApiFeaturesSource() {
+    return this.featureSourceForm.get('protocol')?.value === FeatureSourceProtocolEnum.OGCAPIFEATURES;
   }
 
   public hasUnsupportedWfsVersion() {
@@ -213,7 +226,7 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
     if (trimmedTitle) {
       return trimmedTitle;
     }
-    if (protocol === FeatureSourceProtocolEnum.WFS) {
+    if (protocol === FeatureSourceProtocolEnum.WFS || protocol === FeatureSourceProtocolEnum.OGCAPIFEATURES) {
       return url?.trim() || null;
     }
     if (protocol === FeatureSourceProtocolEnum.JDBC) {
@@ -266,8 +279,12 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
     };
   }
 
-  private getAuthentication(value: typeof this.featureSourceForm.value): ServiceAuthenticationModel | undefined {
-    if (!value.username) {
+  private getAuthentication(
+    protocol: FeatureSourceProtocolEnum,
+    value: typeof this.featureSourceForm.value,
+  ): ServiceAuthenticationModel | undefined {
+    // Only public OGC API - Features services are supported
+    if (protocol === FeatureSourceProtocolEnum.OGCAPIFEATURES || !value.username) {
       return undefined;
     }
     return {

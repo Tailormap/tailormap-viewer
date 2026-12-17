@@ -17,10 +17,18 @@ import { AttributeListDataService } from '../services/attribute-list-data.servic
 import { AttributeListManagerService } from '../services/attribute-list-manager.service';
 import { getMapServiceMock } from '../../../test-helpers/map-service.mock';
 import { AttributeListExportButtonComponent } from '../attribute-list-export-button/attribute-list-export-button.component';
+import { AttributeListCapabilitiesModel, DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
 
-const setup = async (totalCount: number | null, pageIndex: number, rowCount: number, pageLoaded = true) => {
+const setup = async (
+  totalCount: number | null,
+  pageIndex: number,
+  rowCount: number,
+  pageLoaded = true,
+  capabilities?: AttributeListCapabilitiesModel,
+) => {
   const updatePage = vi.fn();
   await render(AttributeListTabToolbarComponent, {
+    inputs: capabilities ? { capabilities } : {},
     providers: [
       provideMockStore({
         selectors: [
@@ -96,6 +104,30 @@ describe('AttributeListTabToolbarComponent', () => {
     expect(first).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(first);
     expect(updatePage).toHaveBeenCalledWith('data-1', 1);
+  });
+
+  test('offers the jump-to-page dialog when clicking the range label', async () => {
+    await setup(250, 1, 100);
+    await userEvent.click(await screen.findByText('1 - 100 of 250'));
+    expect(await screen.findByRole('dialog', { name: 'Go to page' })).toBeInTheDocument();
+  });
+
+  describe('when the source can not jump to a page', () => {
+    const capabilities: AttributeListCapabilitiesModel = { ...DEFAULT_ATTRIBUTE_LIST_CAPABILITIES, jumpToPage: false };
+
+    test('hides the last page button but still shows the total', async () => {
+      await setup(250, 1, 100, true, capabilities);
+      expect(await screen.findByText('1 - 100 of 250')).toBeVisible();
+      expect(screen.getByLabelText('Last page')).not.toBeVisible();
+      expect(screen.getByRole('button', { name: 'Next page' })).not.toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByLabelText('First page')).toBeVisible();
+    });
+
+    test('does not offer the jump-to-page dialog', async () => {
+      await setup(250, 1, 100, true, capabilities);
+      await userEvent.click(await screen.findByText('1 - 100 of 250'));
+      expect(screen.queryByRole('dialog', { name: 'Go to page' })).not.toBeInTheDocument();
+    });
   });
 
 });

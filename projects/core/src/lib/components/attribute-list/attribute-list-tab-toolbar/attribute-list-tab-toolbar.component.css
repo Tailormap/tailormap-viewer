@@ -40,8 +40,9 @@
 }
 
 /* With an unknown total there is no last page to go to, but the first page button is still useful (for example after going
-   to a page past the last page) */
-.paging.unknown-total ::ng-deep .mat-mdc-paginator-navigation-last {
+   to a page past the last page). A source that can't jump to a page can't go to the last page either, even with a known total. */
+.paging.unknown-total ::ng-deep .mat-mdc-paginator-navigation-last,
+.paging.no-jump-to-page ::ng-deep .mat-mdc-paginator-navigation-last {
   display: none;
 }
 
@@ -81,4 +82,9 @@
 
 .loading-message span {
   margin-left: 16px;
+}
+
+/* The range label opens the jump-to-page dialog, unless the source can't jump to a page */
+.paging.no-jump-to-page ::ng-deep .mat-mdc-paginator-container .mat-mdc-paginator-range-label {
+  cursor: default;
 }

@@ -153,4 +153,20 @@ describe('FeatureSourceDetailsComponent', () => {
     expect(featureServiceMock.refreshFeatureSource$).toHaveBeenCalled();
   });
 
+  test('should not offer to refresh an OGC API - Features source', async () => {
+    const ue = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    const { featureSourceModel, featureServiceMock } = await setup(FeatureSourceProtocolEnum.OGCAPIFEATURES);
+    expect(await screen.findByText('Edit Some OGCAPIFEATURES source')).toBeInTheDocument();
+    expect(screen.queryByText('Refresh feature source')).not.toBeInTheDocument();
+    await ue.type(await screen.findByPlaceholderText('URL'), '/path');
+    await TestSaveHelper.waitForButtonToBeEnabledAndClick('Save', undefined, ue);
+    await vi.waitFor(() => {
+      expect(featureServiceMock.updateFeatureSource$).toHaveBeenCalledWith('1', expect.objectContaining({
+        url: featureSourceModel.url + '/path',
+      }));
+    });
+    expect(screen.queryByText('Refresh feature source?')).not.toBeInTheDocument();
+    expect(featureServiceMock.refreshFeatureSource$).not.toHaveBeenCalled();
+  });
+
 });

@@ -7,7 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { FeatureSourceService } from '../services/feature-source.service';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
-import { FeatureSourceModel } from '@tailormap-admin/admin-api';
+import { FeatureSourceModel, FeatureSourceProtocolEnum } from '@tailormap-admin/admin-api';
 import { FormHelper } from '../../helpers/form.helper';
 import { ConfirmDialogService } from '@tailormap-viewer/shared';
 import { FeatureSourceUsedDialogComponent } from './feature-source-used-dialog/feature-source-used-dialog.component';
@@ -91,8 +91,15 @@ export class FeatureSourceDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
+  /**
+   * The backend never reads an OGC API - Features service, so refreshing such a source does nothing.
+   */
+  public canRefresh(featureSource: FeatureSourceModel): boolean {
+    return featureSource.protocol !== FeatureSourceProtocolEnum.OGCAPIFEATURES;
+  }
+
   private checkToRefresh(featureSource: FeatureSourceModel, updatedFeatureSource: FeatureSourceModel | undefined, passwordChanged: boolean) {
-    if (!updatedFeatureSource || !passwordChanged && !FormHelper.someValuesChanged([
+    if (!updatedFeatureSource || !this.canRefresh(featureSource) || !passwordChanged && !FormHelper.someValuesChanged([
       [ featureSource.url, updatedFeatureSource.url ],
       [ featureSource.jdbcConnection?.host, updatedFeatureSource.jdbcConnection?.host ],
       [ featureSource.jdbcConnection?.database, updatedFeatureSource.jdbcConnection?.database ],
