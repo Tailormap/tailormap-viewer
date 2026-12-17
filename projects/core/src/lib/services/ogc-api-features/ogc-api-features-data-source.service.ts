@@ -29,7 +29,7 @@ interface LayerMetadata {
   source: OgcApiFeaturesLayerSourceModel;
   projectionCode: string;
   /**
-   * The CRS URI to send as `crs` and `bbox-crs`, or null for a CRS84 map on a service without Part 2, where CRS84 is the default.
+   * The CRS URI to send as `crs`, `bbox-crs` and `filter-crs`, or null for a CRS84 map on a service without Part 2, where CRS84 is the default.
    */
   crsParam: string | null;
   layerDetails: LayerDetailsModel;
@@ -37,6 +37,11 @@ interface LayerMetadata {
    * The queryables can be filtered when the service supports basic CQL2 text filters on items; otherwise nothing can be filtered.
    */
   filterCapabilities: Cql2TextFilterCapabilities;
+  /**
+   * The geometry queryable that feature info intersects with a circle around the click (CQL2 `S_INTERSECTS` with a polygon), or null
+   * when the service can't filter on it; feature info then asks for the features whose bounding box intersects a square (`bbox`).
+   */
+  spatialGeometryAttribute: string | null;
   /**
    * The queryables when the service supports `sortby`, otherwise none.
    */
@@ -173,7 +178,9 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
   }
 
   /**
-   * The features in a square of `distance` around the point, filtered by the filter groups for this layer.
+   * The features whose geometry intersects a circle of radius `distance` around the point (the same circle as the backend uses), or,
+   * when the service can't filter on geometry, whose bounding box intersects a square of `distance` around it. Filtered by the filter
+   * groups for this layer.
    */
   private getFeatureInfo$(
     layerId: string,
@@ -188,14 +195,19 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
           return of(OgcApiFeaturesDataSourceService.emptyResponse());
         }
         const crs = metadata.crsParam ?? undefined;
+        const attributeFilter = OgcApiFeaturesDataSourceService.getFilter(layerId, metadata, filterGroups);
+        const bboxOrFilterParams: Partial<OgcApiGetItemsParams> = metadata.spatialGeometryAttribute === null
+          ? { bbox: [ x - distance, y - distance, x + distance, y + distance ], bboxCrs: crs, filter: attributeFilter }
+          : {
+            filter: OgcApiFeaturesDataSourceService.getFeatureInfoFilter(metadata.spatialGeometryAttribute, x, y, distance, attributeFilter),
+            filterCrs: crs,
+          };
         return this.ogcApiFeaturesService.getItems$({
           url: metadata.source.url,
           collectionId: metadata.source.collectionId,
           limit: OgcApiFeaturesDataSourceService.FEATURE_INFO_LIMIT,
-          bbox: [ x - distance, y - distance, x + distance, y + distance ],
-          bboxCrs: crs,
           crs,
-          filter: OgcApiFeaturesDataSourceService.getFilter(layerId, metadata, filterGroups),
+          ...bboxOrFilterParams,
         }).pipe(map(response => {
           const features = OgcApiFeaturesDataSourceService.toFeatureModels(response.features, metadata, 1);
           return {
@@ -384,6 +396,11 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
         // The attributes are the queryables, plus a geometry attribute when there is no geometry queryable. Geometries can't be
         // filtered (the filter helper only compares attributes with values) and aren't sorted on.
         const nonGeometryAttributes = layerDetails.attributes.filter(a => !AttributeTypeHelper.isGeometryType(a.type)).map(a => a.name);
+        const canFilterOnGeometry = canFilter
+          && (conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.BASIC_SPATIAL_FUNCTIONS_PLUS)
+            || conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.SPATIAL_FUNCTIONS))
+          // Not a queryable when the layer details added the `geometry` attribute because there is no geometry queryable.
+          && Object.hasOwn(queryables.properties, layerDetails.geometryAttribute);
         const crsUri = OgcApiFeaturesHelper.getCrsUri(projectionCode);
         const hasCrsPart = conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CRS);
         const crsSupported = !!crsUri && (collectionCrs
@@ -402,6 +419,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
             filterableAttributes: canFilter ? nonGeometryAttributes : [],
             caseInsensitiveFilter: conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CASE_INSENSITIVE_COMPARISON),
           },
+          spatialGeometryAttribute: canFilterOnGeometry ? layerDetails.geometryAttribute : null,
           sortableAttributes: conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.SORTBY) ? nonGeometryAttributes : [],
         };
       }),
@@ -446,6 +464,21 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
 
   private static getFilter(layerId: string, metadata: LayerMetadata, filterGroups: FilterGroupModel[] | undefined): string | undefined {
     return CqlFilterHelper.getCql2TextFilterForLayer(filterGroups ?? [], layerId, metadata.filterCapabilities) ?? undefined;
+  }
+
+  /**
+   * `S_INTERSECTS` of the geometry with a 32-point circle polygon around the point, `AND` the attribute filter of the layer when there
+   * is one.
+   *
+   * @param geometryAttribute The geometry queryable.
+   * @param x The x of the point, in the map CRS.
+   * @param y The y of the point, in the map CRS.
+   * @param distance The radius of the circle, in map units.
+   * @param attributeFilter The CQL2 text filter of the layer, if any.
+   */
+  private static getFeatureInfoFilter(geometryAttribute: string, x: number, y: number, distance: number, attributeFilter: string | undefined): string {
+    const spatialFilter = `S_INTERSECTS(${geometryAttribute},${FeatureHelper.createCirclePolygonWkt(x, y, distance)})`;
+    return attributeFilter ? `${spatialFilter} AND (${attributeFilter})` : spatialFilter;
   }
 
   /**

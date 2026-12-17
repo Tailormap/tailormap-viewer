@@ -58,10 +58,15 @@ const setup = (projectionCode = 'EPSG:28992', layers: AppLayerModel[] = [ogcLaye
 
 const featureInfoParams = { applicationId: 'app', layerId: 'ogc-1', layerName: 'Gemeentegebied', x: 155000, y: 463000, distance: 10 };
 
-const flushMetadata = (http: HttpTestingController, collection = getOgcApiCollection(), conformance = getOgcApiConformance()) => {
+const flushMetadata = (
+  http: HttpTestingController,
+  collection = getOgcApiCollection(),
+  conformance = getOgcApiConformance(),
+  queryables = getPdokGemeentegebiedQueryables(),
+) => {
   http.expectOne(`${URL}/conformance`).flush(conformance);
   http.expectOne(`${URL}/collections/gemeentegebied`).flush(collection);
-  http.expectOne(`${URL}/collections/gemeentegebied/queryables`).flush(getPdokGemeentegebiedQueryables());
+  http.expectOne(`${URL}/collections/gemeentegebied/queryables`).flush(queryables);
 };
 
 const pageParams = (page?: number) => ({ applicationId: 'app', layerId: 'ogc-1', layerName: 'Gemeentegebied', page });
@@ -79,6 +84,14 @@ const naamStartsWith = (value: string, layerId = 'ogc-1') => {
 
 const conformanceWithout = (...classes: string[]) =>
   getOgcApiConformance({ conformsTo: getOgcApiConformance().conformsTo.filter(c => !classes.includes(c)) });
+
+/** A service that can filter, but not on geometry. */
+const conformanceWithoutSpatialFunctions = () =>
+  conformanceWithout(OGC_API_FEATURES_CONFORMANCE.BASIC_SPATIAL_FUNCTIONS_PLUS, OGC_API_FEATURES_CONFORMANCE.SPATIAL_FUNCTIONS);
+
+/** The start and the closing point of the circle of radius 10 around the click of `featureInfoParams`. */
+const CIRCLE_START = 'POLYGON((155010 463000,';
+const CIRCLE_END = ',155010 463000))';
 
 const conformanceWithSortby = () =>
   getOgcApiConformance({ conformsTo: [ ...getOgcApiConformance().conformsTo, OGC_API_FEATURES_CONFORMANCE.SORTBY ] });
@@ -136,10 +149,25 @@ describe('OgcApiFeaturesDataSourceService', () => {
   });
 
   describe('feature info', () => {
-    test('requests the features in a bbox around the click in the map CRS', () => {
+    test('requests the features whose geometry intersects a circle around the click, in the map CRS', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(featureInfoParams));
+      flushMetadata(http);
+      const req = expectItemsRequest(http);
+      const filter = req.request.params.get('filter') ?? '';
+      expect(filter.startsWith(`S_INTERSECTS(geometry,${CIRCLE_START}`)).toBe(true);
+      expect(filter.endsWith(`${CIRCLE_END})`)).toBe(true);
+      expect(req.request.params.get('filter-lang')).toBe('cql2-text');
+      expect(req.request.params.get('filter-crs')).toBe(RD);
+      expect(req.request.params.get('crs')).toBe(RD);
+      expect(req.request.params.has('bbox')).toBe(false);
+      expect(req.request.params.has('bbox-crs')).toBe(false);
+    });
+
+    test('requests the features in a bbox around the click in the map CRS when the service cannot filter on geometry', () => {
       const { service, http } = setup();
       const outcome = subscribe(service.getFeatures$(featureInfoParams));
-      flushMetadata(http);
+      flushMetadata(http, getOgcApiCollection(), conformanceWithoutSpatialFunctions());
       const req = expectItemsRequest(http);
       expect(req.request.params.get('bbox')).toBe('154990,462990,155010,463010');
       expect(req.request.params.get('bbox-crs')).toBe(RD);
@@ -167,21 +195,55 @@ describe('OgcApiFeaturesDataSourceService', () => {
       http.verify();
     });
 
-    test('sends the CQL2 filter of this layer only', () => {
+    test('combines the circle with the CQL2 filter of this layer only', () => {
       const { service, http } = setup();
       subscribe(service.getFeatures$({ ...featureInfoParams, filterGroups: [ naamStartsWith('Am'), naamStartsWith('Le', 'other-layer') ] }));
       flushMetadata(http);
       const req = expectItemsRequest(http);
+      const filter = req.request.params.get('filter') ?? '';
+      expect(filter.startsWith(`S_INTERSECTS(geometry,${CIRCLE_START}`)).toBe(true);
+      expect(filter.endsWith(`${CIRCLE_END}) AND ((CASEI(naam) LIKE CASEI('Am%')))`)).toBe(true);
+      expect(req.request.params.get('filter-crs')).toBe(RD);
+      expect(req.request.params.has('bbox')).toBe(false);
+    });
+
+    test('intersects the circle when the service lists spatial-functions but not basic-spatial-functions-plus, like GeoServer', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(featureInfoParams));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithout(OGC_API_FEATURES_CONFORMANCE.BASIC_SPATIAL_FUNCTIONS_PLUS));
+      const req = expectItemsRequest(http);
+      expect(req.request.params.get('filter')).toContain(`S_INTERSECTS(geometry,${CIRCLE_START}`);
+      expect(req.request.params.has('bbox')).toBe(false);
+    });
+
+    test('sends the CQL2 filter of this layer with the bbox when the service cannot filter on geometry', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$({ ...featureInfoParams, filterGroups: [ naamStartsWith('Am'), naamStartsWith('Le', 'other-layer') ] }));
+      flushMetadata(http, getOgcApiCollection(), conformanceWithoutSpatialFunctions());
+      const req = expectItemsRequest(http);
       expect(req.request.params.get('filter')).toBe('(CASEI(naam) LIKE CASEI(\'Am%\'))');
       expect(req.request.params.get('filter-lang')).toBe('cql2-text');
+      expect(req.request.params.has('filter-crs')).toBe(false);
       expect(req.request.params.get('bbox')).toBe('154990,462990,155010,463010');
     });
 
-    test('sends no filter when the service does not support CQL2 text filters', () => {
+    test('sends no filter but a bbox when the service does not support CQL2 text filters', () => {
       const { service, http } = setup();
       subscribe(service.getFeatures$({ ...featureInfoParams, filterGroups: [naamStartsWith('Am')] }));
       flushMetadata(http, getOgcApiCollection(), conformanceWithout(OGC_API_FEATURES_CONFORMANCE.CQL2_TEXT));
-      expect(expectItemsRequest(http).request.params.has('filter')).toBe(false);
+      const req = expectItemsRequest(http);
+      expect(req.request.params.has('filter')).toBe(false);
+      expect(req.request.params.get('bbox')).toBe('154990,462990,155010,463010');
+    });
+
+    test('sends a bbox when the geometry is not a queryable', () => {
+      const { service, http } = setup();
+      subscribe(service.getFeatures$(featureInfoParams));
+      const properties = Object.fromEntries(Object.entries(getPdokGemeentegebiedQueryables().properties).filter(([name]) => name !== 'geometry'));
+      flushMetadata(http, getOgcApiCollection(), getOgcApiConformance(), { properties });
+      const req = expectItemsRequest(http);
+      expect(req.request.params.has('filter')).toBe(false);
+      expect(req.request.params.get('bbox')).toBe('154990,462990,155010,463010');
     });
 
     test('sends EPSG:4326 as CRS84', () => {
@@ -190,7 +252,7 @@ describe('OgcApiFeaturesDataSourceService', () => {
       flushMetadata(http);
       const req = expectItemsRequest(http);
       expect(req.request.params.get('crs')).toBe('http://www.opengis.net/def/crs/OGC/1.3/CRS84');
-      expect(req.request.params.get('bbox-crs')).toBe('http://www.opengis.net/def/crs/OGC/1.3/CRS84');
+      expect(req.request.params.get('filter-crs')).toBe('http://www.opengis.net/def/crs/OGC/1.3/CRS84');
     });
 
     test('sends no CRS parameters to a CRS84 service without Part 2 in an EPSG:4326 map', () => {
@@ -201,7 +263,8 @@ describe('OgcApiFeaturesDataSourceService', () => {
       }));
       const req = expectItemsRequest(http);
       expect(req.request.params.has('crs')).toBe(false);
-      expect(req.request.params.has('bbox-crs')).toBe(false);
+      expect(req.request.params.get('filter')).toContain('S_INTERSECTS(');
+      expect(req.request.params.has('filter-crs')).toBe(false);
     });
 
     test('sends the CRS parameters when the collection lists the map CRS, also without the Part 2 conformance class', () => {
@@ -395,7 +458,9 @@ describe('OgcApiFeaturesDataSourceService', () => {
       const { service, http } = setup();
       subscribe(service.getFeatures$({ ...pageParams(1), filterGroups: [naamStartsWith('Am')] }));
       flushMetadata(http, getOgcApiCollection(), conformanceWithout(OGC_API_FEATURES_CONFORMANCE.CASE_INSENSITIVE_COMPARISON));
-      expect(expectItemsRequest(http).request.params.get('filter')).toBe('(naam LIKE \'Am%\')');
+      const req = expectItemsRequest(http);
+      expect(req.request.params.get('filter')).toBe('(naam LIKE \'Am%\')');
+      expect(req.request.params.has('filter-crs')).toBe(false);
     });
 
     test.each([

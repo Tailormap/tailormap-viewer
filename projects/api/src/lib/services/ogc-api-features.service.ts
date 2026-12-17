@@ -59,6 +59,9 @@ export class OgcApiFeaturesService {
     }
     if (params.filter) {
       httpParams = httpParams.set('filter', params.filter).set('filter-lang', 'cql2-text');
+      if (params.filterCrs) {
+        httpParams = httpParams.set('filter-crs', params.filterCrs);
+      }
     }
     if (params.sortby) {
       httpParams = httpParams.set('sortby', params.sortby);

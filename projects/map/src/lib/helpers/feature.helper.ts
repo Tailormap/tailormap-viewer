@@ -230,6 +230,17 @@ export class FeatureHelper {
     return FeatureHelper.getWKT(circle);
   }
 
+  /**
+   * The WKT of a polygon of 32 points on a circle, without rounding the coordinates.
+   *
+   * @param x The x of the centre, in map units.
+   * @param y The y of the centre, in map units.
+   * @param radius The radius, in map units.
+   */
+  public static createCirclePolygonWkt(x: number, y: number, radius: number): string {
+    return FeatureHelper.getWKT(new Circle([ x, y ], radius), undefined, true);
+  }
+
   public static appendMultiGeometryWKT(currentWkt: string | null, newGeometryWkt: string) {
     const newGeom = FeatureHelper.fromWKT(newGeometryWkt);
     if (!currentWkt) {

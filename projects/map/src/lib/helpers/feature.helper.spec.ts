@@ -128,4 +128,10 @@ describe('FeatureTypesHelper', () => {
     })).toBe('MULTIPOLYGON(((0 0,10 0,10 10,0 0)),((20 20,30 20,30 30,20 20)))');
   });
 
+  test('createCirclePolygonWkt() gives a polygon of 32 points and the closing point', () => {
+    const wkt = FeatureHelper.createCirclePolygonWkt(155000, 463000, 10);
+    expect(wkt.startsWith('POLYGON((155010 463000,')).toBe(true);
+    expect(wkt.split(',')).toHaveLength(33);
+  });
+
 });
