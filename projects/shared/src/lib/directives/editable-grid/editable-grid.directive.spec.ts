@@ -43,7 +43,7 @@ describe('EditableGridDirective', () => {
     expect(screen.getByRole('grid')).toBeInTheDocument();
   });
 
-  test('arrow keys move between cells, also to cells without a control', async () => {
+  test('arrow keys move between cells, also to cells without a control, but not to the header', async () => {
     const { value } = await setup();
     value(0).focus();
     await userEvent.keyboard('{ArrowDown}');
@@ -53,7 +53,8 @@ describe('EditableGridDirective', () => {
     await userEvent.keyboard('{Home}');
     expect(screen.getByText('b')).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}{ArrowUp}');
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveFocus();
+    // Not to the header row
+    expect(screen.getByText('a')).toHaveFocus();
   });
 
   test('typing replaces the value, Enter stores it and moves down', async () => {
@@ -92,13 +93,13 @@ describe('EditableGridDirective', () => {
     expect(component.changes).toEqual(['']);
   });
 
-  test('Enter in the last row adds a row and moves to its first cell', async () => {
+  test('Enter in the last row adds a row and moves to its first cell with a control', async () => {
     const { component, value } = await setup();
     const addRow = vi.spyOn(component, 'addRow');
     value(1).focus();
     await userEvent.keyboard('{Enter}{Enter}');
     expect(addRow).toHaveBeenCalled();
-    expect(await screen.findByText('new')).toHaveFocus();
+    await vi.waitFor(() => expect(value(2)).toHaveFocus());
   });
 
 });
