@@ -1,3 +1,5 @@
 @if (featureType$ | async; as featureType) {
-  <tm-admin-feature-type-form [featureType]="featureType"></tm-admin-feature-type-form>
+  <tm-admin-feature-type-form [featureType]="featureType"
+                              [expandedSections]="expandedSections()"
+                              (expandedSectionsChange)="expandedSectionsChanged($event)"></tm-admin-feature-type-form>
 }

@@ -1,0 +1,12 @@
+@if (featureTypeSettingsService.featureType(); as featureType) {
+  <tm-admin-feature-type-attributes [attributes]="featureType.attributes"
+                                    [primaryKeyAttributeName]="featureType.primaryKeyAttribute"
+                                    [featureTypeSettings]="featureTypeSettingsService.settings()"
+                                    [showFullSettings]="true"
+                                    [showTitle]="false"
+                                    [writable]="featureType.writeable"
+                                    (attributeEnabledChanged)="attributeEnabledChanged($event)"
+                                    (attributeEditableChanged)="attributeEditableChanged($event)"
+                                    (attributeOrderChanged)="attributeOrderChanged($event)"
+                                    (aliasesChanged)="aliasesChanged($event)"></tm-admin-feature-type-attributes>
+}

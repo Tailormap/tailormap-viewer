@@ -2,8 +2,7 @@ import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { AttributeType } from '@tailormap-viewer/api';
-import { of } from 'rxjs';
-import { AttributeDescriptorModel, FeatureTypeSettingsModel, TailormapAdminApiV1Service } from '@tailormap-admin/admin-api';
+import { AttributeDescriptorModel, FeatureTypeSettingsModel } from '@tailormap-admin/admin-api';
 import { FeatureTypeAttributesComponent } from './feature-type-attributes.component';
 
 const attributes: AttributeDescriptorModel[] = [
@@ -18,10 +17,6 @@ const setup = async (editableAttributes: string[]) => {
   await render(FeatureTypeAttributesComponent, {
     inputs: { attributes, primaryKeyAttributeName: 'id', featureTypeSettings, writable: true },
     on: { attributeEditableChanged },
-    providers: [
-      // Used by the attachment attributes card
-      { provide: TailormapAdminApiV1Service, useValue: { getServerConfig$: () => of({ multipart: { maxFileSize: 0 } }) } },
-    ],
   });
   // The first row of checkboxes is the header: "enabled" and "editable"
   const editableHeaderCheckbox = screen.getAllByRole('checkbox')[1];

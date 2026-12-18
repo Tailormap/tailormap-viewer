@@ -2,6 +2,7 @@
   <div
     class="tree-node"
     [routerLink]="link"
+    [queryParamsHandling]="linkQueryParamsHandling"
     [class.tree-node--selectable]="selectable">
     <div class="tree-node__label"
       [tmTooltip]="nodeSettings.warningMsg"

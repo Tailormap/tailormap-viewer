@@ -1,0 +1,20 @@
+@if (problems()?.length) {
+  <ul class="problems">
+    @for (problem of problems(); track $index) {
+      <li>
+        <tm-admin-settings-message [severity]="problem.severity">
+          @if (problem.details) {
+            <mat-expansion-panel class="problem-details mat-elevation-z0">
+              <mat-expansion-panel-header>
+                <mat-panel-title>{{ problem.message }}</mat-panel-title>
+              </mat-expansion-panel-header>
+              <div [innerHTML]="problem.details | markdownToHtml | async"></div>
+            </mat-expansion-panel>
+          } @else {
+            {{ problem.message }}
+          }
+        </tm-admin-settings-message>
+      </li>
+    }
+  </ul>
+}

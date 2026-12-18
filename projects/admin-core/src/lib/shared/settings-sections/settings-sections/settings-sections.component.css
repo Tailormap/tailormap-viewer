@@ -1,0 +1,62 @@
+/* Takes the width it gets instead of the width of its content: a wide section (a table, unwrapped text, even when it is cut off)
+   would otherwise widen the page through the flex and grid containers of the expansion panels. A section with wide content
+   makes it scroll itself. */
+:host {
+  display: block;
+  contain: inline-size;
+}
+
+.toolbar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  /* Centers the icon on the expand indicators of the sections, and keeps the touch target of the button inside, which would
+     otherwise cause a horizontal scrollbar in a container without padding */
+  padding-right: 8px;
+}
+
+.section-title {
+  flex: 0 0 220px;
+}
+
+.section-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-right: 8px;
+}
+
+.problem-slot {
+  flex: 0 0 24px;
+  height: 24px;
+}
+
+.problem-icon--error {
+  color: var(--error-color);
+}
+
+.problem-icon--warning {
+  color: #9a5b00;
+}
+
+.summary-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.summary-icons {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* An expanded panel does not need to hide its overflow (its content wrapper clips while animating), and hiding it cuts
+   off popups such as the slash menu of the template editor */
+.mat-expanded {
+  overflow: visible;
+}

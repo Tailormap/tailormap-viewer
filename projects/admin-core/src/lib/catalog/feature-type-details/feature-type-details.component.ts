@@ -1,6 +1,7 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject, linkedSignal } from '@angular/core';
 import { concatMap, distinctUntilChanged, map, Observable, of, switchMap } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FeatureTypeModel } from '@tailormap-admin/admin-api';
 import { FeatureSourceService } from '../services/feature-source.service';
 import { ExtendedCatalogModelHelper } from '../helpers/extended-catalog-model.helper';
@@ -20,7 +21,27 @@ export class FeatureTypeDetailsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private store$ = inject(Store);
   private featureSourceService = inject(FeatureSourceService);
+  private router = inject(Router);
 
+  private expandedSectionsInUrl = toSignal(this.route.queryParamMap.pipe(
+    map(params => (params.get('sections') ?? '').split(',').filter(section => section !== '')),
+  ), { initialValue: [] });
+
+  /**
+   * The expanded sections, also kept in the URL so they stay expanded when moving to another feature type. Kept here too,
+   * so the page doesn't depend on the URL update succeeding (another navigation can cancel it).
+   */
+  public expandedSections = linkedSignal(() => this.expandedSectionsInUrl());
+
+  public expandedSectionsChanged(sections: string[]) {
+    this.expandedSections.set(sections);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { sections: sections.length ? sections.join(',') : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   public featureType$: Observable<FeatureTypeModel | null> = of(null);
 

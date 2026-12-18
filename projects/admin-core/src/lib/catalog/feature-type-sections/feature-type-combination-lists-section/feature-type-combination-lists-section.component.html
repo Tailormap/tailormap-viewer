@@ -1,0 +1,9 @@
+@if (lists().length) {
+  <ul class="combination-lists">
+    @for (list of lists(); track $index) {
+      <li i18n="@@admin-core.catalog.combination-list-item">{{ list.attributes }} ({{ list.rows }} rows)</li>
+    }
+  </ul>
+} @else {
+  <p i18n="@@admin-core.catalog.no-combination-lists">No combination lists configured.</p>
+}
