@@ -15,13 +15,13 @@ const setup = async (editableAttributes: string[]) => {
   const attributeEditableChanged = vi.fn();
   const aliasesChanged = vi.fn();
   const featureTypeSettings: FeatureTypeSettingsModel = { editableAttributes };
-  await render(FeatureTypeAttributesComponent, {
+  const { rerender } = await render(FeatureTypeAttributesComponent, {
     inputs: { attributes, primaryKeyAttributeName: 'id', featureTypeSettings, writable: true, showFullSettings: true },
     on: { attributeEditableChanged, aliasesChanged },
   });
   // The first row of checkboxes is the header: "enabled" and "editable"
   const editableHeaderCheckbox = screen.getAllByRole('checkbox')[1];
-  return { attributeEditableChanged, aliasesChanged, editableHeaderCheckbox };
+  return { attributeEditableChanged, aliasesChanged, editableHeaderCheckbox, rerender };
 };
 
 describe('FeatureTypeAttributesComponent', () => {
@@ -64,6 +64,16 @@ describe('FeatureTypeAttributesComponent', () => {
       { attribute: 'datum', alias: 'Datum' },
     ]);
     expect(aliasInputs[2]).toHaveFocus();
+  });
+
+  test('clears the row selection when the attributes change', async () => {
+    const { rerender } = await setup([]);
+    const row = () => screen.getByText('soort').closest('mat-row');
+    await userEvent.click(screen.getByText('soort'));
+    expect(row()).toHaveClass('selected');
+    // Another feature type with an attribute with the same name
+    await rerender({ inputs: { attributes: [...attributes] }, partialUpdate: true });
+    expect(row()).not.toHaveClass('selected');
   });
 
 });

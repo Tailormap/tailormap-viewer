@@ -144,6 +144,8 @@ export class FeatureTypeAttributesComponent implements OnChanges {
       this.geomAttributes = sortedAttributes.filter(a => AttributeTypeHelper.isGeometryType(a.type));
     }
     if (this.attributes && attributesChanged) {
+      // The component is reused when another feature type is opened, which can have attributes with the same names
+      this.selectedIndexes.set(new Set());
       const aliases = this.featureTypeSettings?.attributeSettings || {};
       Object.keys(this.aliasForm.controls).forEach(ctrl => this.aliasForm.removeControl(ctrl));
       this.dataAttributes.forEach(att => {
