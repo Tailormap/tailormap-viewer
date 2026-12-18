@@ -17,7 +17,11 @@
     <mat-label i18n="@@admin-core.oidc.client-id">Client ID</mat-label>
     <input matInput formControlName="clientId" />
   </mat-form-field>
-  <tm-admin-password-field formControlName="clientSecret" label="Client Secret" i18n-label="@@admin-core.oidc.client-secret"/>
+  <tm-admin-password-field formControlName="clientSecret" label="Client Secret" i18n-label="@@admin-core.oidc.client-secret">
+    @if (hasStoredClientSecret()) {
+      <span hint i18n="@@admin-core.oidc.keep-client-secret-hint">The current client secret starts with <code>{{ oidcConfiguration?.clientSecretHint }}</code>. Leave empty to keep it.</span>
+    }
+  </tm-admin-password-field>
   <div class="flex-form-fields">
     <div style="flex: none; min-width: 280px">
       <mat-form-field>

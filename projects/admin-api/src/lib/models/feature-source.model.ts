@@ -11,7 +11,7 @@ export interface FeatureSourceModel {
   notes?: string;
   protocol: FeatureSourceProtocolEnum;
   url: string;
-  authentication?: ServiceAuthenticationModel;
+  authentication?: ServiceAuthenticationModel | null;
   jdbcConnection?: JdbcConnectionPropertiesModel;
   serviceCapabilities?: ServiceCapsModel;
   featureTypes: FeatureTypeModel[];

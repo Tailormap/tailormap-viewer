@@ -70,7 +70,7 @@ describe('FeatureSourceFormDialogComponent', () => {
         protocol: 'WFS',
         url: 'http://localhost.test',
         jdbcConnection: undefined,
-        authentication: undefined,
+        authentication: null,
       }, '1');
     });
     expect(dialogRefMock.close).toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe('FeatureSourceFormDialogComponent', () => {
       protocol: 'WFS',
       url: 'http://test-wfs.service/path',
       jdbcConnection: undefined,
-      authentication: undefined,
+      authentication: null,
     });
     expect(dialogRefMock.close).toHaveBeenCalled();
   });
