@@ -28,6 +28,17 @@ mat-header-cell {
   font-weight: bold;
 }
 
+/* Compact rows: the admin content gives every checkbox a vertical margin */
+mat-row,
+mat-header-row {
+  min-height: 36px;
+}
+
+mat-cell mat-checkbox,
+mat-header-cell mat-checkbox {
+  margin: 0;
+}
+
 .mat-column-enabled,
 .mat-column-editable,
 .mat-column-label-enabled,
