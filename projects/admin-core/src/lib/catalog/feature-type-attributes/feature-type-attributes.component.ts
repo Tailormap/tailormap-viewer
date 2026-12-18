@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, Input, OnChanges, Output, EventEmitter, SimpleChanges, DestroyRef, signal, computed, inject } from '@angular/core';
 import { AttributeDescriptorModel, FeatureTypeSettingsModel } from '@tailormap-admin/admin-api';
 import { CdkDragDrop, CdkDragStart, CdkDropList, CdkDragHandle, CdkDrag } from '@angular/cdk/drag-drop';
-import { ArrayHelper, TooltipDirective } from '@tailormap-viewer/shared';
+import { ArrayHelper, EditableGridDirective, GridCellInputDirective, TooltipDirective } from '@tailormap-viewer/shared';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AttributeTypeHelper } from "@tailormap-viewer/api";
@@ -9,8 +9,6 @@ import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
 import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 
 type CheckableAttribute = 'hidden' | 'editable';
 
@@ -42,8 +40,8 @@ const attributeExtraColumns = ['sort'];
         MatCell,
         TooltipDirective,
         MatIcon,
-        MatFormField,
-        MatInput,
+        EditableGridDirective,
+        GridCellInputDirective,
         CdkDragHandle,
         MatHeaderRowDef,
         MatHeaderRow,

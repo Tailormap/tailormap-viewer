@@ -629,6 +629,9 @@
       <trans-unit id="admin-core.catalog.attribute" datatype="html">
         <source>Attribute</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.attribute-grid-hint" datatype="html">
+        <source>Use the arrow keys to move between cells. Type in an alias to replace it. Double-click, Enter or F2 to edit the alias, Enter to store it, Escape to undo.</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.attribute-name-duplicate-error" datatype="html">
         <source>Attribute name must be unique</source>
       </trans-unit>

@@ -13,14 +13,15 @@ const attributes: AttributeDescriptorModel[] = [
 
 const setup = async (editableAttributes: string[]) => {
   const attributeEditableChanged = vi.fn();
+  const aliasesChanged = vi.fn();
   const featureTypeSettings: FeatureTypeSettingsModel = { editableAttributes };
   await render(FeatureTypeAttributesComponent, {
-    inputs: { attributes, primaryKeyAttributeName: 'id', featureTypeSettings, writable: true },
-    on: { attributeEditableChanged },
+    inputs: { attributes, primaryKeyAttributeName: 'id', featureTypeSettings, writable: true, showFullSettings: true },
+    on: { attributeEditableChanged, aliasesChanged },
   });
   // The first row of checkboxes is the header: "enabled" and "editable"
   const editableHeaderCheckbox = screen.getAllByRole('checkbox')[1];
-  return { attributeEditableChanged, editableHeaderCheckbox };
+  return { attributeEditableChanged, aliasesChanged, editableHeaderCheckbox };
 };
 
 describe('FeatureTypeAttributesComponent', () => {
@@ -48,6 +49,21 @@ describe('FeatureTypeAttributesComponent', () => {
       { attribute: 'soort', checked: false },
       { attribute: 'datum', checked: false },
     ]);
+  });
+
+  test('aliases are edited like a spreadsheet', async () => {
+    const { aliasesChanged } = await setup([]);
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    expect(screen.getAllByRole('gridcell').length).toBeGreaterThan(0);
+    const aliasInputs = screen.getAllByRole('textbox');
+    aliasInputs[0].focus();
+    await userEvent.keyboard('Id{Enter}Soort{Escape}{ArrowDown}Datum{Enter}');
+    expect(aliasesChanged).toHaveBeenLastCalledWith([
+      { attribute: 'id', alias: 'Id' },
+      { attribute: 'soort', alias: undefined },
+      { attribute: 'datum', alias: 'Datum' },
+    ]);
+    expect(aliasInputs[2]).toHaveFocus();
   });
 
 });

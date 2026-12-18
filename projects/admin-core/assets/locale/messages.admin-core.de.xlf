@@ -838,6 +838,10 @@
         <source>Attribute</source>
         <target>Attribute</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.attribute-grid-hint" datatype="html">
+        <source>Use the arrow keys to move between cells. Type in an alias to replace it. Double-click, Enter or F2 to edit the alias, Enter to store it, Escape to undo.</source>
+        <target>Verwenden Sie die Pfeiltasten, um zwischen Zellen zu wechseln. Tippen Sie in einen Alias, um ihn zu ersetzen. Doppelklick, Enter oder F2, um den Alias zu bearbeiten, Enter, um ihn zu speichern, Escape, um die Änderung rückgängig zu machen.</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.attribute-name-duplicate-error" datatype="html">
         <source>Attribute name must be unique</source>
         <target>Der Attributname muss eindeutig sein.</target>
