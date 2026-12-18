@@ -138,7 +138,8 @@ export class OIDCConfigurationFormComponent implements OnInit, OnDestroy {
       name: oidcConfiguration?.name ?? '',
       issuerUrl: oidcConfiguration?.issuerUrl ?? '',
       clientId: oidcConfiguration?.clientId ?? '',
-      clientSecret: oidcConfiguration?.clientSecret,
+      // The API never returns the stored client secret
+      clientSecret: '',
       clientSecretExpiry: oidcConfiguration?.clientSecretExpiry ? DateTime.fromISO(oidcConfiguration.clientSecretExpiry) : null,
       userNameAttribute: oidcConfiguration?.userNameAttribute ?? 'name',
       defaultAuthorities: oidcConfiguration?.defaultAuthorities?.join(',') ?? null,
@@ -153,10 +154,15 @@ export class OIDCConfigurationFormComponent implements OnInit, OnDestroy {
     return FormHelper.isValidValue(values.name)
       && FormHelper.isValidValue(values.issuerUrl)
       && FormHelper.isValidValue(values.clientId)
-      && FormHelper.isValidValue(values.clientSecret)
+      && (this.hasStoredClientSecret() || FormHelper.isValidValue(values.clientSecret))
       && FormHelper.isValidValue(values.userNameAttribute)
       && this.oidcConfigurationForm.dirty
       && this.oidcConfigurationForm.valid;
+  }
+
+  /** An empty client secret field keeps the stored client secret. */
+  public hasStoredClientSecret() {
+    return !!this.oidcConfiguration?.clientSecretHint;
   }
 
   public onImageChanged($event: string | null) {
