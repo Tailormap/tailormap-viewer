@@ -94,21 +94,30 @@ export class AdminSseService implements OnDestroy {
   constructor() {
     const config = inject<EnvironmentConfigModel>(ENVIRONMENT_CONFIG, { optional: true });
 
-    this.authenticatedUserService.getUserDetails$()
+    this.authenticatedUserService.isAdminUser$()
       .pipe(takeUntilDestroyed(), distinctUntilChanged())
-      .subscribe(userDetails => {
-        if (userDetails.isAuthenticated) {
+      .subscribe(isAdminUser => {
+        if (isAdminUser) {
           this.retryCount = 0;
           this.ensureConnection();
+        } else {
+          this.closeConnection();
         }
       });
     this.logging = config ? !config.production : false;
   }
 
   public ngOnDestroy() {
-    if (this.eventSource) {
-      this.eventSource.close();
+    this.closeConnection();
+  }
+
+  private closeConnection() {
+    if (this.retryTimeoutId) {
+      window.clearTimeout(this.retryTimeoutId);
+      this.retryTimeoutId = null;
     }
+    this.eventSource?.close();
+    this.eventSource = null;
   }
 
   public listenForEvents$<T>(entity: string): Observable<SSEEntityEvent<T>> {
