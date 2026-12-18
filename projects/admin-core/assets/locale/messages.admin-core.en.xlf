@@ -1874,6 +1874,9 @@
       <trans-unit id="admin-core.oidc.issuer-url-hint" datatype="html">
         <source>URL of the OpenID Connect metadata document. For Microsoft Entra, use <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>https://login.microsoftonline.com/[tenant-guid]/v2.0/<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>. The URL may optionally end with <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>.well-known/openid-configuration<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/></source>
       </trans-unit>
+      <trans-unit id="admin-core.oidc.keep-client-secret-hint" datatype="html">
+        <source>The current client secret starts with <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/><x id="INTERPOLATION" equiv-text="{{ oidcConfiguration?.clientSecretHint }}"/><x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>. Leave empty to keep it.</source>
+      </trans-unit>
       <trans-unit id="admin-core.oidc.logo" datatype="html">
         <source>Upload logo for SSO button</source>
       </trans-unit>
