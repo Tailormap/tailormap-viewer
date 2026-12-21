@@ -33,6 +33,11 @@
         }
       </mat-select>
     </mat-form-field>
+    <button mat-stroked-button type="button" class="add-projection-button" color="accent"
+            routerLink="/admin/settings/coordinate-reference-systems">
+      <mat-icon svgIcon="plus"></mat-icon>
+      <span i18n="@@admin-core.application.add-projection">Add projection</span>
+    </button>
     <tm-admin-bounds-form-field formControlName="initialExtent"
       i18n-label="@@admin-core.application.initial-extent"
       label="Initial extent"

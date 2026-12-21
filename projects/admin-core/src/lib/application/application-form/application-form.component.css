@@ -22,3 +22,8 @@ tm-admin-bounds-form-field {
   text-align: left;
   padding: 0 16px;
 }
+
+.add-projection-button {
+  margin-bottom: 8px;
+  margin-top: 8px;
+}
