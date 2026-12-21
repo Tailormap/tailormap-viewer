@@ -22,6 +22,10 @@
         <source>Add application</source>
         <target>Anwendung hinzufügen</target>
       </trans-unit>
+      <trans-unit id="admin-core.application.add-projection" datatype="html">
+        <source>Add projection</source>
+        <target>Projektion hinzufügen</target>
+      </trans-unit>
       <trans-unit id="admin-core.application.add-sub-folder" datatype="html">
         <source>Add sub folder</source>
         <target>Unterordner hinzufügen</target>

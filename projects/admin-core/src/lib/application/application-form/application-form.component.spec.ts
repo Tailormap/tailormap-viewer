@@ -11,6 +11,8 @@ import { applicationStateKey, initialApplicationState } from '../state/applicati
 import { AuthenticatedUserTestHelper } from '../../test-helpers/authenticated-user-test.helper';
 import { ConfigService } from '../../config/services/config.service';
 import { CrsInfoModel } from '../../coordinate-reference-systems/models/crs-info.model';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 
 const selectedCoordinateReferenceSystems: CrsInfoModel[] = [
   { code: 'EPSG:28992', name: 'EPSG:28992 (Amersfoort / RD New)', type: 'projected', bounds: getBoundsModel() },
@@ -36,6 +38,7 @@ const setup = async (hasApp?: boolean, addAppToState?: boolean) => {
     providers: [
       { provide: TailormapAdminApiV1Service, useValue: { getGroups$: vi.fn(() => of([])) } },
       { provide: ConfigService, useValue: { getSelectedCoordinateReferenceSystems$: () => of(selectedCoordinateReferenceSystems) } },
+      provideRouter([]),
       AuthenticatedUserTestHelper.provideAuthenticatedUserServiceWithAdminUser(),
       provideMockStore({ initialState: {
         [userStateKey]: initialUserState,
@@ -106,6 +109,14 @@ describe('ApplicationFormComponent', () => {
         },
       });
     });
+  });
+
+  test('should link to the coordinate reference systems settings', async () => {
+    await setup();
+    const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await userEvent.click(await screen.findByRole('button', { name: /Add projection/ }));
+    expect(navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(navigateByUrl.mock.calls[0][0].toString()).toBe('/admin/settings/coordinate-reference-systems');
   });
 
   test('should render name should be unique error', async () => {

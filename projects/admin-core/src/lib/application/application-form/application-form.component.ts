@@ -19,6 +19,8 @@ import { MatIcon } from '@angular/material/icon';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { AuthorizationEditComponent } from '../../shared/components/authorization-edit/authorization-edit.component';
 import { AsyncPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { MatButton } from '@angular/material/button';
 
 @Component({
     selector: 'tm-admin-application-form',
@@ -39,6 +41,8 @@ import { AsyncPipe } from '@angular/common';
         MatSlideToggle,
         AuthorizationEditComponent,
         AsyncPipe,
+        RouterLink,
+        MatButton,
     ],
 })
 export class ApplicationFormComponent implements OnInit, OnDestroy {

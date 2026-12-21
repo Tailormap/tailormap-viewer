@@ -17,6 +17,9 @@
       <trans-unit id="admin-core.application.add-application" datatype="html">
         <source>Add application</source>
       </trans-unit>
+      <trans-unit id="admin-core.application.add-projection" datatype="html">
+        <source>Add projection</source>
+      </trans-unit>
       <trans-unit id="admin-core.application.add-sub-folder" datatype="html">
         <source>Add sub folder</source>
       </trans-unit>
