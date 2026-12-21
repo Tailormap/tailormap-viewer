@@ -29,7 +29,7 @@ const setup = async (status: LoadingStateEnum, layerName?: string, inputs?: { fe
     featureTypeOriginalIds: [],
   };
   const ogcApiFeaturesSourceModel: ExtendedFeatureSourceModel = {
-    ...getFeatureSource({ id: '2', title: 'PDOK BestuurlijkeGebieden', protocol: FeatureSourceProtocolEnum.OGCAPIFEATURES }),
+    ...getFeatureSource({ id: '2', title: 'PDOK BestuurlijkeGebieden', protocol: FeatureSourceProtocolEnum.OGC_API_FEATURES }),
     featureTypesIds: [],
     catalogNodeId: '',
     type: CatalogExtendedTypeEnum.FEATURE_SOURCE_TYPE,

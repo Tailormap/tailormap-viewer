@@ -55,7 +55,7 @@ export class FormFormComponent implements OnInit {
   public validFormChanged = new EventEmitter<boolean>();
 
   // OGC API - Features sources have no feature types to edit
-  public excludedFeatureSourceProtocols: FeatureSourceProtocolEnum[] = [FeatureSourceProtocolEnum.OGCAPIFEATURES];
+  public excludedFeatureSourceProtocols: FeatureSourceProtocolEnum[] = [FeatureSourceProtocolEnum.OGC_API_FEATURES];
 
   public formForm = new FormGroup({
     name: new FormControl('', {

@@ -155,8 +155,8 @@ describe('FeatureSourceDetailsComponent', () => {
 
   test('should not offer to refresh an OGC API - Features source', async () => {
     const ue = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
-    const { featureSourceModel, featureServiceMock } = await setup(FeatureSourceProtocolEnum.OGCAPIFEATURES);
-    expect(await screen.findByText('Edit Some OGCAPIFEATURES source')).toBeInTheDocument();
+    const { featureSourceModel, featureServiceMock } = await setup(FeatureSourceProtocolEnum.OGC_API_FEATURES);
+    expect(await screen.findByText('Edit Some OGC_API_FEATURES source')).toBeInTheDocument();
     expect(screen.queryByText('Refresh feature source')).not.toBeInTheDocument();
     await ue.type(await screen.findByPlaceholderText('URL'), '/path');
     await TestSaveHelper.waitForButtonToBeEnabledAndClick('Save', undefined, ue);

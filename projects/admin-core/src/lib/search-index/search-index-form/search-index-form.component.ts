@@ -44,7 +44,7 @@ export class SearchIndexFormComponent implements OnInit {
 
   public nonSearchableFeatureSourceProtocols: FeatureSourceProtocolEnum[] = [
     FeatureSourceProtocolEnum.WFS,
-    FeatureSourceProtocolEnum.OGCAPIFEATURES,
+    FeatureSourceProtocolEnum.OGC_API_FEATURES,
   ];
 
   public indexTaskProgress: number = 0;

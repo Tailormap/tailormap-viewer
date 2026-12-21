@@ -44,12 +44,12 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
   public protocols: FeatureSourceProtocolEnum[] = [
     FeatureSourceProtocolEnum.JDBC,
     FeatureSourceProtocolEnum.WFS,
-    FeatureSourceProtocolEnum.OGCAPIFEATURES,
+    FeatureSourceProtocolEnum.OGC_API_FEATURES,
   ];
   public protocolLabels: Record<FeatureSourceProtocolEnum, string> = {
     [FeatureSourceProtocolEnum.JDBC]: 'JDBC',
     [FeatureSourceProtocolEnum.WFS]: 'WFS',
-    [FeatureSourceProtocolEnum.OGCAPIFEATURES]: $localize `:@@admin-core.catalog.protocol-ogc-api-features:OGC API – Features`,
+    [FeatureSourceProtocolEnum.OGC_API_FEATURES]: $localize `:@@admin-core.catalog.protocol-ogc-api-features:OGC API – Features`,
   };
   public dbTypes: JdbcDatabaseType[]=[ JdbcDatabaseType.POSTGIS, JdbcDatabaseType.SQLSERVER, JdbcDatabaseType.ORACLE ];
 
@@ -176,7 +176,7 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
   }
 
   public isOgcApiFeaturesSource() {
-    return this.featureSourceForm.get('protocol')?.value === FeatureSourceProtocolEnum.OGCAPIFEATURES;
+    return this.featureSourceForm.get('protocol')?.value === FeatureSourceProtocolEnum.OGC_API_FEATURES;
   }
 
   public hasUnsupportedWfsVersion() {
@@ -226,7 +226,7 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
     if (trimmedTitle) {
       return trimmedTitle;
     }
-    if (protocol === FeatureSourceProtocolEnum.WFS || protocol === FeatureSourceProtocolEnum.OGCAPIFEATURES) {
+    if (protocol === FeatureSourceProtocolEnum.WFS || protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES) {
       return url?.trim() || null;
     }
     if (protocol === FeatureSourceProtocolEnum.JDBC) {
@@ -284,7 +284,7 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
     value: typeof this.featureSourceForm.value,
   ): ServiceAuthenticationModel | undefined {
     // Only public OGC API - Features services are supported
-    if (protocol === FeatureSourceProtocolEnum.OGCAPIFEATURES || !value.username) {
+    if (protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES || !value.username) {
       return undefined;
     }
     return {

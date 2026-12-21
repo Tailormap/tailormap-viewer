@@ -1,5 +1,5 @@
 export enum FeatureSourceProtocolEnum {
   WFS = 'WFS',
   JDBC = 'JDBC',
-  OGCAPIFEATURES = 'OGCAPIFEATURES',
+  OGC_API_FEATURES = 'OGC_API_FEATURES',
 }

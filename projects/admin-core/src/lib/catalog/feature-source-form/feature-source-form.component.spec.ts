@@ -111,7 +111,7 @@ describe('FeatureSourceFormComponent', () => {
       expect(changedFn).toHaveBeenLastCalledWith({
         title: 'Some OGC API source',
         url: 'https://example.com/ogc',
-        protocol: 'OGCAPIFEATURES',
+        protocol: 'OGC_API_FEATURES',
         authentication: undefined,
         jdbcConnection: undefined,
       });
@@ -134,7 +134,7 @@ describe('FeatureSourceFormComponent', () => {
     await ue.type(await screen.findByPlaceholderText('URL'), 'https://example.com/ogc');
     await vi.waitFor(() => {
       expect(changedFn).toHaveBeenLastCalledWith(expect.objectContaining({
-        protocol: 'OGCAPIFEATURES',
+        protocol: 'OGC_API_FEATURES',
         url: 'https://example.com/ogc',
         authentication: undefined,
       }));

@@ -76,7 +76,7 @@ export class CatalogBaseTreeNodeComponent {
     }
     if (CatalogTreeHelper.isFeatureSource(node)) {
       // An OGC API - Features source is a web service like WFS, so it shares the WFS icon
-      return node.metadata.protocol === FeatureSourceProtocolEnum.WFS || node.metadata.protocol === FeatureSourceProtocolEnum.OGCAPIFEATURES
+      return node.metadata.protocol === FeatureSourceProtocolEnum.WFS || node.metadata.protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES
         ? 'admin_wfs'
         : 'admin_jdbc';
     }

@@ -95,7 +95,7 @@ export class FeatureSourceDetailsComponent implements OnInit, OnDestroy {
    * The backend never reads an OGC API - Features service, so refreshing such a source does nothing.
    */
   public canRefresh(featureSource: FeatureSourceModel): boolean {
-    return featureSource.protocol !== FeatureSourceProtocolEnum.OGCAPIFEATURES;
+    return featureSource.protocol !== FeatureSourceProtocolEnum.OGC_API_FEATURES;
   }
 
   private checkToRefresh(featureSource: FeatureSourceModel, updatedFeatureSource: FeatureSourceModel | undefined, passwordChanged: boolean) {

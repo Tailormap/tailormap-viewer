@@ -182,7 +182,7 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
 
   private isOgcApiFeaturesSource(featureSourceId: string | null | undefined) {
     return TypesHelper.isDefined(featureSourceId)
-      && this.allFeatureSources().some(source => source.id === featureSourceId && source.protocol === FeatureSourceProtocolEnum.OGCAPIFEATURES);
+      && this.allFeatureSources().some(source => source.id === featureSourceId && source.protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES);
   }
 
   private showFeatureTypesForSource(featureSourceId: string | null) {
