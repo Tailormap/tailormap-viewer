@@ -1,14 +1,16 @@
-import { Component, ChangeDetectionStrategy, Input, OnChanges, Output, EventEmitter, SimpleChanges, DestroyRef, signal, computed, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Input, OnChanges, Output, EventEmitter, SimpleChanges, DestroyRef, signal, computed, inject, input, output } from '@angular/core';
 import { AttributeDescriptorModel, FeatureTypeSettingsModel } from '@tailormap-admin/admin-api';
 import { CdkDragDrop, CdkDragStart, CdkDropList, CdkDragHandle, CdkDrag } from '@angular/cdk/drag-drop';
 import { ArrayHelper, EditableGridDirective, GridCellInputDirective, TooltipDirective } from '@tailormap-viewer/shared';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AttributeTypeHelper } from "@tailormap-viewer/api";
+import { AttributeType, AttributeTypeHelper, GeometryType } from "@tailormap-viewer/api";
 import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
 import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatOption, MatSelect } from '@angular/material/select';
 
 type CheckableAttribute = 'hidden' | 'editable';
 
@@ -48,6 +50,10 @@ const attributeExtraColumns = ['sort'];
         MatRowDef,
         MatRow,
         CdkDrag,
+        MatFormField,
+        MatLabel,
+        MatSelect,
+        MatOption,
     ],
 })
 export class FeatureTypeAttributesComponent implements OnChanges {
@@ -79,6 +85,9 @@ export class FeatureTypeAttributesComponent implements OnChanges {
   @Input()
   public featureTypeSettings: FeatureTypeSettingsModel | null = null;
 
+  /** The default geometry attribute, the only one new features get a geometry in. */
+  public defaultGeometryAttribute = input<string | null>(null);
+
   @Input()
   public catalogFeatureTypeSettings: FeatureTypeSettingsModel | null = null;
 
@@ -92,6 +101,8 @@ export class FeatureTypeAttributesComponent implements OnChanges {
   }
   private _showFullSettings = false;
 
+  public readonly geometryType = GeometryType;
+
   public primaryKeyText = $localize `:@@admin-core.catalog.primary-key:Primary key`;
 
   @Output()
@@ -102,6 +113,9 @@ export class FeatureTypeAttributesComponent implements OnChanges {
 
   @Output()
   public attributeOrderChanged = new EventEmitter<string[]>();
+
+  /** The geometry type for new features, null for any type. Only for a generic default geometry attribute. */
+  public newFeatureGeometryTypeChanged = output<GeometryType | null>();
 
   @Output()
   public aliasesChanged = new EventEmitter<Array<{ attribute: string; alias: string | undefined }>>();
@@ -265,6 +279,16 @@ export class FeatureTypeAttributesComponent implements OnChanges {
       return $localize `:@@admin-core.catalog.primary-key-editable:The primary key can only be entered when adding a feature, it cannot be changed afterwards. Leave this off when the database generates the primary key.`;
     }
     return null;
+  }
+
+  /**
+   * Only for the default geometry attribute with the generic geometry type: a typed column already determines the type
+   * of new features. Not for a geometry collection, which is not editable in the viewer.
+   */
+  public canSetNewFeatureGeometryType(attribute: AttributeDescriptorModel) {
+    return this.showFullSettings && this.writable
+      && attribute.name === this.defaultGeometryAttribute()
+      && attribute.type === AttributeType.GEOMETRY;
   }
 
   public isEditableFieldDisabled(attributeName: string) {

@@ -12,6 +12,11 @@ export interface LayerDetailsModel {
     geometryAttribute: string;
     geometryAttributeIndex: number;
     geometryType: GeometryType;
+    /**
+     * Set when geometryType is GEOMETRY and an admin selected a single geometry type for new features. The edit
+     * tool then creates and copies features as if the geometry column had this type.
+     */
+    newFeatureGeometryType?: GeometryType | null;
     editable: boolean;
     form?: { options: FormOptionsModel; fields: FormFieldModel[] } | null;
     attributes: AttributeModel[];

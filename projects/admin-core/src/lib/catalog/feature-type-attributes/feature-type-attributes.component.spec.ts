@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
-import { AttributeType } from '@tailormap-viewer/api';
+import { AttributeType, GeometryType } from '@tailormap-viewer/api';
 import { AttributeDescriptorModel, FeatureTypeSettingsModel } from '@tailormap-admin/admin-api';
 import { FeatureTypeAttributesComponent } from './feature-type-attributes.component';
 
@@ -74,6 +74,60 @@ describe('FeatureTypeAttributesComponent', () => {
     // Another feature type with an attribute with the same name
     await rerender({ inputs: { attributes: [...attributes] }, partialUpdate: true });
     expect(row()).not.toHaveClass('selected');
+  });
+
+  describe('geometry type for new features', () => {
+
+    const renderWithGeometry = async (type: AttributeType, writable = true) => {
+      const newFeatureGeometryTypeChanged = vi.fn();
+      await render(FeatureTypeAttributesComponent, {
+        inputs: {
+          attributes: [ ...attributes, { id: '4', name: 'geom', type }],
+          primaryKeyAttributeName: 'id',
+          defaultGeometryAttribute: 'geom',
+          featureTypeSettings: { newFeatureGeometryType: GeometryType.POINT },
+          writable,
+          showFullSettings: true,
+        },
+        on: { newFeatureGeometryTypeChanged },
+      });
+      return { newFeatureGeometryTypeChanged };
+    };
+
+    test('can be selected for a generic default geometry attribute', async () => {
+      const { newFeatureGeometryTypeChanged } = await renderWithGeometry(AttributeType.GEOMETRY);
+      const select = screen.getByRole('combobox', { name: 'Geometry type for new features' });
+      expect(await within(select).findByText('Point')).toBeInTheDocument();
+      await userEvent.click(select);
+      await userEvent.click(await screen.findByRole('option', { name: 'Polygon (also rectangle and square)' }));
+      expect(newFeatureGeometryTypeChanged).toHaveBeenCalledWith(GeometryType.POLYGON);
+      await userEvent.click(select);
+      await userEvent.click(await screen.findByRole('option', { name: 'Any (point, line or polygon)' }));
+      expect(newFeatureGeometryTypeChanged).toHaveBeenLastCalledWith(null);
+    });
+
+    test('marks the default geometry attribute, and explains it when there are more', async () => {
+      await render(FeatureTypeAttributesComponent, {
+        inputs: {
+          attributes: [ ...attributes, { id: '4', name: 'geom', type: AttributeType.POLYGON }, { id: '5', name: 'geom_line', type: AttributeType.LINESTRING }],
+          defaultGeometryAttribute: 'geom',
+          showFullSettings: true,
+        },
+      });
+      expect(screen.getByText('Default')).toBeInTheDocument();
+      expect(screen.getByText(/Tailormap uses one geometry per feature/)).toBeInTheDocument();
+    });
+
+    test('is not shown for a typed geometry attribute', async () => {
+      await renderWithGeometry(AttributeType.POLYGON);
+      expect(screen.queryByRole('combobox', { name: 'Geometry type for new features' })).not.toBeInTheDocument();
+    });
+
+    test('is not shown for a read-only feature type', async () => {
+      await renderWithGeometry(AttributeType.GEOMETRY, false);
+      expect(screen.queryByRole('combobox', { name: 'Geometry type for new features' })).not.toBeInTheDocument();
+    });
+
   });
 
 });

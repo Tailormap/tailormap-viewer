@@ -14,6 +14,7 @@ import { ExtendedFeatureSourceModel } from '../models/extended-feature-source.mo
 import { CatalogExtendedTypeEnum } from '../models/catalog-extended.model';
 import { Store } from '@ngrx/store';
 import { provideHttpClient } from '@angular/common/http';
+import { AttributeType, GeometryType } from '@tailormap-viewer/api';
 import { registerFeatureTypeSections } from '../feature-type-sections/feature-type-sections.registration';
 import { FeatureTypeSettingsService } from '../feature-type-sections/feature-type-settings.service';
 
@@ -22,10 +23,11 @@ const setup = async (
   settings: FeatureTypeSettingsModel = { attributeSettings: {} },
   expandedSections: string[] = [],
   writeable = false,
+  geometryType?: AttributeType,
 ) => {
   const featureTypeModel: FeatureTypeModel = {
-    attributes: [],
-    defaultGeometryAttribute: null,
+    attributes: geometryType ? [{ id: 'geom', name: 'geom', type: geometryType }] : [],
+    defaultGeometryAttribute: geometryType ? 'geom' : null,
     primaryKeyAttribute: null,
     settings,
     id: '1_ft_1',
@@ -151,6 +153,17 @@ describe('FeatureTypeFormComponent', () => {
     settingsService.updateSettings({ hideAttributes: ['a'] });
     expect(await screen.findByRole('button', { name: 'Save' })).toBeEnabled();
     expect(settingsService.validationErrors()).toEqual([]);
+  });
+
+  test('saves the geometry type for new features of a generic geometry attribute', async () => {
+    const { featureSourceService } = await setup(undefined, { attributeSettings: {} }, ['attributes'], true, AttributeType.GEOMETRY);
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Geometry type for new features' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Line' }));
+    expect(screen.getByRole('button', { name: /Attributes/ })).toHaveTextContent('Total: 1, hidden: 0, editable: 0');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(featureSourceService.updateFeatureType$).toHaveBeenCalledWith('1_ft_1', {
+      settings: { attributeSettings: {}, newFeatureGeometryType: GeometryType.LINESTRING },
+    });
   });
 
 });

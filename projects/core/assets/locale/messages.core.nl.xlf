@@ -630,6 +630,10 @@
         <source>Attachments</source>
         <target>Bijlagen</target>
       </trans-unit>
+      <trans-unit id="core.edit.cannot-copy-geometry-type" datatype="html">
+        <source>Cannot copy geometry type <x id="PH" equiv-text="copiedGeometryType"/> to this layer with geometry type <x id="PH_1" equiv-text="editGeometryType"/></source>
+        <target>Kan geometrietype <x id="PH" equiv-text="copiedGeometryType"/> niet kopiëren naar deze laag met geometrietype <x id="PH_1" equiv-text="editGeometryType"/></target>
+      </trans-unit>
       <trans-unit id="core.edit.combination-list-cleared" datatype="html">
         <source>Cleared because they do not fit <x id="changedLabel" equiv-text="changedLabel"/>: <x id="clearedLabels" equiv-text="clearedLabels"/></source>
         <target>Leeggemaakt omdat ze niet passen bij <x id="changedLabel" equiv-text="changedLabel"/>: <x id="clearedLabels" equiv-text="clearedLabels"/></target>

@@ -713,6 +713,12 @@
       <trans-unit id="admin-core.catalog.database-type" datatype="html">
         <source>Database type</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.default-geometry-attribute" datatype="html">
+        <source>Default</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.default-geometry-attribute-hint" datatype="html">
+        <source>Tailormap uses one geometry per feature, from the default geometry attribute: in feature info, the attribute list, search, export, spatial filters and editing. It is the first geometry attribute of the feature type.</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.default-hint" datatype="html">
         <source>Default: <x id="INTERPOLATION" equiv-text="{{21}}"/></source>
       </trans-unit>
@@ -878,6 +884,15 @@
       <trans-unit id="admin-core.catalog.geometry-type-any" datatype="html">
         <source>Geometry type: any geometry</source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-any-new-line" datatype="html">
+        <source>Geometry type: any geometry, line for new features</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-any-new-point" datatype="html">
+        <source>Geometry type: any geometry, point for new features</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-any-new-polygon" datatype="html">
+        <source>Geometry type: any geometry, polygon for new features</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.geometry-type-line" datatype="html">
         <source>Geometry type: line</source>
       </trans-unit>
@@ -949,6 +964,21 @@
       </trans-unit>
       <trans-unit id="admin-core.catalog.min-zoom-level" datatype="html">
         <source>Minimum zoom level</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.new-feature-geometry-type" datatype="html">
+        <source>Geometry type for new features</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.new-feature-geometry-type-any" datatype="html">
+        <source>Any (point, line or polygon)</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.new-feature-geometry-type-line" datatype="html">
+        <source>Line</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.new-feature-geometry-type-point" datatype="html">
+        <source>Point</source>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.new-feature-geometry-type-polygon" datatype="html">
+        <source>Polygon (also rectangle and square)</source>
       </trans-unit>
       <trans-unit id="admin-core.catalog.no-combination-lists" datatype="html">
         <source>No combination lists configured.</source>

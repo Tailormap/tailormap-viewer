@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { getFeatureType } from '@tailormap-admin/admin-api';
-import { AttributeType } from '@tailormap-viewer/api';
+import { AttributeType, GeometryType } from '@tailormap-viewer/api';
 import { FeatureTypeSectionSummaryHelper } from './feature-type-section-summary.helper';
 
 describe('FeatureTypeSectionSummaryHelper', () => {
@@ -30,6 +30,21 @@ describe('FeatureTypeSectionSummaryHelper', () => {
       text: 'Total: 4, hidden: 1',
       icons: [{ svgIcon: 'draw_polygon', label: 'Geometry type: polygon' }],
     });
+  });
+
+  test('shows the geometry type for new features of a generic geometry attribute of a writeable feature type', () => {
+    const featureType = (writeable: boolean, newFeatureGeometryType?: GeometryType) => getFeatureType({
+      attributes: [{ id: 'geom', name: 'geom', type: AttributeType.GEOMETRY }],
+      defaultGeometryAttribute: 'geom',
+      settings: { newFeatureGeometryType },
+      writeable,
+    });
+    expect(FeatureTypeSectionSummaryHelper.getGeometryTypeIcon(featureType(true, GeometryType.POLYGON)))
+      .toEqual({ svgIcon: 'draw_polygon', label: 'Geometry type: any geometry, polygon for new features' });
+    expect(FeatureTypeSectionSummaryHelper.getGeometryTypeIcon(featureType(true)))
+      .toEqual({ svgIcon: 'map', label: 'Geometry type: any geometry' });
+    expect(FeatureTypeSectionSummaryHelper.getGeometryTypeIcon(featureType(false, GeometryType.POLYGON)))
+      .toEqual({ svgIcon: 'map', label: 'Geometry type: any geometry' });
   });
 
   test('summarizes the attachment attributes', () => {

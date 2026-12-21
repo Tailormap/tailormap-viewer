@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { AttributeSettingsModel } from '@tailormap-admin/admin-api';
+import { GeometryType } from '@tailormap-viewer/api';
 import { FeatureTypeAttributesComponent } from '../../feature-type-attributes/feature-type-attributes.component';
 import { FeatureTypeSettingsService } from '../feature-type-settings.service';
 
@@ -32,6 +33,10 @@ export class FeatureTypeAttributesSectionComponent {
       attributeSettings[attribute] = { ...attributeSettings[attribute], title: alias };
     });
     this.featureTypeSettingsService.updateSettings({ attributeSettings });
+  }
+
+  public newFeatureGeometryTypeChanged(newFeatureGeometryType: GeometryType | null) {
+    this.featureTypeSettingsService.updateSettings({ newFeatureGeometryType });
   }
 
   private updateAttributeList(

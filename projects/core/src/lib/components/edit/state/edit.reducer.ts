@@ -5,7 +5,7 @@ import { LoadingStateEnum } from '@tailormap-viewer/shared';
 import { FeatureInfoFeatureModel } from '../../feature-info/models/feature-info-feature.model';
 import { FeatureInfoColumnMetadataModel } from '../../feature-info/models/feature-info-column-metadata.model';
 import { GeometryType } from '@tailormap-viewer/api';
-import { FeatureHelper } from '@tailormap-viewer/map';
+import { EditGeometryTypeHelper } from '../helpers/edit-geometry-type.helper';
 
 const onSetIsActive = (
   state: EditState,
@@ -105,21 +105,10 @@ const onLoadCopyFeaturesSuccess = (
     };
   }
 
-  const newCopiedFeatureGeometryType = FeatureHelper.fromWKT(geometry).getType();
-
-  // Comparing ol/geom/Geometry/Type to @tailormap-viewer/api/GeometryType, use string comparison
   // If the edit layer is a multi geometry, multiple items in the copiedFeatures array are supported. Non-multi geometries in the copiedFeatures
   // array will be appended to a single multi geometry when copied to the edit layer, so we can just add the new feature to the copiedFeatures array
-  const isCompatibleGeometry =
-    (editLayerGeometryType === GeometryType.POINT && newCopiedFeatureGeometryType === 'Point')
-    || (editLayerGeometryType === GeometryType.MULTIPOINT && (newCopiedFeatureGeometryType === 'MultiPoint' || newCopiedFeatureGeometryType === 'Point'))
-    || (editLayerGeometryType === GeometryType.LINESTRING && newCopiedFeatureGeometryType === 'LineString')
-    || (editLayerGeometryType === GeometryType.MULTILINESTRING && (newCopiedFeatureGeometryType === 'MultiLineString' || newCopiedFeatureGeometryType === 'LineString'))
-    || (editLayerGeometryType === GeometryType.POLYGON && newCopiedFeatureGeometryType === 'Polygon')
-    || (editLayerGeometryType === GeometryType.MULTIPOLYGON && (newCopiedFeatureGeometryType === 'MultiPolygon' || newCopiedFeatureGeometryType === 'Polygon'));
-
-  if (!isCompatibleGeometry) {
-    // Do not accept copied feature
+  if (!EditGeometryTypeHelper.canCopyGeometry(editLayerGeometryType, geometry)) {
+    // Do not accept copied feature, EditMapToolService shows a message
     return state;
   }
 
