@@ -1,8 +1,5 @@
 import { OgcApiLinkModel } from './ogc-api-link.model';
 
-/**
- * A GeoJSON feature. The geometry is a GeoJSON geometry object.
- */
 export interface OgcApiFeatureModel {
   type: 'Feature';
   id?: string | number;

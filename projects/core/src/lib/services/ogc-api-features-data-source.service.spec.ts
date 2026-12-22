@@ -27,7 +27,6 @@ const setup = (...args: Parameters<typeof getOgcApiFeaturesTestProviders>) => {
 
 const featureInfoParams = { applicationId: 'app', layerId: 'ogc-1', layerName: 'Gemeentegebied', x: 155000, y: 463000, distance: 10 };
 
-/** A service that can filter, but not on geometry. */
 const conformanceWithoutSpatialFunctions = () =>
   conformanceWithout(OGC_API_FEATURES_CONFORMANCE.BASIC_SPATIAL_FUNCTIONS_PLUS, OGC_API_FEATURES_CONFORMANCE.SPATIAL_FUNCTIONS);
 

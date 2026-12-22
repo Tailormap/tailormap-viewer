@@ -11,15 +11,10 @@ import { DataSourceError } from '../models/data-source-error.model';
 import { OgcApiFeaturesErrorHelper } from '../shared/helpers/ogc-api-features-error.helper';
 import { OgcApiFeaturesLayerMetadataModel } from '../models/ogc-api-features-layer-metadata.model';
 
-/**
- * Loads the metadata of a layer with an OGC API - Features source: its conformance, collection and queryables.
- */
 @Service()
 export class OgcApiFeaturesLayerMetadataService {
 
-  /**
-   * In the `crs` of a collection: the CRS list of `/collections` (OGC API - Features Part 2).
-   */
+  /** In the `crs` of a collection, this refers to the CRS list of `/collections`. */
   private static readonly GLOBAL_CRS_REFERENCE = '#/crs';
 
   private store$ = inject(Store);
@@ -27,9 +22,8 @@ export class OgcApiFeaturesLayerMetadataService {
   private mapService = inject(MapService);
 
   /**
-   * The metadata of the layer, or null when the layer has no OGC API - Features source. Fails with a `DataSourceError` when the
-   * collection doesn't exist or doesn't support the map CRS. The requests are cached by `OgcApiFeaturesService`, so this makes no
-   * requests after the first use of a layer.
+   * Null when the layer has no OGC API - Features source. Fails with a `DataSourceError` when the collection doesn't exist or doesn't
+   * support the map CRS. The requests are cached by `OgcApiFeaturesService`.
    */
   public getLayerMetadata$(layerId: string): Observable<OgcApiFeaturesLayerMetadataModel | null> {
     return combineLatest([
@@ -83,10 +77,7 @@ export class OgcApiFeaturesLayerMetadataService {
     );
   }
 
-  /**
-   * The CRS URIs of the collection, or undefined when it lists none. A collection may list `#/crs` for the CRS list of
-   * `/collections`, which is then added.
-   */
+  /** Undefined when the collection lists none. */
   private getCollectionCrs$(url: string, collection: OgcApiCollectionModel): Observable<string[] | undefined> {
     const crs = collection.crs;
     if (!crs?.includes(OgcApiFeaturesLayerMetadataService.GLOBAL_CRS_REFERENCE)) {

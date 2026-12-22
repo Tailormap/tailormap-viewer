@@ -21,34 +21,18 @@ import { OgcApiFeaturesLayerMetadataService } from '../../../services/ogc-api-fe
 import { OgcApiFeaturesLayerHelper } from '../../../shared/helpers/ogc-api-features-layer.helper';
 import { OgcApiFeaturesLayerMetadataModel } from '../../../models/ogc-api-features-layer-metadata.model';
 
-/**
- * The attribute list paging of a layer. The service pages by `next` links (PDOK uses cursors), so the URL of a page is only known
- * after the page before it has been loaded.
- */
+/** The service pages by `next` links, so the URL of a page is only known after the page before it has been loaded. */
 interface LayerPaging {
-  /**
-   * The request parameters of page 1, including the filter and the sort. When they change, the stored links are no longer valid.
-   */
+  /** The request parameters of page 1, including the filter and the sort. When they change, the stored links are no longer valid. */
   queryKey: string;
-  /**
-   * The URL of each page after page 1, from the `next` link of the page before it.
-   */
+  /** The URL of each page after page 1. */
   pageLinks: Map<number, string>;
-  /**
-   * The number of features before each page that has been loaded or has a `next` link to it. A service may return fewer features
-   * than the limit, so this is counted from the pages loaded, not computed from the limit.
-   */
+  /** The number of features before each page. Counted from the pages loaded, because a service may return fewer features than the limit. */
   pageOffsets: Map<number, number>;
-  /**
-   * The features of the last page loaded. The row a user clicks is on it, so a highlight needs no request.
-   */
+  /** The features of the last page loaded, so a clicked row needs no request. */
   currentFeatures: FeatureModel[];
 }
 
-/**
- * The attribute list source for layers whose app layer has an OGC API - Features source: the browser reads the features directly
- * from the service.
- */
 @Service()
 export class OgcApiFeaturesAttributeListService implements AttributeListApiServiceModel {
 
@@ -60,15 +44,9 @@ export class OgcApiFeaturesAttributeListService implements AttributeListApiServi
   private attributeListManager = inject(AttributeListManagerService);
 
   private paging = new Map<string, LayerPaging>();
-  /**
-   * Per layer, the properties of the first features loaded that aren't queryables. They are kept, so the columns don't change while
-   * paging.
-   */
+  /** Per layer, the properties of the first features loaded that aren't queryables. Kept, so the columns don't change while paging. */
   private extraColumns = new Map<string, ColumnMetadataModel[]>();
 
-  /**
-   * Call it after the attribute list state is provided: the attribute list manager selects that state as soon as it is created.
-   */
   public init(): void {
     this.attributeListManager.addAttributeListSource({
       id: OgcApiFeaturesAttributeListService.SOURCE_ID,
@@ -78,9 +56,6 @@ export class OgcApiFeaturesAttributeListService implements AttributeListApiServi
     });
   }
 
-  /**
-   * A single feature (`__fid`, for a clicked row) or a page.
-   */
   public getFeatures$(params: GetFeaturesParams): Observable<FeaturesResponseModel> {
     const response$ = params.__fid !== undefined
       ? this.getFeatureById$(params.layerId, params.__fid)
@@ -88,10 +63,7 @@ export class OgcApiFeaturesAttributeListService implements AttributeListApiServi
     return response$.pipe(catchError(error => throwError(() => OgcApiFeaturesErrorHelper.toDataSourceError(error))));
   }
 
-  /**
-   * When the layer metadata can't be loaded, nothing can be filtered or sorted; the attribute list shows the error when it loads the
-   * features.
-   */
+  /** Allows nothing when the metadata can't be loaded; the attribute list shows the error when it loads the features. */
   public getCapabilities$(layerId: string): Observable<AttributeListCapabilitiesModel> {
     return this.layerMetadataService.getLayerMetadata$(layerId).pipe(
       catchError(() => of(null)),
@@ -117,17 +89,12 @@ export class OgcApiFeaturesAttributeListService implements AttributeListApiServi
     return throwError(() => new DataSourceError(OgcApiFeaturesErrorHelper.GENERAL));
   }
 
-  /**
-   * Not supported: the capabilities say so, so the filter dialog doesn't offer "choose values".
-   */
+  /** Not supported, see `getCapabilities$()`. */
   public getUniqueValues$(_params: GetUniqueValuesParams): Observable<UniqueValuesResponseModel> {
     return of({ values: [], filterApplied: false });
   }
 
-  /**
-   * Looks in the current page first, because the attribute list asks for the feature of a clicked row, and a feature without a GeoJSON
-   * `id` can't be fetched.
-   */
+  /** Looks in the current page first: a clicked row is on it, and a feature without a GeoJSON `id` can't be fetched. */
   private getFeatureById$(layerId: string, fid: string): Observable<FeaturesResponseModel> {
     const feature = this.paging.get(layerId)?.currentFeatures.find(f => f.__fid === fid);
     if (feature) {
@@ -150,12 +117,11 @@ export class OgcApiFeaturesAttributeListService implements AttributeListApiServi
   }
 
   /**
-   * Page 1 is built from the parameters, a later page is loaded from the `next` link of the page before it. Whether there is a next
-   * page is decided by that link, not by the number of features: a service may return fewer features than the limit (its maximum).
-   * The attribute list treats a page shorter than the page size as the last page, so with a `next` link the page size is the number of
-   * features on the page. The last page gets the size of the page before it, so the paginator range follows on from that page.
-   * Without a `next` link and without `numberMatched`, the total is given, counted from the pages loaded, so a full last page also
-   * ends the list.
+   * A service may return fewer features than the limit, so only the `next` link tells whether there is another page. The attribute list
+   * stops at a page shorter than the page size, or at the total. Therefore:
+   * - with a `next` link, the page size is the number of features on the page;
+   * - the last page gets the size of the page before it, so the paginator range follows on from that page;
+   * - the last page without `numberMatched` gets a total counted from the pages loaded, so a full last page also ends the list.
    */
   private getPage$(params: GetFeaturesParams): Observable<FeaturesResponseModel> {
     const layerId = params.layerId;
@@ -231,9 +197,6 @@ export class OgcApiFeaturesAttributeListService implements AttributeListApiServi
     return paging;
   }
 
-  /**
-   * The queryables, then the other properties of the first page with features. Those extra columns are then kept for the layer.
-   */
   private getColumns(layerId: string, metadata: OgcApiFeaturesLayerMetadataModel, features: FeatureModel[]): ColumnMetadataModel[] {
     const layerDetails = metadata.layerDetails;
     const columns = OgcApiFeaturesHelper.getColumnMetadata(layerDetails, []);
@@ -247,9 +210,6 @@ export class OgcApiFeaturesAttributeListService implements AttributeListApiServi
     return [ ...columns, ...extraColumns ];
   }
 
-  /**
-   * The `sortby` value, or undefined when the attribute can't be sorted on, so the service is never asked for a sort it doesn't know.
-   */
   private static getSortby(sortableAttributes: string[], sortBy: string | undefined, sortOrder: Sortorder | undefined): string | undefined {
     if (!sortBy || !sortOrder || !sortableAttributes.includes(sortBy)) {
       return undefined;

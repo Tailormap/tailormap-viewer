@@ -102,9 +102,7 @@ export class AttributeFilterComponent implements OnInit, OnDestroy {
   @Input()
   public onlyUniqueValuesCondition = false;
 
-  /**
-   * Whether the filter can match case-insensitively. When false, the "Case sensitive" checkbox is checked and disabled.
-   */
+  /** When false, the "Case sensitive" checkbox is checked and disabled. */
   public caseInsensitiveSupported = input(true);
 
   @Output()

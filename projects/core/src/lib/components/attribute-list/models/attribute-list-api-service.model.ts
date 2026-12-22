@@ -334,8 +334,7 @@ export interface AttributeListApiServiceModel extends GetFeaturesApiModel {
   onCheckedRowsChanged?(params: CheckedRowsChangedParams): void;
 
   /**
-   * Tells the attribute list what this source supports for a layer: which columns can be sorted and filtered, case-insensitive
-   * filters, jumping to a page and unique values. Without this method everything is allowed.
+   * Tells the attribute list what this source supports for a layer. Without this method everything is allowed.
    * @param layerId The ID of the layer.
    * @returns Observable emitting the capabilities of the source for the layer.
    */

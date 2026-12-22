@@ -34,10 +34,7 @@ export const getOgcApiCollection = (overrides?: Partial<OgcApiCollectionModel>):
   ...overrides,
 });
 
-/**
- * The queryables of the PDOK `gemeentegebied` collection. The features also have `code` and `ligt_in_provincie_code`, which aren't
- * queryable.
- */
+/** The features also have `code` and `ligt_in_provincie_code`, which aren't queryable. */
 export const getPdokGemeentegebiedQueryables = (): OgcApiQueryablesModel => ({
   title: 'Gemeentegebied',
   properties: {
@@ -50,8 +47,7 @@ export const getPdokGemeentegebiedQueryables = (): OgcApiQueryablesModel => ({
 });
 
 /**
- * The queryables of a GeoServer collection (`postgis:begroeidterreindeel`). GeoServer uses the type as `title`, marks geometries only
- * with a `geometry-*` format, and can have more than one geometry.
+ * GeoServer uses the type as `title`, marks geometries only with a `geometry-*` format, and can have more than one geometry.
  */
 export const getGeoServerQueryables = (): OgcApiQueryablesModel => ({
   title: 'begroeidterreindeel',

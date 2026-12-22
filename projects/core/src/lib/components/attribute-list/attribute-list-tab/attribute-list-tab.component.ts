@@ -22,9 +22,7 @@ export class AttributeListTabComponent {
   private attributeListManagerService = inject(AttributeListManagerService);
 
   /**
-   * What the source of the selected tab supports. Retrieved here, as both the toolbar and the content (table and filter dialog) need
-   * it. Retrieved again when a load error appears or clears: a source may give no capabilities while its metadata fails to load,
-   * and the error clears when the data is loaded again.
+   * Retrieved again when a load error appears or clears, because a source may give no capabilities while its metadata fails to load.
    */
   public capabilities = toSignal(
     this.store$.select(selectSelectedTab).pipe(

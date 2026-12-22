@@ -7,9 +7,7 @@ export interface OgcApiQueryableModel {
   $ref?: string;
 }
 
-/**
- * The queryables of a collection: a JSON Schema whose properties are the attributes that can be used in a filter.
- */
+/** A JSON Schema whose properties are the attributes that can be used in a filter. */
 export interface OgcApiQueryablesModel {
   title?: string;
   properties: Record<string, OgcApiQueryableModel>;

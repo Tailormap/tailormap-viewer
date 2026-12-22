@@ -38,9 +38,8 @@ export class ProjectionsHelper {
   }
 
   /**
-   * Whether the axis order of the projection definition puts northing or latitude first, like EPSG:3034 and EPSG:4326. Map
-   * coordinates are always easting first, but some protocols (WMS 1.3.0, OGC API - Features Part 2) use the axis order of the
-   * definition.
+   * Whether the projection definition puts northing or latitude first, like EPSG:3034 and EPSG:4326. Map coordinates are always easting
+   * first, but some protocols (WMS 1.3.0, OGC API - Features Part 2) use the axis order of the definition.
    */
   public static isNorthingFirst(projection: string): boolean {
     return getProjection(projection)?.getAxisOrientation().startsWith('n') ?? false;

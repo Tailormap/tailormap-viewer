@@ -1,6 +1,3 @@
-/**
- * Conformance class URIs the viewer checks in the `conformsTo` list of an OGC API - Features service.
- */
 export const OGC_API_FEATURES_CONFORMANCE = {
   /** Part 2: features in other coordinate reference systems than CRS84 (`crs`, `bbox-crs`). */
   CRS: 'http://www.opengis.net/spec/ogcapi-features-2/1.0/conf/crs',

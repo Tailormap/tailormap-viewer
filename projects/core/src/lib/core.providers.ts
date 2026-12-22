@@ -46,8 +46,7 @@ export function provideCore(config: EnvironmentConfigModel): Array<Provider | En
     ...provideFeatureInfo(),
     ...provideFilterComponent(),
     ...provideAttributeList(),
-    // Must run after `provideAttributeList()` above: it creates the AttributeListManagerService, which selects the attribute list
-    // state in its constructor.
+    // Must run after `provideAttributeList()`: the AttributeListManagerService selects the attribute list state in its constructor.
     provideEnvironmentInitializer(() => {
       inject(OgcApiFeaturesDataSourceService).init();
       inject(OgcApiFeaturesAttributeListService).init();

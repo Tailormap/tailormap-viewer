@@ -3,17 +3,9 @@ import { FeatureHelper } from '@tailormap-viewer/map';
 import { CqlFilterHelper } from '../../filter/helpers/cql-filter.helper';
 import { OgcApiFeaturesLayerMetadataModel } from '../../models/ogc-api-features-layer-metadata.model';
 
-/**
- * Turns the features of an OGC API - Features layer into the viewer's models, and the viewer's filters into a request filter.
- */
 export class OgcApiFeaturesLayerHelper {
 
-  /**
-   * @param features The GeoJSON features.
-   * @param metadata The metadata of the layer.
-   * @param page Used in the id of a feature without a GeoJSON `id`.
-   * @param fallbackId The id of a feature without a GeoJSON `id`, instead of one made from the page.
-   */
+  /** A feature without a GeoJSON `id` gets the `fallbackId`, or else an id made from the page and its index. */
   public static toFeatureModels(
     features: OgcApiFeatureModel[] | undefined,
     metadata: OgcApiFeaturesLayerMetadataModel,
@@ -30,9 +22,6 @@ export class OgcApiFeaturesLayerHelper {
     });
   }
 
-  /**
-   * The CQL2 text filter of the filter groups for this layer, or undefined when there is none.
-   */
   public static getFilter(
     layerId: string,
     metadata: OgcApiFeaturesLayerMetadataModel,

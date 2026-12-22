@@ -253,7 +253,6 @@ describe('CqlFilterHelper ECQL', () => {
   });
 });
 
-/** Every attribute used in these tests can be filtered. */
 const ALL_FILTERABLE: Cql2TextFilterCapabilities = { filterableAttributes: [ 'attribute', 'naam', 'code' ], caseInsensitiveFilter: true };
 
 const attributeFilter = (filter: Partial<AttributeFilterModel>): FilterGroupModel<AttributeFilterModel> => {

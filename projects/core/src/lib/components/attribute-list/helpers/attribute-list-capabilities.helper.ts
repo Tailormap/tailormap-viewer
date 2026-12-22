@@ -1,8 +1,5 @@
 import { AttributeListCapabilitiesModel } from '../models/attribute-list-capabilities.model';
 
-/**
- * Answers per column what the capabilities of an attribute list source allow. A missing attribute list means every column.
- */
 export class AttributeListCapabilitiesHelper {
 
   public static canSort(capabilities: AttributeListCapabilitiesModel, columnId: string): boolean {

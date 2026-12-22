@@ -7,12 +7,8 @@ import {
 } from '../models/ogc-api-features';
 
 /**
- * Reads an OGC API - Features service directly from the browser, without credentials. Errors are passed on as the
- * `HttpErrorResponse`.
- *
- * Use `Accept` headers rather than `f=json`, because the `f` values differ per server. The metadata (conformance, collections,
- * collection, queryables) is cached per URL for as long as the page is open; a failed request isn't cached, so the next use tries
- * again.
+ * Uses `Accept` headers rather than `f=json`, because the `f` values differ per server. The metadata is cached for as long as the page
+ * is open; a failed request isn't cached.
  */
 @Service()
 export class OgcApiFeaturesService {
@@ -36,9 +32,7 @@ export class OgcApiFeaturesService {
     return this.getCached$(OgcApiFeaturesService.getCollectionUrl(url, collectionId), OgcApiFeaturesService.JSON);
   }
 
-  /**
-   * The queryables of a collection. Queryables are optional, so a service without the endpoint (404) gives an empty list.
-   */
+  /** Queryables are optional, so a service without the endpoint (404) gives an empty list. */
   public getQueryables$(url: string, collectionId: string): Observable<OgcApiQueryablesModel> {
     const queryablesUrl = `${OgcApiFeaturesService.getCollectionUrl(url, collectionId)}/queryables`;
     return this.getCached$<OgcApiQueryablesModel>(queryablesUrl, OgcApiFeaturesService.JSON_SCHEMA, error => {
@@ -72,9 +66,7 @@ export class OgcApiFeaturesService {
     });
   }
 
-  /**
-   * Gets items by a link from an earlier response, such as a `next` link, as is. Check the origin of the link before calling this.
-   */
+  /** For a link from an earlier response, such as a `next` link. Check the origin of the link before calling this. */
   public getItemsByUrl$(href: string): Observable<OgcApiFeatureCollectionModel> {
     return this.http.get<OgcApiFeatureCollectionModel>(href, { headers: OgcApiFeaturesService.getHeaders(OgcApiFeaturesService.GEOJSON) });
   }

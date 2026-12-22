@@ -10,10 +10,7 @@ import {
   OgcApiQueryablesModel,
 } from '../models/ogc-api-features';
 
-/**
- * Converts OGC API - Features responses to the viewer's models. Geometries are left out: converting GeoJSON to WKT is done in the
- * `map` library.
- */
+/** Converts OGC API - Features responses to the viewer's models, without geometries: converting those to WKT needs the `map` library. */
 export class OgcApiFeaturesHelper {
 
   private static readonly GEOMETRY_ATTRIBUTE_TYPES: Record<string, AttributeType> = {
@@ -40,8 +37,8 @@ export class OgcApiFeaturesHelper {
   private static readonly GEOJSON_GEOMETRY_SCHEMA = /geojson\.org\/schema\/(\w+)\.json$/i;
 
   /**
-   * The OGC CRS URI for a map projection code, or null when the code isn't an EPSG code. `EPSG:4326` gives CRS84, because the EPSG URI
-   * means latitude first and the map uses longitude first.
+   * `EPSG:4326` gives CRS84, because the EPSG URI means latitude first and the map uses longitude first. Null when the code isn't an
+   * EPSG code.
    */
   public static getCrsUri(projectionCode: string): string | null {
     if (projectionCode === 'EPSG:4326') {
@@ -51,14 +48,7 @@ export class OgcApiFeaturesHelper {
     return match ? `http://www.opengis.net/def/crs/EPSG/0/${match[1]}` : null;
   }
 
-  /**
-   * What the viewer can ask the service for a collection, or null when the collection doesn't support the map CRS.
-   * @param conformsTo The conformance classes of the service.
-   * @param collectionCrs The CRS URIs of the collection, or undefined when it lists none.
-   * @param queryables The queryables of the collection.
-   * @param layerDetails The layer details made from the queryables (`getLayerDetails()`).
-   * @param projectionCode The map projection.
-   */
+  /** Null when the collection doesn't support the map CRS. `collectionCrs` is undefined when the collection lists none. */
   public static getCollectionCapabilities(
     conformsTo: string[],
     collectionCrs: string[] | undefined,
@@ -80,12 +70,12 @@ export class OgcApiFeaturesHelper {
       OGC_API_FEATURES_CONFORMANCE.CQL2_TEXT,
       OGC_API_FEATURES_CONFORMANCE.BASIC_CQL2,
     ].every(c => conformsTo.includes(c));
-    // Geometries can't be filtered (the filter only compares attributes with values) and aren't sorted on.
+    // Geometries can't be used in attribute filters or for sorting.
     const nonGeometryAttributes = layerDetails.attributes.filter(a => !AttributeTypeHelper.isGeometryType(a.type)).map(a => a.name);
     const canFilterOnGeometry = canFilter
       && (conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.BASIC_SPATIAL_FUNCTIONS_PLUS)
         || conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.SPATIAL_FUNCTIONS))
-      // Not a queryable when the layer details added the `geometry` attribute because there is no geometry queryable.
+      // The geometry attribute may be one that getLayerDetails() added, which isn't a queryable.
       && Object.hasOwn(queryables.properties, layerDetails.geometryAttribute);
     return {
       // A service without Part 2 may refuse the `crs` parameters as unknown, so leave them out when the default is right.
@@ -97,11 +87,7 @@ export class OgcApiFeaturesHelper {
     };
   }
 
-  /**
-   * A feature model without geometry. Nested values (objects, arrays) become JSON text.
-   * @param feature
-   * @param fallbackId The id for a feature without a GeoJSON `id`.
-   */
+  /** Leaves out the geometry. Nested values become JSON text. `fallbackId` is for a feature without a GeoJSON `id`. */
   public static getFeatureModel(feature: OgcApiFeatureModel, fallbackId: string): FeatureModel {
     const attributes: FeatureModelAttributes = {};
     Object.entries(feature.properties ?? {}).forEach(([ key, value ]) => {
@@ -114,8 +100,8 @@ export class OgcApiFeaturesHelper {
   }
 
   /**
-   * Layer details from the queryables of a collection. The geometry attribute is the primary geometry, otherwise the first geometry
-   * queryable, otherwise an added `geometry` attribute (the GeoJSON member).
+   * The geometry attribute is the primary geometry, otherwise the first geometry queryable, otherwise an added `geometry` attribute
+   * (the GeoJSON member).
    */
   public static getLayerDetails(layerId: string, collectionId: string, queryables: OgcApiQueryablesModel): LayerDetailsModel {
     const entries = Object.entries(queryables.properties ?? {});
@@ -149,9 +135,7 @@ export class OgcApiFeaturesHelper {
     };
   }
 
-  /**
-   * The columns of the layer, followed by the other properties of the features as `string` columns.
-   */
+  /** Properties of the features that aren't attributes of the layer become `string` columns. */
   public static getColumnMetadata(layerDetails: LayerDetailsModel, features: FeatureModel[]): ColumnMetadataModel[] {
     const columns: ColumnMetadataModel[] = layerDetails.attributes.map(a => ({ name: a.name, type: a.type, alias: a.alias ?? undefined }));
     const names = new Set(columns.map(c => c.name));
@@ -165,10 +149,7 @@ export class OgcApiFeaturesHelper {
   }
 
   /**
-   * The absolute URL of the `next` link, or null when there is none. A service may give a `next` link for each format; the GeoJSON one
-   * is preferred, then one without a type.
-   * @param links The links of a feature collection.
-   * @param itemsUrl The URL the links are relative to.
+   * Returns an absolute URL. A service may give a `next` link for each format; the GeoJSON one is preferred, then one without a type.
    */
   public static getNextLink(links: OgcApiLinkModel[] | undefined, itemsUrl: string): string | null {
     const nextLinks = (links ?? []).filter(link => link.rel === 'next');
@@ -178,9 +159,7 @@ export class OgcApiFeaturesHelper {
     return next ? new URL(next.href, itemsUrl).href : null;
   }
 
-  /**
-   * The `title`, unless it only names the `type` or `format` (GeoServer uses titles such as "DateTime" for `date-time`).
-   */
+  /** The `title`, unless it only names the `type` or `format` (GeoServer uses titles such as "DateTime" for `date-time`). */
   private static getLabel(queryable: OgcApiQueryableModel): string | undefined {
     if (!queryable.title) {
       return undefined;
@@ -191,9 +170,7 @@ export class OgcApiFeaturesHelper {
     return namesTypeOrFormat ? undefined : queryable.title;
   }
 
-  /**
-   * The lowercase words of a text, sorted, so "DateTime" and "date-time", or "Any geometry" and "geometry-any", are the same.
-   */
+  /** Makes "DateTime" equal to "date-time", and "Any geometry" to "geometry-any". */
   private static getSortedWords(text: string): string {
     return text
       .replace(/([a-z])([A-Z])/g, '$1 $2')

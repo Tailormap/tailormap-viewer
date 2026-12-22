@@ -19,7 +19,6 @@ export interface FilterDialogData {
   applicationId: string;
   attributeAlias?: string;
   featureType?: string;
-  /** What the source supports. */
   capabilities: AttributeListCapabilitiesModel;
 }
 

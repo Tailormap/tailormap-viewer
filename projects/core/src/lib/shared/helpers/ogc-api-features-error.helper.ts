@@ -1,9 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DataSourceError } from '../../models/data-source-error.model';
 
-/**
- * Turns failures of an OGC API - Features service into a `DataSourceError` with a message for the user.
- */
 export class OgcApiFeaturesErrorHelper {
 
   public static readonly NOT_REACHABLE =
@@ -20,8 +17,7 @@ export class OgcApiFeaturesErrorHelper {
   }
 
   /**
-   * A `DataSourceError` is passed on as is. For an OGC API error response (JSON with `title` and `detail`) the message is the `detail`,
-   * otherwise the first line of the `title`: GeoServer puts a stack trace after it.
+   * Uses the `detail` of an OGC API error response, otherwise the first line of the `title`: GeoServer puts a stack trace after it.
    */
   public static toDataSourceError(error: unknown): DataSourceError {
     if (error instanceof DataSourceError) {

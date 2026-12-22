@@ -4,9 +4,7 @@ export interface OgcApiCollectionModel {
   id: string;
   title?: string;
   description?: string;
-  /**
-   * The CRS URIs the features can be requested in (OGC API - Features Part 2).
-   */
+  /** The CRS URIs the features can be requested in (OGC API - Features Part 2). */
   crs?: string[];
   storageCrs?: string;
   extent?: {

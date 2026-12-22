@@ -16,18 +16,13 @@ import { OgcApiFeaturesErrorHelper } from '../shared/helpers/ogc-api-features-er
 import { OgcApiFeaturesLayerMetadataService } from './ogc-api-features-layer-metadata.service';
 import { OgcApiFeaturesLayerHelper } from '../shared/helpers/ogc-api-features-layer.helper';
 
-/**
- * The data source for feature info of layers whose app layer has an OGC API - Features source: the browser reads the features
- * directly from the service. The attribute list of these layers is `OgcApiFeaturesAttributeListService`.
- */
+/** Only provides feature info. The attribute list of these layers is `OgcApiFeaturesAttributeListService`. */
 @Service()
 export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceModel {
 
   public static readonly SOURCE_ID = 'tm-ogc-api-features';
 
-  /**
-   * The same number of features as WMS GetFeatureInfo gives.
-   */
+  /** The same number of features as WMS GetFeatureInfo gives. */
   private static readonly FEATURE_INFO_LIMIT = 10;
 
   private store$ = inject(Store);
@@ -44,9 +39,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
     });
   }
 
-  /**
-   * Only supports a point query (feature info); other requests give no features.
-   */
+  /** Only supports a point query (feature info); other requests give no features. */
   public getFeatures$(params: GetFeaturesParams): Observable<FeaturesResponseModel> {
     if (params.x === undefined || params.y === undefined || params.distance === undefined) {
       return of(OgcApiFeaturesLayerHelper.emptyResponse());
@@ -63,9 +56,8 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
   }
 
   /**
-   * The features whose geometry intersects a circle of radius `distance` around the point (the same circle as the backend uses), or,
-   * when the service can't filter on geometry, whose bounding box intersects a square of `distance` around it. Filtered by the filter
-   * groups for this layer.
+   * Searches in a circle around the point (the same as the backend uses), or, when the service can't filter on geometry, for bounding
+   * boxes that intersect a square around it.
    */
   private getFeatureInfo$(
     layerId: string,
@@ -109,16 +101,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
     );
   }
 
-  /**
-   * `S_INTERSECTS` of the geometry with a 32-point circle polygon around the point, `AND` the attribute filter of the layer when there
-   * is one.
-   *
-   * @param geometryAttribute The geometry queryable.
-   * @param x The first coordinate of the point, in the axis order of the CRS.
-   * @param y The second coordinate of the point, in the axis order of the CRS.
-   * @param distance The radius of the circle, in map units.
-   * @param attributeFilter The CQL2 text filter of the layer, if any.
-   */
+  /** `x` and `y` are in the axis order of the CRS. */
   private static getFeatureInfoFilter(geometryAttribute: string, x: number, y: number, distance: number, attributeFilter: string | undefined): string {
     const spatialFilter = `S_INTERSECTS(${geometryAttribute},${FeatureHelper.createCirclePolygonWkt(x, y, distance)})`;
     return attributeFilter ? `${spatialFilter} AND (${attributeFilter})` : spatialFilter;
@@ -131,8 +114,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
         id: l.id,
         layerName: l.layerName,
         title: l.title || l.layerName,
-        // Without attributes and not filterable, because the source doesn't answer bbox queries: snapping and the spatial filter
-        // don't use it. Copying features to the drawing does, through feature info.
+        // The source doesn't answer bbox queries, so snapping and the spatial filter must not use these layers.
         hasAttributes: false,
         filterable: false,
         featureInfo: true,

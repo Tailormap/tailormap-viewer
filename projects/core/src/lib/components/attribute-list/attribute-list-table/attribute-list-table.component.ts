@@ -97,7 +97,6 @@ export class AttributeListTableComponent {
    * feature that is not on the page being loaded.
    */
   public loading = input<boolean | null>(false);
-  /** What the source supports. Sort and filter buttons are only shown for columns the source can sort and filter on. */
   public capabilities = input<AttributeListCapabilitiesModel>(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
 
   @Output()

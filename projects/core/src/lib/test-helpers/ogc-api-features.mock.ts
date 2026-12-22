@@ -21,10 +21,7 @@ export const ogcLayer = getAppLayerModel({
   id: 'ogc-1', title: 'Gemeenten', layerName: 'Gemeentegebied', ogcApiFeatures: { url: SERVICE_URL, collectionId: 'gemeentegebied' },
 });
 
-/**
- * @param projectionCode The map projection.
- * @param layers All layers of the application, all of them visible.
- */
+/** All `layers` are visible. */
 export const getOgcApiFeaturesTestProviders = (
   projectionCode = 'EPSG:28992',
   layers: AppLayerModel[] = [ogcLayer],
@@ -57,7 +54,6 @@ export const conformanceWithout = (...classes: string[]) =>
 export const conformanceWithSortby = () =>
   getOgcApiConformance({ conformsTo: [ ...getOgcApiConformance().conformsTo, OGC_API_FEATURES_CONFORMANCE.SORTBY ] });
 
-/** A case-insensitive "begins with" filter on `naam` for a layer. */
 export const naamStartsWith = (value: string, layerId = 'ogc-1') => {
   const group = getFilterGroup();
   return {
@@ -71,7 +67,7 @@ export const naamStartsWith = (value: string, layerId = 'ogc-1') => {
 export const expectItemsRequest = (http: HttpTestingController): TestRequest =>
   http.expectOne(r => r.url === ITEMS_URL);
 
-/** Subscribes and returns a getter for the result or the error. */
+/** The returned object gets the result or the error when the observable emits or fails. */
 export const subscribe = <T>(observable$: Observable<T>) => {
   const outcome: { result?: T; error?: unknown } = {};
   observable$.subscribe({ next: r => outcome.result = r, error: e => outcome.error = e });

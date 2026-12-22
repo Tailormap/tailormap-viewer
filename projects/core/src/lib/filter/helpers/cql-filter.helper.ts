@@ -8,29 +8,17 @@ import { FeaturesFilters, FeatureTypeName, LayerFeaturesFilters } from '../model
 import { FeaturesFilterHelper } from './features-filter.helper';
 import { DateTime } from 'luxon';
 
-/**
- * What an OGC API - Features service supports for a layer, as far as CQL2 text filters are concerned.
- */
 export interface Cql2TextFilterCapabilities {
-  /**
-   * The attributes that can be filtered (the queryables).
-   */
+  /** Filters on other attributes are left out. */
   filterableAttributes: string[];
-  /**
-   * Whether the service supports `CASEI()`. Without it, case-insensitive filters are sent case-sensitive.
-   */
+  /** When false, case-insensitive filters are sent case-sensitive. */
   caseInsensitiveFilter: boolean;
 }
 
 interface CqlOptions {
   dialect: 'ecql' | 'cql2-text';
-  /**
-   * The attributes that can be filtered, or null when all attributes can. Filters on other attributes are left out.
-   */
+  /** Null when all attributes can be filtered. */
   filterableAttributes: string[] | null;
-  /**
-   * Without it, case-insensitive filters are sent case-sensitive.
-   */
   caseInsensitiveFilter: boolean;
 }
 
@@ -45,9 +33,8 @@ export interface FilterGroupOutput<T> {
 }
 
 /**
- * Turns filter groups into ECQL (for the tailormap-api and the `CQL_FILTER` of a WMS) or into a CQL2 text filter (`filter-lang=cql2-text`,
- * for an OGC API - Features service). Both use the same conditions; inverted conditions are wrapped in `NOT`. CQL2 uses basic CQL2,
- * advanced comparison operators (`LIKE`, `BETWEEN`, `IN`) and, when the service supports it, `CASEI`. Spatial filters are ECQL only.
+ * Turns filter groups into ECQL (for the tailormap-api and the `CQL_FILTER` of a WMS) or into CQL2 text (for an OGC API - Features
+ * service). Spatial filters are ECQL only.
  */
 export class CqlFilterHelper {
 
@@ -99,12 +86,7 @@ export class CqlFilterHelper {
     return filters.map(f => `(${f})`).join(' AND ');
   }
 
-  /**
-   * Returns the CQL2 text filter for the layer, or null when nothing is filtered.
-   * @param filterGroups The filter groups. Groups for other layers are ignored.
-   * @param layerId The layer to get the filter for.
-   * @param capabilities What the service supports for the layer.
-   */
+  /** Returns null when nothing is filtered. */
   public static getCql2TextFilterForLayer(filterGroups: FilterGroupModel[], layerId: string, capabilities: Cql2TextFilterCapabilities): string | null {
     const output = CqlFilterHelper.getOutput({ dialect: 'cql2-text', ...capabilities });
     return FeaturesFilterHelper.getFilter(CqlFilterHelper.traverseFilterGroups(filterGroups.filter(g => g.layerIds.includes(layerId)), layerId, output));
@@ -271,9 +253,8 @@ export class CqlFilterHelper {
   }
 
   /**
-   * Compares with whole days: `ON` and `BETWEEN` include the days, `AFTER` and `BEFORE` exclude the day. A day runs from
-   * 00:00:00.000 until 23:59:59.999 UTC, unless the value has a time part. Uses comparison operators, not the ECQL temporal operators
-   * (`AFTER`, `BEFORE`), which the tailormap-api doesn't apply correctly for a WFS feature source.
+   * Compares with whole days in UTC, unless the value has a time part: `ON` and `BETWEEN` include the days, `AFTER` and `BEFORE` exclude
+   * the day. Doesn't use the ECQL temporal operators, because the tailormap-api doesn't apply them correctly for a WFS feature source.
    */
   private static getDateCondition(filter: AttributeFilterModel, attribute: string, options: CqlOptions): string | null {
     const start = CqlFilterHelper.getDateLiteral(filter.value[0], filter.attributeType, true, options);
@@ -300,13 +281,8 @@ export class CqlFilterHelper {
   }
 
   /**
-   * A date or timestamp literal, or null when the value isn't a date. CQL2 writes a `DATE` literal with the date part of the value for a
-   * `date` attribute, and a `TIMESTAMP` literal otherwise. ECQL always writes a timestamp, because GeoTools doesn't match a `date`
-   * attribute with a date literal.
-   * @param value The date, with or without a time part.
-   * @param attributeType The type of the attribute the value is compared with.
-   * @param isStart For a value without a time part: whether to use the start of the day, or else the end.
-   * @param options The CQL dialect.
+   * Null when the value isn't a date. ECQL always uses a timestamp, because GeoTools doesn't match a `date` attribute with a date literal.
+   * `isStart` selects the start or the end of the day for a value without a time part.
    */
   private static getDateLiteral(value: string | undefined, attributeType: AttributeType, isStart: boolean, options: CqlOptions): string | null {
     if (options.dialect === 'cql2-text' && attributeType === AttributeType.DATE) {
@@ -317,17 +293,11 @@ export class CqlFilterHelper {
     return timestamp === null || options.dialect === 'ecql' ? timestamp : `TIMESTAMP('${timestamp}')`;
   }
 
-  /**
-   * Whether the value is an existing date in the extended ISO 8601 format (`2020-01-31`).
-   */
   private static isIsoDate(value: string): boolean {
     return DateTime.fromFormat(value, 'yyyy-MM-dd').isValid;
   }
 
-  /**
-   * The value as an ISO 8601 timestamp in UTC, or null when the value isn't a date. A value without a time part gives the start or the
-   * end of the day. A value with a time part but without an offset is taken as UTC.
-   */
+  /** Null when the value isn't a date. A value with a time part but without an offset is taken as UTC. */
   private static getUtcTimestamp(value: string | undefined, isStart: boolean): string | null {
     const text = value ?? '';
     const dateTime = DateTime.fromISO(text, { zone: 'utc' });
@@ -341,8 +311,8 @@ export class CqlFilterHelper {
   }
 
   /**
-   * Uses `=` for equals rather than `LIKE` without a wildcard: some CQL2 services (such as PDOK) reject a `LIKE` pattern without a
-   * wildcard. A case-insensitive comparison uses `ILIKE` in ECQL, so there `%` and `_` in the value of an equals filter are wildcards.
+   * Uses `=` for equals, because some CQL2 services (such as PDOK) reject a `LIKE` pattern without a wildcard. ECQL uses `ILIKE` for a
+   * case-insensitive equals, so there `%` and `_` in the value are wildcards.
    */
   private static getStringCondition(filter: AttributeFilterModel, attribute: string, options: CqlOptions): string | null {
     if (filter.value.length === 0) {
@@ -387,9 +357,6 @@ export class CqlFilterHelper {
     return number === null ? null : `${number}`;
   }
 
-  /**
-   * The value as a number, or null when it isn't one.
-   */
   public static parseNumber(value: string | undefined): number | null {
     const text = (value ?? '').trim();
     const number = Number(text);

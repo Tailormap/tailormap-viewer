@@ -58,7 +58,6 @@ export class AttributeListContentComponent implements OnInit {
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
 
-  /** What the source of the selected tab supports, passed on to the table and the filter dialog. By default everything is allowed. */
   public capabilities = input<AttributeListCapabilitiesModel>(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
 
   public rows$: Observable<AttributeListRowModel[]> = of([]);

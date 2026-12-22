@@ -216,10 +216,6 @@ export class FeatureInfoService {
     };
   }
 
-  /**
-   * The error to show for a layer: the message of a `DataSourceError`, or of a Tailormap API error response, otherwise the general
-   * message.
-   */
   private static getErrorResponse(response: unknown, layerId: string): FeatureInfoResponseModel {
     const error = response instanceof DataSourceError
       ? response.message

@@ -1,6 +1,6 @@
 /**
- * An error of a data source that doesn't talk to the Tailormap API. Its message is meant for the user: feature info and the
- * attribute list show it as is, so it must be translated and must not contain technical details.
+ * An error of a data source that doesn't talk to the Tailormap API. The message is shown to the user as is, so translate it and leave
+ * out technical details.
  */
 export class DataSourceError extends Error {
   public override readonly name = 'DataSourceError';

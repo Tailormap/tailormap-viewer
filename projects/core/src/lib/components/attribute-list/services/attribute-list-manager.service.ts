@@ -218,9 +218,7 @@ export class AttributeListManagerService implements OnDestroy {
   }
 
   /**
-   * What the source supports for a layer. A source without getCapabilities$ (such as the default source) allows everything. When the
-   * source fails to give its capabilities, everything is allowed as well: an error here should not hide the sort, filter and paging
-   * buttons.
+   * Everything is allowed when the source has no `getCapabilities$`, and also when it fails: an error here should not hide the buttons.
    */
   public getCapabilities$(tabSourceId: string, layerId: string): Observable<AttributeListCapabilitiesModel> {
     const source = this.sources$.getValue().find(s => s.id === tabSourceId);

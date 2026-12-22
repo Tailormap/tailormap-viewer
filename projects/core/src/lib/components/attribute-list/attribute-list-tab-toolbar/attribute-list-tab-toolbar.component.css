@@ -84,7 +84,6 @@
   margin-left: 16px;
 }
 
-/* The range label opens the jump-to-page dialog, unless the source can't jump to a page */
 .paging.no-jump-to-page ::ng-deep .mat-mdc-paginator-container .mat-mdc-paginator-range-label {
   cursor: default;
 }

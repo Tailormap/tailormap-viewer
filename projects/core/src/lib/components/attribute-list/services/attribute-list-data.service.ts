@@ -280,8 +280,8 @@ export class AttributeListDataService implements OnDestroy {
   }
 
   /**
-   * The message of a `DataSourceError` is translated and meant for the user, so it replaces the general message. The message of a
-   * Tailormap API error response is shown below the general message, marked as English.
+   * The message of a `DataSourceError` is meant for the user, so it replaces the general message. The message of a Tailormap API error
+   * response is shown below the general message, marked as English.
    */
   private static getLoadErrorResult(id: string, generalMessage: string, error: unknown): LoadAttributeListDataResultModel {
     if (error instanceof DataSourceError) {

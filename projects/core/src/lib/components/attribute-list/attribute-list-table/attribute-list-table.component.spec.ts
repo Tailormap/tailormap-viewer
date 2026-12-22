@@ -73,7 +73,6 @@ describe('AttributeListTableComponent', () => {
       expect(screen.queryByRole('button', { name: 'Sort by Remarks' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Filter on Name' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Filter on Remarks' })).toBeInTheDocument();
-      // Clicking the header of a column that can't be sorted doesn't sort
       await userEvent.click(screen.getByText('Remarks'));
       expect(setSort).not.toHaveBeenCalled();
     });

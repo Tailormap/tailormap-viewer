@@ -20,10 +20,7 @@ export class DrawingCopyFeaturesService {
   private featureInfoService = inject(FeatureInfoService);
   private dataSourceManagerService = inject(DataSourceManagerService);
 
-  /**
-   * The layers `FeatureInfoService.getFeaturesForLayer$()` can query: backend layers with attributes, and data source
-   * layers with feature info.
-   */
+  /** The layers `FeatureInfoService.getFeaturesForLayer$()` can query. */
   public getReferenceLayers$(): Observable<DataSourceLayerModel[]> {
     return combineLatest([
       this.dataSourceManagerService.layersWithAttributes$,

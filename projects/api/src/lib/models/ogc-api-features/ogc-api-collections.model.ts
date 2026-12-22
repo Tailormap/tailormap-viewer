@@ -3,9 +3,7 @@ import { OgcApiLinkModel } from './ogc-api-link.model';
 
 export interface OgcApiCollectionsModel {
   collections: OgcApiCollectionModel[];
-  /**
-   * The CRS URIs of all collections (OGC API - Features Part 2). A collection refers to this list with `#/crs` in its own `crs`.
-   */
+  /** The CRS URIs a collection refers to with `#/crs` in its own `crs` (OGC API - Features Part 2). */
   crs?: string[];
   links: OgcApiLinkModel[];
 }

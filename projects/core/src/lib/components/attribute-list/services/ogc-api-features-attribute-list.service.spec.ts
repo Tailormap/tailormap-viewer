@@ -36,7 +36,6 @@ const pageParams = (page?: number) => ({ applicationId: 'app', layerId: 'ogc-1',
 
 const nextLink = (cursor: string, href = `${ITEMS_URL}?cursor=${cursor}`) => ({ rel: 'next', type: 'application/geo+json', href });
 
-/** A page of `count` features with ids `{prefix}.0` and so on. */
 const featurePage = (prefix: string, count: number, next?: string, numberMatched?: number) => getOgcApiFeatureCollection({
   features: Array.from({ length: count }, (_, i) => getOgcApiFeature({ id: `${prefix}.${i}` })),
   numberReturned: count,

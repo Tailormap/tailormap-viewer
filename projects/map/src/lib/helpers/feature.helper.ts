@@ -118,12 +118,7 @@ export class FeatureHelper {
     return null;
   }
 
-  /**
-   * Converts a GeoJSON geometry object to WKT in the same coordinate system, without rounding.
-   *
-   * @param geojsonGeometry The GeoJSON geometry.
-   * @param swapXY Swap the first two coordinates of every position, for GeoJSON in a CRS with northing first.
-   */
+  /** Keeps the coordinate system and does not round. Use `swapXY` for GeoJSON in a CRS with northing first. */
   public static geoJsonToWkt(geojsonGeometry: object, swapXY = false): string {
     const geometry = FeatureHelper.fromGeoJSON(geojsonGeometry);
     if (!geometry) {
@@ -246,13 +241,7 @@ export class FeatureHelper {
     return FeatureHelper.getWKT(circle);
   }
 
-  /**
-   * The WKT of a polygon of 32 points on a circle, without rounding the coordinates.
-   *
-   * @param x The x of the centre, in map units.
-   * @param y The y of the centre, in map units.
-   * @param radius The radius, in map units.
-   */
+  /** Approximates the circle with 32 points, without rounding the coordinates. All parameters are in map units. */
   public static createCirclePolygonWkt(x: number, y: number, radius: number): string {
     return FeatureHelper.getWKT(new Circle([ x, y ], radius), undefined, true);
   }

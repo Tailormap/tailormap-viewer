@@ -61,7 +61,7 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
     this._featureTypeName = featureTypeName;
     this.prevFeatureTypeName = this._featureTypeName;
     this.featureTypeSelectorForm.patchValue({ featureTypeName }, { emitEvent: false });
-    // Leave the field alone when this is the name it already stands for, such as the name just emitted while the admin types
+    // Skip a name that comes from this field, otherwise the text changes while the admin types (a trailing space is trimmed)
     if (featureTypeName !== this.getFeatureTypeNameForCollectionId(this.featureTypeSelectorForm.controls.collectionId.value)) {
       this.patchCollectionId();
     }
@@ -92,7 +92,7 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
   public featureTypeSelectorForm = new FormGroup({
     featureSourceId: new FormControl<string | null>(null),
     featureTypeName: new FormControl<string | null>(null),
-    // An OGC API - Features source has no feature types: the admin enters the collection id instead
+    // Used instead of featureTypeName for an OGC API - Features source, which has no feature types
     collectionId: new FormControl<string>('', { nonNullable: true }),
   });
 
@@ -145,7 +145,7 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
           if (!TypesHelper.isDefined(value) || this.prevFeatureSourceId === value) {
             return;
           }
-          // Like the feature type drop-down, an OGC API - Features source starts with the collection that has the layer name
+          // Start with the layer name, like the feature type drop-down does
           this.featureTypeSelectorForm.patchValue({
             featureTypeName: null,
             collectionId: this.isOgcApiFeaturesSource(value) ? this.layerName ?? '' : '',
@@ -169,9 +169,7 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  /**
-   * An empty collection id field stores no name: the backend then uses the layer name, which the field shows as placeholder.
-   */
+  /** An empty field gives no name: the backend then uses the layer name. */
   private getFeatureTypeNameForCollectionId(collectionId: string | undefined): string | undefined {
     return collectionId?.trim() || undefined;
   }
