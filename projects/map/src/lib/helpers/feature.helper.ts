@@ -120,10 +120,26 @@ export class FeatureHelper {
 
   /**
    * Converts a GeoJSON geometry object to WKT in the same coordinate system, without rounding.
+   *
+   * @param geojsonGeometry The GeoJSON geometry.
+   * @param swapXY Swap the first two coordinates of every position, for GeoJSON in a CRS with northing first.
    */
-  public static geoJsonToWkt(geojsonGeometry: object): string {
+  public static geoJsonToWkt(geojsonGeometry: object, swapXY = false): string {
     const geometry = FeatureHelper.fromGeoJSON(geojsonGeometry);
-    return geometry ? FeatureHelper.getWKT(geometry) : '';
+    if (!geometry) {
+      return '';
+    }
+    if (swapXY) {
+      geometry.applyTransform((coordinates, output = coordinates, stride = 2) => {
+        for (let i = 0; i < coordinates.length; i += stride) {
+          const x = coordinates[i];
+          output[i] = coordinates[i + 1];
+          output[i + 1] = x;
+        }
+        return output;
+      });
+    }
+    return FeatureHelper.getWKT(geometry);
   }
 
   public static getWKT(geometry: Geometry, projection?: Projection, linearizeCircle?: boolean): string {

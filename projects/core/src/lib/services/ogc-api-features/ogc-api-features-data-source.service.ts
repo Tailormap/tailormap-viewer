@@ -6,7 +6,7 @@ import {
   OGC_API_CRS84, OgcApiCollectionModel, OgcApiFeatureCollectionModel, OgcApiFeatureModel, OGC_API_FEATURES_CONFORMANCE, OgcApiFeaturesHelper,
   OgcApiFeaturesLayerSourceModel, OgcApiFeaturesService, OgcApiGetItemsParams, Sortorder, UniqueValuesResponseModel,
 } from '@tailormap-viewer/api';
-import { FeatureHelper, MapService } from '@tailormap-viewer/map';
+import { FeatureHelper, MapService, ProjectionsHelper } from '@tailormap-viewer/map';
 import { catchError, combineLatest, forkJoin, map, Observable, of, switchMap, take, throwError } from 'rxjs';
 import { DataSourceManagerService } from '../data-source-manager.service';
 import { DataSourceApiServiceModel, DataSourceLayerModel } from '../../models/data-source.model';
@@ -32,6 +32,11 @@ interface LayerMetadata {
    * The CRS URI to send as `crs`, `bbox-crs` and `filter-crs`, or null for a CRS84 map on a service without Part 2, where CRS84 is the default.
    */
   crsParam: string | null;
+  /**
+   * Whether the CRS of `crsParam` has northing first. The service then uses that axis order for coordinates, so they are swapped
+   * to and from the easting first map coordinates.
+   */
+  swapXY: boolean;
   layerDetails: LayerDetailsModel;
   /**
    * The queryables can be filtered when the service supports basic CQL2 text filters on items; otherwise nothing can be filtered.
@@ -195,11 +200,13 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
           return of(OgcApiFeaturesDataSourceService.emptyResponse());
         }
         const crs = metadata.crsParam ?? undefined;
+        // The circle and the square are symmetric, so swapping their centre puts them in the axis order of the CRS.
+        const [ cx, cy ] = metadata.swapXY ? [ y, x ] : [ x, y ];
         const attributeFilter = OgcApiFeaturesDataSourceService.getFilter(layerId, metadata, filterGroups);
         const bboxOrFilterParams: Partial<OgcApiGetItemsParams> = metadata.spatialGeometryAttribute === null
-          ? { bbox: [ x - distance, y - distance, x + distance, y + distance ], bboxCrs: crs, filter: attributeFilter }
+          ? { bbox: [ cx - distance, cy - distance, cx + distance, cy + distance ], bboxCrs: crs, filter: attributeFilter }
           : {
-            filter: OgcApiFeaturesDataSourceService.getFeatureInfoFilter(metadata.spatialGeometryAttribute, x, y, distance, attributeFilter),
+            filter: OgcApiFeaturesDataSourceService.getFeatureInfoFilter(metadata.spatialGeometryAttribute, cx, cy, distance, attributeFilter),
             filterCrs: crs,
           };
         return this.ogcApiFeaturesService.getItems$({
@@ -414,6 +421,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
           projectionCode,
           // A service without Part 2 may refuse the `crs` parameters as unknown, so leave them out when the default is right.
           crsParam: !hasCrsPart && crsUri === OGC_API_CRS84 ? null : crsUri,
+          swapXY: crsUri !== OGC_API_CRS84 && ProjectionsHelper.isNorthingFirst(projectionCode),
           layerDetails,
           filterCapabilities: {
             filterableAttributes: canFilter ? nonGeometryAttributes : [],
@@ -456,7 +464,7 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
       const featureModel = OgcApiFeaturesHelper.getFeatureModel(feature, fallbackId ?? `${metadata.source.collectionId}.${page}.${index}`);
       return {
         ...featureModel,
-        ...(feature.geometry ? { geometry: FeatureHelper.geoJsonToWkt(feature.geometry) } : {}),
+        ...(feature.geometry ? { geometry: FeatureHelper.geoJsonToWkt(feature.geometry, metadata.swapXY) } : {}),
         crs: metadata.projectionCode,
       };
     });
@@ -471,8 +479,8 @@ export class OgcApiFeaturesDataSourceService implements DataSourceApiServiceMode
    * is one.
    *
    * @param geometryAttribute The geometry queryable.
-   * @param x The x of the point, in the map CRS.
-   * @param y The y of the point, in the map CRS.
+   * @param x The first coordinate of the point, in the axis order of the CRS.
+   * @param y The second coordinate of the point, in the axis order of the CRS.
    * @param distance The radius of the circle, in map units.
    * @param attributeFilter The CQL2 text filter of the layer, if any.
    */

@@ -1,4 +1,4 @@
-import { addProjection, Projection } from 'ol/proj.js';
+import { addProjection, get as getProjection, Projection } from 'ol/proj.js';
 import { register } from 'ol/proj/proj4.js';
 import { Units } from 'ol/proj/Units.js';
 import { Proj4Helper } from './proj4.helper';
@@ -35,6 +35,15 @@ export class ProjectionsHelper {
     ProjectionsHelper.ensureProjection(fromProjection);
     ProjectionsHelper.ensureProjection(toProjection);
     return Proj4Helper.proj4(fromProjection, toProjection, coords);
+  }
+
+  /**
+   * Whether the axis order of the projection definition puts northing or latitude first, like EPSG:3034 and EPSG:4326. Map
+   * coordinates are always easting first, but some protocols (WMS 1.3.0, OGC API - Features Part 2) use the axis order of the
+   * definition.
+   */
+  public static isNorthingFirst(projection: string): boolean {
+    return getProjection(projection)?.getAxisOrientation().startsWith('n') ?? false;
   }
 
   private static registerProjection(projection: string, definition: string) {

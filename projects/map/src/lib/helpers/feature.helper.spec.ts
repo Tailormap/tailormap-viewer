@@ -118,6 +118,10 @@ describe('FeatureTypesHelper', () => {
     expect(FeatureHelper.geoJsonToWkt({ type: 'Point', coordinates: [ 155000.5, 463000.25 ] })).toBe('POINT(155000.5 463000.25)');
   });
 
+  test('geoJsonToWkt() swaps the coordinates', () => {
+    expect(FeatureHelper.geoJsonToWkt({ type: 'LineString', coordinates: [[ 1, 2 ], [ 3, 4 ]] }, true)).toBe('LINESTRING(2 1,4 3)');
+  });
+
   test('geoJsonToWkt() converts a multipolygon', () => {
     expect(FeatureHelper.geoJsonToWkt({
       type: 'MultiPolygon',
