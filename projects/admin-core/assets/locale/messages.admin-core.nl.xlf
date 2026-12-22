@@ -829,9 +829,17 @@
         <source>Attachment attributes</source>
         <target>Bijlage-attributen</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.attachment-attributes-invalid" datatype="html">
+        <source>Attachment attributes: each needs a unique name and a size of 0 or more.</source>
+        <target>Bijlage-attributen: elk attribuut moet een unieke naam en een grootte van 0 of meer hebben.</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.attribute" datatype="html">
         <source>Attribute</source>
         <target>Attribuut</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.attribute-grid-hint" datatype="html">
+        <source>Use the arrow keys to move between cells. Type in an alias to replace it. Double-click, Enter or F2 to edit the alias, Enter to store it, Escape to undo.</source>
+        <target>Gebruik de pijltjestoetsen om tussen cellen te gaan. Typ in een alias om deze te vervangen. Dubbelklik, Enter of F2 om de alias te bewerken, Enter om deze op te slaan, Escape om de wijziging ongedaan te maken.</target>
       </trans-unit>
       <trans-unit id="admin-core.catalog.attribute-name-duplicate-error" datatype="html">
         <source>Attribute name must be unique</source>
@@ -857,6 +865,14 @@
         <source>Attributes</source>
         <target>Attributen</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.attributes-description" datatype="html">
+        <source>Total: <x id="total" equiv-text="total"/>, hidden: <x id="hidden" equiv-text="hidden"/>, editable: <x id="editable" equiv-text="editable"/></source>
+        <target>Totaal: <x id="total" equiv-text="total"/>, verborgen: <x id="hidden" equiv-text="hidden"/>, bewerkbaar: <x id="editable" equiv-text="editable"/></target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.attributes-description-read-only" datatype="html">
+        <source>Total: <x id="total" equiv-text="total"/>, hidden: <x id="hidden" equiv-text="hidden"/></source>
+        <target>Totaal: <x id="total" equiv-text="total"/>, verborgen: <x id="hidden" equiv-text="hidden"/></target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.authentication-and-proxy" datatype="html">
         <source>Authentication and proxy</source>
         <target>Authenticatie en proxy</target>
@@ -872,6 +888,18 @@
       <trans-unit id="admin-core.catalog.catalog-shortcuts" datatype="html">
         <source>Catalog shortcuts</source>
         <target>Catalogus snelkoppelingen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.combination-list-item" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ list.attributes }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ list.rows }}"/> rows)</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ list.attributes }}"/> (<x id="INTERPOLATION_1" equiv-text="{{ list.rows }}"/> rijen)</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.combination-lists" datatype="html">
+        <source>Combination lists</source>
+        <target>Combinatielijsten</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.combination-lists-description" datatype="html">
+        <source>Lists: <x id="lists" equiv-text="lists.length"/>, rows: <x id="rows" equiv-text="rows"/></source>
+        <target>Lijsten: <x id="lists" equiv-text="lists.length"/>, rijen: <x id="rows" equiv-text="rows"/></target>
       </trans-unit>
       <trans-unit id="admin-core.catalog.collection-id" datatype="html">
         <source>Collection id</source>
@@ -1137,6 +1165,22 @@
         <source>Geometry attributes</source>
         <target>Geometrie-attributen</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-any" datatype="html">
+        <source>Geometry type: any geometry</source>
+        <target>Geometrietype: elke geometrie</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-line" datatype="html">
+        <source>Geometry type: line</source>
+        <target>Geometrietype: lijn</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-point" datatype="html">
+        <source>Geometry type: point</source>
+        <target>Geometrietype: punt</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.geometry-type-polygon" datatype="html">
+        <source>Geometry type: polygon</source>
+        <target>Geometrietype: vlak</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.hi-dpi-enabled" datatype="html">
         <source>High-DPI enabled</source>
         <target>High-DPI ingeschakeld</target>
@@ -1221,6 +1265,10 @@
         <source>Minimum zoom level</source>
         <target>Minimaal zoomniveau</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.no-combination-lists" datatype="html">
+        <source>No combination lists configured.</source>
+        <target>Geen combinatielijsten ingesteld.</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.no-feature-source" datatype="html">
         <source>No feature source</source>
         <target>Geen feature source</target>
@@ -1228,6 +1276,10 @@
       <trans-unit id="admin-core.catalog.no-feature-type" datatype="html">
         <source>No feature type</source>
         <target>Geen feature type</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.none" datatype="html">
+        <source>None</source>
+        <target>Geen</target>
       </trans-unit>
       <trans-unit id="admin-core.catalog.not-set" datatype="html">
         <source>Not set</source>
@@ -1364,6 +1416,10 @@
       <trans-unit id="admin-core.catalog.service-used-body" datatype="html">
         <source>The service <x id="INTERPOLATION" equiv-text="{{data.service.title}}"/> is used in the following applications.</source>
         <target>De service <x id="INTERPOLATION" equiv-text="{{data.service.title}}"/> wordt gebruikt in de volgende applicaties.</target>
+      </trans-unit>
+      <trans-unit id="admin-core.catalog.set" datatype="html">
+        <source>Set</source>
+        <target>Ingesteld</target>
       </trans-unit>
       <trans-unit id="admin-core.catalog.show-next-zoom-level" datatype="html">
         <source>Show next zoom level</source>
@@ -1925,10 +1981,6 @@
         <source>No coordinate reference systems selected</source>
         <target>Geen coördinaatreferentiesystemen geselecteerd</target>
       </trans-unit>
-      <trans-unit id="admin-core.coordinate-reference-systems.selected-description" datatype="html">
-        <source>The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</source>
-        <target>De volgende coördinaatreferentiesystemen zijn geselecteerd voor gebruik in Tailormap. Het eerste in de lijst wordt gebruikt als het standaard coördinaatreferentiesysteem.</target>
-      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.remove" datatype="html">
         <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
         <target><x id="PH" equiv-text="code"/> uit de selectie verwijderen</target>
@@ -1936,6 +1988,10 @@
       <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
         <source>Select page of coordinate reference systems</source>
         <target>Selecteer pagina met coördinaatreferentiesystemen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.selected-description" datatype="html">
+        <source>The following coordinate reference systems are selected for use in Tailormap. The first one in the list is used as the default coordinate reference system.</source>
+        <target>De volgende coördinaatreferentiesystemen zijn geselecteerd voor gebruik in Tailormap. Het eerste in de lijst wordt gebruikt als het standaard coördinaatreferentiesysteem.</target>
       </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.selected-title" datatype="html">
         <source>Selected coordinate reference systems</source>
@@ -2189,6 +2245,10 @@
         <source>Required field</source>
         <target>Verplicht veld</target>
       </trans-unit>
+      <trans-unit id="admin-core.form.show-combination-lists" datatype="html">
+        <source>Show combination lists</source>
+        <target>Combinatielijsten tonen</target>
+      </trans-unit>
       <trans-unit id="admin-core.form.tab-label" datatype="html">
         <source>Tab label</source>
         <target>Label tabblad</target>
@@ -2260,6 +2320,10 @@
       <trans-unit id="admin-core.groups.error-deleting-group" datatype="html">
         <source>Error while deleting group <x id="PH" equiv-text="groupName"/>. <x id="PH_1" equiv-text="response.error?.message"/></source>
         <target>Fout bij het verwijderen van de groep <x id="PH" equiv-text="groupName"/>. <x id="PH_1" equiv-text="response.error?.message"/></target>
+      </trans-unit>
+      <trans-unit id="admin-core.groups.error-loading-group" datatype="html">
+        <source>Error while loading group <x id="PH" equiv-text="name"/></source>
+        <target>Fout bij het laden van groep <x id="PH" equiv-text="name"/></target>
       </trans-unit>
       <trans-unit id="admin-core.groups.error-loading-groups" datatype="html">
         <source>Error while loading list of groups</source>
@@ -2472,6 +2536,10 @@
       <trans-unit id="admin-core.oidc.issuer-url-hint" datatype="html">
         <source>URL of the OpenID Connect metadata document. For Microsoft Entra, use <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>https://login.microsoftonline.com/[tenant-guid]/v2.0/<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>. The URL may optionally end with <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>.well-known/openid-configuration<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/></source>
         <target>URL van het OpenID Connect metadata document. Voor Microsoft Entra, gebruik <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>https://login.microsoftonline.com/[tenant-guid]/v2.0/<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>. De URL kan optioneel eindigen met <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>.well-known/openid-configuration<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="admin-core.oidc.keep-client-secret-hint" datatype="html">
+        <source>The current client secret starts with <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/><x id="INTERPOLATION" equiv-text="{{ oidcConfiguration?.clientSecretHint }}"/><x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>. Leave empty to keep it.</source>
+        <target>De huidige client secret begint met <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/><x id="INTERPOLATION" equiv-text="{{ oidcConfiguration?.clientSecretHint }}"/><x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>. Laat leeg om deze te behouden.</target>
       </trans-unit>
       <trans-unit id="admin-core.oidc.logo" datatype="html">
         <source>Upload logo for SSO button</source>
@@ -2712,6 +2780,26 @@
       <trans-unit id="admin-core.select-upload.upload-new-logo" datatype="html">
         <source>Upload a new logo</source>
         <target>Upload een nieuw logo</target>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.collapse-all" datatype="html">
+        <source>Collapse all sections</source>
+        <target>Alle secties inklappen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.expand-all" datatype="html">
+        <source>Expand all sections</source>
+        <target>Alle secties uitklappen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.info" datatype="html">
+        <source>Information:</source>
+        <target>Informatie:</target>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.problem-error" datatype="html">
+        <source>Error:</source>
+        <target>Fout:</target>
+      </trans-unit>
+      <trans-unit id="admin-core.settings-sections.problem-warning" datatype="html">
+        <source>Warning:</source>
+        <target>Waarschuwing:</target>
       </trans-unit>
       <trans-unit id="admin-core.settings.home" datatype="html">
         <source>Select settings from the left side</source>

@@ -1,0 +1,34 @@
+/* Cells of a table with the tmEditableGrid directive (@tailormap-viewer/shared), like a spreadsheet */
+
+.tm-editable-grid [tabindex="-1"]:focus,
+.tm-grid-cell-input:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.tm-grid-cell-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  display: block;
+  margin: 0;
+  padding: 0 8px;
+  border: 0 none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* Selected: no cursor, typing replaces the value */
+.tm-grid-cell-input[readonly] {
+  caret-color: transparent;
+  cursor: default;
+}
+
+/* Editing: a white field with a thinner outline */
+.tm-grid-cell-input:not([readonly]) {
+  cursor: text;
+  background-color: var(--mat-sys-surface, #fff);
+  outline-width: 1px;
+  box-shadow: inset 0 0 0 1px var(--primary-color);
+}

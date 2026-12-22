@@ -5,6 +5,8 @@ import { FeatureTypeFormComponent } from '../feature-type-form/feature-type-form
 
 export interface FeatureTypeFormDialogData {
   featureType: FeatureTypeModel;
+  /** The type of the section to expand and scroll to, the others are collapsed. */
+  expandedSection?: string;
 }
 
 @Component({
@@ -25,8 +27,13 @@ export class FeatureTypeFormDialogComponent {
     return dialog.open(FeatureTypeFormDialogComponent, {
       data,
       width: '90vw',
+      // A fixed height, so the dialog does not change size when a section is expanded or collapsed, and there is room for
+      // popups such as the slash menu of the template editor, which would otherwise be cut off by a short dialog
+      height: '90vh',
     });
   }
+
+  public expandedSections = this.data.expandedSection ? [this.data.expandedSection] : [];
 
   public cancelled() {
     this.dialogRef.close();

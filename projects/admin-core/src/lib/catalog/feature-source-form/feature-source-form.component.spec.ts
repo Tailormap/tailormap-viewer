@@ -2,7 +2,7 @@ import { beforeEach, afterEach, describe, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/angular';
 import { FeatureSourceFormComponent } from './feature-source-form.component';
 import userEvent from '@testing-library/user-event';
-import { FeatureSourceModel, FeatureSourceProtocolEnum } from '@tailormap-admin/admin-api';
+import { FeatureSourceModel, FeatureSourceProtocolEnum, getFeatureSource } from '@tailormap-admin/admin-api';
 import { AdminSseService, EventType, SSECapabilitiesLoadingProgressEvent } from '../../shared/services/admin-sse.service';
 import { of, Subject } from 'rxjs';
 
@@ -40,7 +40,21 @@ describe('FeatureSourceFormComponent', () => {
     await ue.type(await screen.findByPlaceholderText('URL'), 'http://localhost.test');
     await vi.waitFor(() => {
       expect(changedFn).toHaveBeenCalledTimes(1);
-      expect(changedFn).toHaveBeenCalledWith({ title: 'Some WFS source', url: 'http://localhost.test', protocol: 'WFS', authentication: undefined, jdbcConnection: undefined });
+      expect(changedFn).toHaveBeenCalledWith({ title: 'Some WFS source', url: 'http://localhost.test', protocol: 'WFS', authentication: null, jdbcConnection: undefined });
+    });
+  });
+
+  test('removes the credentials when the username is cleared', async () => {
+    const ue = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    const changedFn = vi.fn();
+    await render(FeatureSourceFormComponent, {
+      inputs: { featureSource: getFeatureSource({ authentication: { method: 'password', username: 'user' } }) },
+      providers: [{ provide: AdminSseService, useValue: createAdminSseServiceMock() }],
+      on: { changed: changedFn },
+    });
+    await ue.clear(await screen.findByPlaceholderText('Username'));
+    await vi.waitFor(() => {
+      expect(changedFn).toHaveBeenCalledWith(expect.objectContaining({ authentication: null }));
     });
   });
 

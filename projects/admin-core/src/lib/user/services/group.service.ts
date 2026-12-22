@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
-import { BehaviorSubject, catchError, filter, map, Observable, of, switchMap, take, tap } from 'rxjs';
+import { BehaviorSubject, catchError, filter, Observable, of, switchMap, take, tap } from 'rxjs';
 import {
   ApiResponseHelper, GroupModel, TailormapAdminApiV1Service,
 } from '@tailormap-admin/admin-api';
@@ -78,8 +78,11 @@ export class GroupService {
   }
 
   public getGroupByName$(name: string): Observable<GroupModel | null> {
-    return this.getGroups$()
-      .pipe(map(groups => groups.find(u => u.name === name) || null));
+    return this.adminApiService.getGroup$(name)
+      .pipe(catchError(() => {
+        this.adminSnackbarService.showMessage($localize `:@@admin-core.groups.error-loading-group:Error while loading group ${name}`);
+        return of(null);
+      }));
   }
 
   public selectGroup(selectedName: string | null) {

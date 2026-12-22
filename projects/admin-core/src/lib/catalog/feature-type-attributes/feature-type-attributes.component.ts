@@ -1,17 +1,14 @@
 import { Component, ChangeDetectionStrategy, Input, OnChanges, Output, EventEmitter, SimpleChanges, DestroyRef, signal, computed, inject } from '@angular/core';
 import { AttributeDescriptorModel, FeatureTypeSettingsModel } from '@tailormap-admin/admin-api';
 import { CdkDragDrop, CdkDragStart, CdkDropList, CdkDragHandle, CdkDrag } from '@angular/cdk/drag-drop';
-import { ArrayHelper, TooltipDirective } from '@tailormap-viewer/shared';
+import { ArrayHelper, EditableGridDirective, GridCellInputDirective, TooltipDirective } from '@tailormap-viewer/shared';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AttachmentAttributeModel, AttributeTypeHelper } from "@tailormap-viewer/api";
+import { AttributeTypeHelper } from "@tailormap-viewer/api";
 import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
 import { MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { FeatureTypeAttachmentAttributesComponent } from '../feature-type-attachment-attributes/feature-type-attachment-attributes.component';
 
 type CheckableAttribute = 'hidden' | 'editable';
 
@@ -43,15 +40,14 @@ const attributeExtraColumns = ['sort'];
         MatCell,
         TooltipDirective,
         MatIcon,
-        MatFormField,
-        MatInput,
+        EditableGridDirective,
+        GridCellInputDirective,
         CdkDragHandle,
         MatHeaderRowDef,
         MatHeaderRow,
         MatRowDef,
         MatRow,
         CdkDrag,
-        FeatureTypeAttachmentAttributesComponent,
     ],
 })
 export class FeatureTypeAttributesComponent implements OnChanges {
@@ -75,6 +71,10 @@ export class FeatureTypeAttributesComponent implements OnChanges {
 
   @Input()
   public primaryKeyAttributeName: string | null = null;
+
+  /** False when the title is shown elsewhere, such as in the header of a settings section. */
+  @Input()
+  public showTitle = true;
 
   @Input()
   public featureTypeSettings: FeatureTypeSettingsModel | null = null;
@@ -106,9 +106,6 @@ export class FeatureTypeAttributesComponent implements OnChanges {
   @Output()
   public aliasesChanged = new EventEmitter<Array<{ attribute: string; alias: string | undefined }>>();
 
-  @Output()
-  public attachmentAttributesChanged = new EventEmitter<AttachmentAttributeModel[]>();
-
   public catalogFeatureTypeEditable: Set<string> = new Set();
 
   public aliasForm: FormGroup = new FormGroup({});
@@ -126,7 +123,6 @@ export class FeatureTypeAttributesComponent implements OnChanges {
 
   public dataAttributes: Array<AttributeDescriptorModel & { alias?: string }> = [];
   public geomAttributes: AttributeDescriptorModel[] = [];
-  public attachmentAttributes: AttachmentAttributeModel[] = [];
 
   constructor() {
     this.rebuildDisplayedColumns();
@@ -148,6 +144,8 @@ export class FeatureTypeAttributesComponent implements OnChanges {
       this.geomAttributes = sortedAttributes.filter(a => AttributeTypeHelper.isGeometryType(a.type));
     }
     if (this.attributes && attributesChanged) {
+      // The component is reused when another feature type is opened, which can have attributes with the same names
+      this.selectedIndexes.set(new Set());
       const aliases = this.featureTypeSettings?.attributeSettings || {};
       Object.keys(this.aliasForm.controls).forEach(ctrl => this.aliasForm.removeControl(ctrl));
       this.dataAttributes.forEach(att => {
@@ -158,7 +156,6 @@ export class FeatureTypeAttributesComponent implements OnChanges {
         this.aliasForm.addControl(att.name, control, { emitEvent: false });
       });
     }
-    this.attachmentAttributes = [...this.featureTypeSettings?.attachmentAttributes || []];
     this.updateChecked(changes, 'hidden');
     this.updateChecked(changes, 'editable');
     this.catalogFeatureTypeEditable = new Set(this.catalogFeatureTypeSettings?.editableAttributes || []);
@@ -306,9 +303,5 @@ export class FeatureTypeAttributesComponent implements OnChanges {
       }
     });
     this.isDragging.set(true);
-  }
-
-  public onAttachmentAttributesChanged(attributes: AttachmentAttributeModel[]) {
-    this.attachmentAttributesChanged.emit(attributes);
   }
 }

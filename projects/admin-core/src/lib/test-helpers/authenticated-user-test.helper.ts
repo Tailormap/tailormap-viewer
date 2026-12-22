@@ -15,7 +15,10 @@ export class AuthenticatedUserTestHelper {
   public static provideAuthenticatedUserService(isAuthenticated: boolean, roles: string[], username?: string) {
     return {
       provide: AuthenticatedUserService,
-      useValue: { getUserDetails$: vi.fn(() => of({ isAuthenticated, roles, username })) },
+      useValue: {
+        getUserDetails$: vi.fn(() => of({ isAuthenticated, roles, username })),
+        isAdminUser$: vi.fn(() => of(roles.includes('admin'))),
+      },
     };
   }
 

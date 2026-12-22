@@ -169,6 +169,8 @@
   flex: 1;
   margin-left: 16px;
   overflow: auto;
+  /* No shift of right-aligned content when expanding something makes the scrollbar appear */
+  scrollbar-gutter: stable;
 }
 
 .content ::ng-deep .admin-content-wrapper {

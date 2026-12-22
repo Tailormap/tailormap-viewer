@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { FeatureSourceProtocolEnum, getFeatureSource, getFeatureType, getFeatureTypeSummary } from '@tailormap-admin/admin-api';
 import { createMockStore } from '@ngrx/store/testing';
 import { CatalogState, catalogStateKey, initialCatalogState } from '../state/catalog.state';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { ExtendedFeatureTypeModel } from '../models/extended-feature-type.model';
 import { ExtendedFeatureSourceModel } from '../models/extended-feature-source.model';
@@ -26,6 +26,7 @@ const setup = async () => {
         return null;
       },
     }),
+    queryParamMap: of(convertToParamMap({})),
   };
   const featureTypeModel: ExtendedFeatureTypeModel = {
     ...getFeatureTypeSummary({ name: 'ft_1', title: 'some table' }),

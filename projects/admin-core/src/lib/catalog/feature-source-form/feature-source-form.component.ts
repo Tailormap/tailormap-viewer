@@ -7,7 +7,7 @@ import {
 } from '@tailormap-admin/admin-api';
 import { FormHelper } from '../../helpers/form.helper';
 import { FeatureSourceCreateModel } from '../models/feature-source-update.model';
-import { MatFormField, MatLabel, MatHint } from '@angular/material/form-field';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { PasswordFieldComponent } from '../../shared/components';
@@ -25,7 +25,6 @@ import { WfsVersionHelper } from '../helpers/wfs-version.helper';
     ReactiveFormsModule,
     MatFormField,
     MatLabel,
-    MatHint,
     MatInput,
     AutoFocusDirective,
     MatSelect,
@@ -282,10 +281,10 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
   private getAuthentication(
     protocol: FeatureSourceProtocolEnum,
     value: typeof this.featureSourceForm.value,
-  ): ServiceAuthenticationModel | undefined {
-    // Only public OGC API - Features services are supported
+  ): ServiceAuthenticationModel | null {
+    // null, not undefined: a PATCH without authentication would keep the stored credentials
     if (protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES || !value.username) {
-      return undefined;
+      return null;
     }
     return {
       method: 'password',

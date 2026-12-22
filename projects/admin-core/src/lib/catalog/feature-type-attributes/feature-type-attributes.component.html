@@ -1,10 +1,13 @@
 <div class="attributes-wrapper">
 
   <mat-card class="attributes-table">
-    <mat-card-title i18n="@@admin-core.catalog.attributes">Attributes</mat-card-title>
+    @if (showTitle) {
+      <mat-card-title i18n="@@admin-core.catalog.attributes">Attributes</mat-card-title>
+    }
     <mat-card-content>
       <form [formGroup]="aliasForm">
         <mat-table
+          tmEditableGrid
           [dataSource]="dataAttributes"
           cdkDropList
           [cdkDropListDisabled]="dragDropDisabled()"
@@ -56,9 +59,7 @@
           <ng-container matColumnDef="alias">
             <mat-header-cell *matHeaderCellDef></mat-header-cell>
             <mat-cell *matCellDef="let att" [class.disabled-cell]="isEditableFieldDisabled(att.name)">
-              <mat-form-field>
-                <input matInput [formControlName]="att.name" />
-              </mat-form-field>
+              <input tmGridCellInput [formControlName]="att.name" />
             </mat-cell>
           </ng-container>
           <ng-container matColumnDef="sort">
@@ -110,7 +111,10 @@
           [cdkDragData]="row"></mat-row>
         </mat-table>
       </form>
-      <p class="hint" i18n="@@admin-core.catalog.attribute-reorder-hint">Use the three bars at the end of the row to re-order attributes. Hold Ctrl / Cmd (Mac) to select multiple rows to re-order together</p>
+      @if (showFullSettings) {
+        <p class="hint" i18n="@@admin-core.catalog.attribute-reorder-hint">Use the three bars at the end of the row to re-order attributes. Hold Ctrl / Cmd (Mac) to select multiple rows to re-order together</p>
+        <p class="hint" i18n="@@admin-core.catalog.attribute-grid-hint">Use the arrow keys to move between cells. Type in an alias to replace it. Double-click, Enter or F2 to edit the alias, Enter to store it, Escape to undo.</p>
+      }
     </mat-card-content>
   </mat-card>
 
@@ -124,17 +128,5 @@
       }
     </mat-card-content>
   </mat-card>
-
-  @if (writable && showFullSettings) {
-    <div class="attachments-attributes">
-      <mat-card>
-        <mat-card-title i18n="@@admin-core.catalog.attachment-attributes">Attachment attributes</mat-card-title>
-        <mat-card-content>
-          <tm-admin-feature-type-attachment-attributes (attachmentAttributesChange)="onAttachmentAttributesChanged($event)"
-                                                       [attachmentAttributes]="attachmentAttributes"></tm-admin-feature-type-attachment-attributes>
-        </mat-card-content>
-      </mat-card>
-    </div>
-  }
 
 </div>

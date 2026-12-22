@@ -91,7 +91,7 @@ describe('FeatureSourceDetailsComponent', () => {
           host: 'localhost',
           schema: 'roads',
         },
-        authentication: undefined,
+        authentication: null,
       });
     });
     expect(await screen.findByText('Refresh feature source?')).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('FeatureSourceDetailsComponent', () => {
         protocol: featureSourceModel.protocol,
         url: featureSourceModel.url,
         jdbcConnection: undefined,
-        authentication: undefined,
+        authentication: null,
       });
     });
     expect(await screen.queryByText('Refresh feature source?')).not.toBeInTheDocument();

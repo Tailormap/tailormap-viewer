@@ -47,8 +47,20 @@ describe('TailormapAdminApiV1Service', () => {
 
   test('queries API for getGroups$', () => {
     service.getGroups$().subscribe();
+    const req = httpController.expectOne({ url: '/api/admin/groups?projection=groupName&size=1000&sort=name', method: 'GET' });
+    req.flush({ _embedded: [] });
+  });
+
+  test('queries API for getGroupsWithFullInfo$', () => {
+    service.getGroupsWithFullInfo$().subscribe();
     const req = httpController.expectOne({ url: '/api/admin/groups?size=1000&sort=name', method: 'GET' });
     req.flush({ _embedded: [] });
+  });
+
+  test('queries API for getGroup$', () => {
+    service.getGroup$('admin').subscribe();
+    const req = httpController.expectOne({ url: '/api/admin/groups/admin', method: 'GET' });
+    req.flush({ name: 'admin' });
   });
 
 });

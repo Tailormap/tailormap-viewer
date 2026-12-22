@@ -1,6 +1,7 @@
 @import "inter-font.css";
 @import "tailormap-styles-form.css";
 @import "openlayers.css";
+@import "editable-grid.css";
 
 :root {
   --font-family: Inter, "Lucida Sans Unicode", "Lucida Grande", sans-serif;

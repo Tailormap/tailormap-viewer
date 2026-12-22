@@ -1,0 +1,29 @@
+.sections {
+  margin: 16px 0;
+}
+
+.message {
+  margin-bottom: 16px;
+}
+
+.validation-errors {
+  margin: 8px 24px 0;
+  padding: 0;
+  text-align: right;
+  list-style: none;
+  color: var(--error-color);
+}
+
+/* In the dialog, which has a fixed height, the content fills it and scrolls, with the buttons at the bottom */
+:host(.dialog-layout) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+:host(.dialog-layout) mat-dialog-content {
+  flex: 1;
+  max-height: none;
+  /* No shift of the right-aligned buttons when expanding a section makes the scrollbar appear */
+  scrollbar-gutter: stable;
+}

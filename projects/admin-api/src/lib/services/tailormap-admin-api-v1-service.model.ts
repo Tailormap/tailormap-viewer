@@ -28,6 +28,7 @@ export interface TailormapAdminApiV1ServiceModel {
     featureType: Pick<Partial<FeatureTypeModel>, 'title' | 'comment' | 'settings'>;
   }): Observable<FeatureTypeModel>;
   getGroups$(): Observable<GroupModel[]>;
+  getGroupsWithFullInfo$(): Observable<GroupModel[]>;
   getGroup$(name: string): Observable<GroupModel>;
   createGroup$(params: { group: GroupModel }): Observable<GroupModel>;
   updateGroup$(params: { name: string; group: Partial<GroupModel> }): Observable<GroupModel>;

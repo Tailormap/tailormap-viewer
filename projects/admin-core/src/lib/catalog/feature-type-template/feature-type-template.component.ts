@@ -4,7 +4,6 @@ import {
 import { ArrayHelper, TemplatePicklistConfig, MarkdownEditorComponent } from '@tailormap-viewer/shared';
 import { AttributeTypeHelper } from '@tailormap-viewer/api';
 import { Observable } from 'rxjs';
-import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
 import { ImageUploadResult, AdminImageUploadService } from '../../shared/services/admin-image-upload.service';
 
 @Component({
@@ -13,9 +12,6 @@ import { ImageUploadResult, AdminImageUploadService } from '../../shared/service
     styleUrls: ['./feature-type-template.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        MatCard,
-        MatCardTitle,
-        MatCardContent,
         MarkdownEditorComponent,
     ],
 })

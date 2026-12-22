@@ -24,7 +24,7 @@ function initAdminCore() {
     icons: [
       'home', 'catalog', 'service', 'user', 'groups', 'feature_source', 'wfs', 'jdbc', 'form',
       'feature_type', 'application', 'more', 'link_new_window', 'default_application', 'search-index',
-      'logs', 'tasks', 'task_successful', 'task_failed', 'task_running', 'warning', 'terrain', 'unavailable', 'expanded', 'collapsed',
+      'logs', 'tasks', 'task_successful', 'task_failed', 'task_running', 'warning', 'terrain', 'unavailable', 'expanded', 'collapsed', 'lock',
     ],
   }, {
     folder: 'admin/filters',
