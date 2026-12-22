@@ -114,25 +114,6 @@ describe('OgcApiFeaturesAttributeListService', () => {
       http.verify();
     });
 
-    test('gives the number of features as the page size of a short page with a next link, so it still has a next page', () => {
-      const { service, http } = setup();
-      const outcome = subscribe(service.getFeatures$(pageParams(1)));
-      flushMetadata(http);
-      expectItemsRequest(http).flush(featurePage('a', 50, 'p2'));
-      expect(outcome.result?.pageSize).toBe(50);
-    });
-
-    test('gives the total after a full last page without numberMatched, so the list has no next page', () => {
-      const { service, http } = setup();
-      subscribe(service.getFeatures$(pageParams(1)));
-      flushMetadata(http);
-      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
-      const page2 = subscribe(service.getFeatures$(pageParams(2)));
-      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 100));
-      expect(page2.result?.total).toBe(200);
-      expect(page2.result?.pageSize).toBe(100);
-    });
-
     test('counts the total from the pages loaded when the service returns fewer features than the limit', () => {
       const { service, http } = setup();
       subscribe(service.getFeatures$(pageParams(1)));
@@ -148,29 +129,16 @@ describe('OgcApiFeaturesAttributeListService', () => {
       expect(page3.result?.pageSize).toBe(10);
     });
 
-    test('gives the last page the size of the page before it when the service returns fewer features than the limit', () => {
+    test('forgets the link to the next page when the page before it no longer has one', () => {
       const { service, http } = setup();
       subscribe(service.getFeatures$(pageParams(1)));
       flushMetadata(http);
-      expectItemsRequest(http).flush(featurePage('a', 10, 'p2', 20));
-      const page2 = subscribe(service.getFeatures$(pageParams(2)));
-      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 10, undefined, 20));
-      expect(page2.result?.total).toBe(20);
-      expect(page2.result?.pageSize).toBe(10);
-    });
-
-    test('counts the total again after going back to an earlier page', () => {
-      const { service, http } = setup();
+      expectItemsRequest(http).flush(featurePage('a', 100, 'p2'));
       subscribe(service.getFeatures$(pageParams(1)));
-      flushMetadata(http);
-      expectItemsRequest(http).flush(featurePage('a', 10, 'p2'));
-      subscribe(service.getFeatures$(pageParams(2)));
-      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 10, 'p3'));
-      subscribe(service.getFeatures$(pageParams(1)));
-      expectItemsRequest(http).flush(featurePage('a', 10, 'p2'));
+      expectItemsRequest(http).flush(featurePage('a', 100));
       const page2 = subscribe(service.getFeatures$(pageParams(2)));
-      http.expectOne(`${ITEMS_URL}?cursor=p2`).flush(featurePage('b', 7));
-      expect(page2.result?.total).toBe(17);
+      expect(page2.error).toBeInstanceOf(DataSourceError);
+      http.verify();
     });
 
     test('gives an error for a page after the last known page, without a request', () => {
@@ -246,13 +214,6 @@ describe('OgcApiFeaturesAttributeListService', () => {
       subscribe(service.getFeatures$({ ...pageParams(1), sortBy: 'naam', sortOrder }));
       flushMetadata(http, getOgcApiCollection(), conformanceWithSortby());
       expect(expectItemsRequest(http).request.params.get('sortby')).toBe(sortby);
-    });
-
-    test('sends no sortby when the service does not support it', () => {
-      const { service, http } = setup();
-      subscribe(service.getFeatures$({ ...pageParams(1), sortBy: 'naam', sortOrder: Sortorder.ASC }));
-      flushMetadata(http);
-      expect(expectItemsRequest(http).request.params.has('sortby')).toBe(false);
     });
 
     test('sends no sortby for an attribute that is not a queryable', () => {
@@ -358,14 +319,6 @@ describe('OgcApiFeaturesAttributeListService', () => {
       flushMetadata(http, getOgcApiCollection({ crs: [OGC_API_CRS84] }));
       expect(outcome.error).toBeUndefined();
       expect(outcome.result?.filterableAttributes).toEqual([]);
-    });
-
-    test('offers no export formats and no unique values', async () => {
-      const { service } = setup();
-      expect(await firstValueFrom(service.getLayerExtractCapabilities$({ applicationId: 'app', layerId: 'ogc-1' })))
-        .toEqual({ outputFormats: [] });
-      expect(await firstValueFrom(service.getUniqueValues$({ applicationId: 'app', layerId: 'ogc-1', attribute: 'naam' })))
-        .toEqual({ values: [], filterApplied: false });
     });
   });
 

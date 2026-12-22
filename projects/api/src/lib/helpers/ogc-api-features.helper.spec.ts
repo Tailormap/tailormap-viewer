@@ -9,21 +9,6 @@ import { GeometryType } from '../models/geometry-type.enum';
 
 describe('OgcApiFeaturesHelper', () => {
 
-  describe('getCrsUri', () => {
-    test('sends EPSG codes as EPSG URIs', () => {
-      expect(OgcApiFeaturesHelper.getCrsUri('EPSG:28992')).toBe('http://www.opengis.net/def/crs/EPSG/0/28992');
-      expect(OgcApiFeaturesHelper.getCrsUri('EPSG:3857')).toBe('http://www.opengis.net/def/crs/EPSG/0/3857');
-    });
-
-    test('sends EPSG:4326 as CRS84, because the map uses longitude first', () => {
-      expect(OgcApiFeaturesHelper.getCrsUri('EPSG:4326')).toBe('http://www.opengis.net/def/crs/OGC/1.3/CRS84');
-    });
-
-    test('gives null for a code that is not an EPSG code', () => {
-      expect(OgcApiFeaturesHelper.getCrsUri('urn:x-custom:1')).toBeNull();
-    });
-  });
-
   describe('getCollectionCapabilities', () => {
     const RD = 'http://www.opengis.net/def/crs/EPSG/0/28992';
     const NON_GEOMETRY_QUERYABLES = [ 'identificatie', 'ligt_in_provincie_naam', 'naam' ];

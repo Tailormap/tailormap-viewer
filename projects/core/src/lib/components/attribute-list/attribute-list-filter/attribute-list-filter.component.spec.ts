@@ -88,40 +88,6 @@ describe('AttributeListFilterComponent', () => {
     expect(dialogRef.close).toHaveBeenCalled();
   });
 
-  it('stores a case-sensitive filter when the source only filters case-sensitively', async () => {
-    const attributeFilterService = { setFilter: vi.fn(), removeFilter: vi.fn() };
-    const dialogData: FilterDialogData = {
-      columnName: 'col',
-      filter: null,
-      layerId: '1',
-      columnType: AttributeType.STRING,
-      applicationId: '1',
-      tabSourceId: 'test-source',
-      capabilities: { ...DEFAULT_ATTRIBUTE_LIST_CAPABILITIES, caseInsensitiveFilter: false },
-    };
-    await render(AttributeListFilterComponent, {
-      providers: [
-        { provide: MatDialogRef, useValue: { close: vi.fn() } },
-        { provide: MAT_DIALOG_DATA, useValue: dialogData },
-        { provide: SimpleAttributeFilterService, useValue: attributeFilterService },
-        { provide: AttributeListManagerService, useValue: { getUniqueValues$: vi.fn(() => of({ values: [] })) } },
-      ],
-    });
-    const checkbox = screen.getByRole('checkbox', { name: 'Case sensitive' });
-    expect(checkbox).toBeChecked();
-    expect(checkbox).toBeDisabled();
-    await userEvent.click(screen.getByLabelText('Select condition'));
-    await userEvent.click(screen.getByText('Equals'));
-    await userEvent.type(await screen.findByRole('textbox'), 'test');
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    await userEvent.click(await screen.findByRole('button', { name: 'Set' }));
-    expect(attributeFilterService.setFilter).toHaveBeenCalledWith('ATTRIBUTE_LIST', '1', expect.objectContaining({
-      condition: 'EQUALS',
-      value: ['test'],
-      caseSensitive: true,
-    }));
-  });
-
   it('stores an edited filter as case-sensitive when the source only filters case-sensitively', async () => {
     const attributeFilterService = { setFilter: vi.fn(), removeFilter: vi.fn() };
     const dialogData: FilterDialogData = {

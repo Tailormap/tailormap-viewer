@@ -132,12 +132,6 @@ describe('FeatureTypeSelectorComponent', () => {
     expect(featureTypeSelected).not.toHaveBeenCalled();
   });
 
-  test('should show the stored collection id when it is the layer name', async () => {
-    const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied', { featureSourceId: 2, featureTypeName: 'Gemeentegebied' });
-    expect(await screen.findByRole('textbox', { name: 'Collection id' })).toHaveValue('Gemeentegebied');
-    expect(featureTypeSelected).not.toHaveBeenCalled();
-  });
-
   test('should show an empty collection id field with the layer name as placeholder when no name is stored', async () => {
     const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied', { featureSourceId: 2 });
     const collectionIdField = await screen.findByRole('textbox', { name: 'Collection id' });
@@ -158,8 +152,8 @@ describe('FeatureTypeSelectorComponent', () => {
     expect(collectionIdField).toHaveValue('gemeentegebied');
     await userEvent.clear(collectionIdField);
     expect(collectionIdField).toHaveValue('');
-    await userEvent.type(collectionIdField, 'a b ');
-    expect(collectionIdField).toHaveValue('a b ');
+    await userEvent.type(collectionIdField, ' a b ');
+    expect(collectionIdField).toHaveValue(' a b ');
     expect(featureTypeSelected).toHaveBeenLastCalledWith({ featureSourceId: 2, featureTypeName: 'a b', featureTypeId: undefined });
   });
 

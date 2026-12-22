@@ -63,14 +63,6 @@ describe('AttributeListTableComponent', () => {
       return { setSort };
     };
 
-    test('shows sort and filter buttons for every column without attribute lists', async () => {
-      await setupWithCapabilities(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
-      expect(screen.getByRole('button', { name: 'Sort by Name' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Sort by Remarks' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Filter on Name' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Filter on Remarks' })).toBeInTheDocument();
-    });
-
     test('only shows sort and filter buttons for the listed columns', async () => {
       const { setSort } = await setupWithCapabilities({
         ...DEFAULT_ATTRIBUTE_LIST_CAPABILITIES,

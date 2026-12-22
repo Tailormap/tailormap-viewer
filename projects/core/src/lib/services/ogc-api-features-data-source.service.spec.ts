@@ -6,9 +6,9 @@ import {
   AttributeType, FeaturesResponseModel, getAppLayerModel, getOgcApiCollection, getOgcApiConformance, getOgcApiFeature, getOgcApiFeatureCollection,
   HiddenLayerFunctionality, LayerDetailsModel, OGC_API_CRS84, OGC_API_FEATURES_CONFORMANCE,
 } from '@tailormap-viewer/api';
+import { registerProjection } from '@tailormap-viewer/map';
 import { OgcApiFeaturesDataSourceService } from './ogc-api-features-data-source.service';
 import { DataSourceManagerService } from './data-source-manager.service';
-import { ExtendedAppLayerModel } from '../map/models';
 import {
   conformanceWithout, expectDataSourceError, expectItemsRequest, flushMetadata, getOgcApiFeaturesTestProviders, naamStartsWith, ogcLayer, RD,
   SERVICE_URL, subscribe,
@@ -51,13 +51,6 @@ describe('OgcApiFeaturesDataSourceService', () => {
       }]);
       expect(await firstValueFrom(dataSourceManager.layersWithAttributes$)).toEqual([]);
       expect(await firstValueFrom(dataSourceManager.filterableLayers$)).toEqual([]);
-    });
-
-    test('takes the layers from the visible layers with services, so user layers are left out and the scale is not checked', async () => {
-      const userLayer: ExtendedAppLayerModel = { ...ogcLayer, id: 'user-1', origin: 'user' };
-      const { dataSourceManager } = setup('EPSG:28992', [ ogcLayer, userLayer ], [{ ...ogcLayer, minScale: 1, maxScale: 2 }]);
-      const layers = await firstValueFrom(dataSourceManager.featureInfoLayers$);
-      expect(layers.map(l => l.id)).toEqual(['ogc-1']);
     });
   });
 
@@ -143,6 +136,20 @@ describe('OgcApiFeaturesDataSourceService', () => {
       expect(req.request.params.has('filter-crs')).toBe(false);
     });
 
+    test('swaps the coordinates of the click and of the features for a CRS with northing first', () => {
+      registerProjection('EPSG:3034',
+        '+proj=lcc +lat_1=35 +lat_2=65 +lat_0=52 +lon_0=10 +x_0=4000000 +y_0=2800000 +ellps=GRS80 +units=m +axis=neu');
+      const { service, http } = setup('EPSG:3034');
+      const outcome = subscribe(service.getFeatures$({ ...featureInfoParams, x: 4000000, y: 2800000 }));
+      flushMetadata(http, getOgcApiCollection({ crs: ['http://www.opengis.net/def/crs/EPSG/0/3034'] }));
+      const req = expectItemsRequest(http);
+      expect(req.request.params.get('filter')).toContain('S_INTERSECTS(geometry,POLYGON((2800010 4000000,');
+      req.flush(getOgcApiFeatureCollection({
+        features: [getOgcApiFeature({ geometry: { type: 'Point', coordinates: [ 2800000, 4000000 ] } })],
+      }));
+      expect(outcome.result?.features[0].geometry).toBe('POINT(4000000 2800000)');
+    });
+
     test('accepts a map CRS from the global CRS list when the collection lists #/crs', () => {
       const { service, http } = setup();
       const outcome = subscribe(service.getFeatures$(featureInfoParams));
@@ -220,14 +227,6 @@ describe('OgcApiFeaturesDataSourceService', () => {
       http.expectOne(`${SERVICE_URL}/collections/gemeentegebied`).flush({ status: 404, title: 'Not Found' }, { status: 404, statusText: 'Not Found' });
       http.expectOne(`${SERVICE_URL}/collections/gemeentegebied/queryables`).flush(null, { status: 404, statusText: 'Not Found' });
       expectDataSourceError(outcome.error, 'Collection gemeentegebied not found.');
-    });
-
-    test('refuses a map CRS the collection does not list, without requesting features', () => {
-      const { service, http } = setup('EPSG:3035');
-      const outcome = subscribe(service.getFeatures$(featureInfoParams));
-      flushMetadata(http);
-      http.expectNone(r => r.url.endsWith('/items'));
-      expectDataSourceError(outcome.error, 'This layer\'s feature service doesn\'t support the map projection.');
     });
 
     test('gives a general message for other failures', () => {

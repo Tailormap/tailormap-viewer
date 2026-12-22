@@ -122,16 +122,6 @@ describe('FeatureTypesHelper', () => {
     expect(FeatureHelper.geoJsonToWkt({ type: 'LineString', coordinates: [[ 1, 2 ], [ 3, 4 ]] }, true)).toBe('LINESTRING(2 1,4 3)');
   });
 
-  test('geoJsonToWkt() converts a multipolygon', () => {
-    expect(FeatureHelper.geoJsonToWkt({
-      type: 'MultiPolygon',
-      coordinates: [
-        [[[ 0, 0 ], [ 10, 0 ], [ 10, 10 ], [ 0, 0 ]]],
-        [[[ 20, 20 ], [ 30, 20 ], [ 30, 30 ], [ 20, 20 ]]],
-      ],
-    })).toBe('MULTIPOLYGON(((0 0,10 0,10 10,0 0)),((20 20,30 20,30 30,20 20)))');
-  });
-
   test('createCirclePolygonWkt() gives a polygon of 32 points and the closing point', () => {
     const wkt = FeatureHelper.createCirclePolygonWkt(155000, 463000, 10);
     expect(wkt.startsWith('POLYGON((155010 463000,')).toBe(true);

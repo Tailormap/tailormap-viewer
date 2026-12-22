@@ -23,20 +23,18 @@ export const ogcLayer = getAppLayerModel({
 
 /**
  * @param projectionCode The map projection.
- * @param layers All layers of the application.
- * @param visibleLayers What the visible layers with services selector gives; that selector leaves out user layers.
+ * @param layers All layers of the application, all of them visible.
  */
 export const getOgcApiFeaturesTestProviders = (
   projectionCode = 'EPSG:28992',
   layers: AppLayerModel[] = [ogcLayer],
-  visibleLayers = layers,
 ): Array<Provider | EnvironmentProviders> => [
   provideHttpClient(),
   provideHttpClientTesting(),
   provideMockStore({
     selectors: [
       { selector: selectLayers, value: layers },
-      { selector: selectOrderedVisibleLayersWithServices, value: visibleLayers },
+      { selector: selectOrderedVisibleLayersWithServices, value: layers },
     ],
   }),
   getMapServiceMock(null, projectionCode).provider,

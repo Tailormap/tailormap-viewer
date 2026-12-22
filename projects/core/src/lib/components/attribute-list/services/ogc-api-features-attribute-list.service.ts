@@ -182,7 +182,6 @@ export class OgcApiFeaturesAttributeListService implements AttributeListApiServi
             const features = OgcApiFeaturesLayerHelper.toFeatureModels(response.features, metadata, page);
             const offset = paging.pageOffsets.get(page) ?? (page - 1) * limit;
             Array.from(paging.pageLinks.keys()).filter(p => p > page).forEach(p => paging.pageLinks.delete(p));
-            Array.from(paging.pageOffsets.keys()).filter(p => p > page).forEach(p => paging.pageOffsets.delete(p));
             if (nextLink) {
               paging.pageLinks.set(page + 1, nextLink);
               paging.pageOffsets.set(page + 1, offset + features.length);
