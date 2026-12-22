@@ -107,21 +107,23 @@ describe('FeatureTypeSelectorComponent', () => {
     });
   });
 
-  test('should store the entered collection id, and no name when the field is empty', async () => {
+  test('should store the entered collection id, and the layer name when the field is empty', async () => {
     const { featureTypeSelected } = await setup(LoadingStateEnum.LOADED, 'Gemeentegebied');
     await userEvent.click((await screen.findAllByRole('combobox'))[0]);
     await userEvent.click(await screen.findByRole('option', { name: 'PDOK BestuurlijkeGebieden' }));
     const collectionIdField = await screen.findByRole('textbox', { name: 'Collection id' });
     await userEvent.clear(collectionIdField);
-    expect(featureTypeSelected).toHaveBeenLastCalledWith({
-      featureSourceId: 2,
-      featureTypeName: undefined,
-      featureTypeId: undefined,
-    });
     await userEvent.type(collectionIdField, 'gemeentegebied');
     expect(featureTypeSelected).toHaveBeenLastCalledWith({
       featureSourceId: 2,
       featureTypeName: 'gemeentegebied',
+      featureTypeId: undefined,
+    });
+    await userEvent.clear(collectionIdField);
+    expect(collectionIdField).toHaveValue('');
+    expect(featureTypeSelected).toHaveBeenLastCalledWith({
+      featureSourceId: 2,
+      featureTypeName: 'Gemeentegebied',
       featureTypeId: undefined,
     });
   });

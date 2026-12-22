@@ -205,7 +205,7 @@ export class AttributeListTableComponent {
     if (!columns) {
       return [];
     }
-    const names = columns.map(c => c.label || c.id);
+    const names = columns.map(c => c.id);
     if (canExpandRows && names.length > 0) {
       names.unshift(this.EXPAND_DETAILS_COLUMN_NAME);
     }

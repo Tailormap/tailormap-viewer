@@ -2,7 +2,7 @@ import { Store } from '@ngrx/store';
 import { Injectable, inject } from '@angular/core';
 import {
   ApiResponseHelper,
-  CatalogItemKindEnum, CatalogModelHelper, FeatureSourceModel, FeatureTypeModel,
+  CatalogItemKindEnum, CatalogModelHelper, FeatureSourceModel, FeatureSourceProtocolEnum, FeatureTypeModel,
   TailormapAdminApiV1Service,
 } from '@tailormap-admin/admin-api';
 import { CatalogService } from './catalog.service';
@@ -259,10 +259,15 @@ export class FeatureSourceService {
   }
 
   public getGeoServiceLayersUsingFeatureSource$(featureSourceId: string): Observable<ExtendedGeoServiceLayerModel[]> {
-    return this.store$.select(selectFeatureTypesForSource(featureSourceId))
+    return combineLatest([
+      this.store$.select(selectFeatureSourceById(featureSourceId)),
+      this.store$.select(selectFeatureTypesForSource(featureSourceId)),
+    ])
       .pipe(
         take(1),
-        switchMap((featureTypes: ExtendedFeatureTypeModel[]) => {
+        switchMap(([ featureSource, featureTypes ]) => {
+          // An OGC API - Features source has no feature types to compare the name with
+          const isOgcApiFeaturesSource = featureSource?.protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES;
           const featureTypesSet = new Set(featureTypes.map(ft => ft.name));
           return this.store$.select(selectGeoServiceLayers)
             .pipe(
@@ -272,7 +277,7 @@ export class FeatureSourceService {
                     return false;
                   }
                   return `${layer.layerSettings.featureType.featureSourceId}` === featureSourceId
-                    && featureTypesSet.has(layer.layerSettings.featureType.featureTypeName);
+                    && (isOgcApiFeaturesSource || featureTypesSet.has(layer.layerSettings.featureType.featureTypeName));
                 });
               }),
             );

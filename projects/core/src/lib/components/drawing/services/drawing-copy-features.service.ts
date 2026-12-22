@@ -25,7 +25,10 @@ export class DrawingCopyFeaturesService {
     return combineLatest([
       this.dataSourceManagerService.layersWithAttributes$,
       this.featureInfoService.getFeatureInfoDataSourceLayers$(),
-    ]).pipe(map(([ layersWithAttributes, featureInfoLayers ]) => [ ...layersWithAttributes, ...featureInfoLayers ]));
+    ]).pipe(map(([ layersWithAttributes, featureInfoLayers ]) => {
+      const layerIds = new Set(layersWithAttributes.map(l => l.id));
+      return [ ...layersWithAttributes, ...featureInfoLayers.filter(l => !layerIds.has(l.id)) ];
+    }));
   }
 
   /**

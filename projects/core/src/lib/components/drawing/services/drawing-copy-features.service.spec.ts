@@ -29,6 +29,7 @@ describe('DrawingCopyFeaturesService', () => {
   const referenceLayer = getAppLayerModel({ id: '1', visible: true, hasAttributes: true });
   let getFeaturesForLayer$: Mock<FeatureInfoService['getFeaturesForLayer$']>;
   let service: DrawingCopyFeaturesService;
+  let featureInfoLayers: DataSourceLayerModel[];
   const style = DrawingHelper.getUpdatedDefaultStyle();
   const backendLayer: ManagedDataSourceLayerModel = {
     id: '1', layerName: 'backend', title: 'Backend', filterable: true, hasAttributes: true, isDefaultSource: true,
@@ -41,6 +42,7 @@ describe('DrawingCopyFeaturesService', () => {
     firstValueFrom(service.getDrawingFeaturesAt$('1', [ 1, 2 ], undefined, style, existingFeatures));
 
   beforeEach(() => {
+    featureInfoLayers = [featureInfoLayer];
     getFeaturesForLayer$ = vi.fn<FeatureInfoService['getFeaturesForLayer$']>(() => of(getResponse([POLYGON])));
     TestBed.configureTestingModule({
       providers: [
@@ -49,7 +51,7 @@ describe('DrawingCopyFeaturesService', () => {
         }),
         {
           provide: FeatureInfoService,
-          useValue: { getFeaturesForLayer$, getFeatureInfoDataSourceLayers$: () => of([featureInfoLayer]) },
+          useValue: { getFeaturesForLayer$, getFeatureInfoDataSourceLayers$: () => of(featureInfoLayers) },
         },
         { provide: DataSourceManagerService, useValue: { layersWithAttributes$: of([backendLayer]) } },
       ],
@@ -59,6 +61,11 @@ describe('DrawingCopyFeaturesService', () => {
 
   test('offers the backend layers with attributes and the data source layers feature info can query as reference layers', async () => {
     expect(await firstValueFrom(service.getReferenceLayers$())).toEqual([ backendLayer, featureInfoLayer ]);
+  });
+
+  test('offers a layer that has both attributes and feature info once', async () => {
+    featureInfoLayers = [{ ...backendLayer, featureInfo: true }, featureInfoLayer ];
+    expect((await firstValueFrom(service.getReferenceLayers$())).map(l => l.id)).toEqual([ '1', 'ogc-1' ]);
   });
 
   test('converts the first feature at the clicked location to a drawing feature', async () => {

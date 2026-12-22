@@ -2,7 +2,7 @@ import { inject, Service } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Store } from '@ngrx/store';
 import {
-  OGC_API_CRS84, OgcApiCollectionModel, OgcApiFeaturesHelper, OgcApiFeaturesLayerSourceModel, OgcApiFeaturesService,
+  OgcApiCollectionModel, OgcApiFeaturesHelper, OgcApiFeaturesLayerSourceModel, OgcApiFeaturesService,
 } from '@tailormap-viewer/api';
 import { MapService, ProjectionsHelper } from '@tailormap-viewer/map';
 import { catchError, combineLatest, forkJoin, map, Observable, of, switchMap, take, throwError } from 'rxjs';
@@ -68,7 +68,7 @@ export class OgcApiFeaturesLayerMetadataService {
           return {
             source,
             projectionCode,
-            swapXY: capabilities.crsParam !== null && capabilities.crsParam !== OGC_API_CRS84 && ProjectionsHelper.isNorthingFirst(projectionCode),
+            swapXY: capabilities.crsParam !== null && ProjectionsHelper.isNorthingFirst(projectionCode),
             layerDetails,
             capabilities,
           };

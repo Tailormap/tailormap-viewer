@@ -1,8 +1,10 @@
 import { Component, ChangeDetectionStrategy, input, signal, computed, inject, output } from '@angular/core';
 import { FeatureInfoLayerModel, FeatureInfoModel } from '../models';
 import { AttachmentService } from '../../../services';
+import { OgcApiFeaturesLayerMetadataService } from '../../../services/ogc-api-features-layer-metadata.service';
 import { FeatureSelectionBookmarkService } from '../../../services/application-bookmark/feature-selection-bookmark.service';
-import { combineLatest, map, Observable, take } from 'rxjs';
+import { combineLatest, map, Observable, of, switchMap, take } from 'rxjs';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { SnackBarMessageComponent, SnackBarMessageOptionsModel, ErrorMessageComponent, TooltipDirective, HtmlifyComponent } from '@tailormap-viewer/shared';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Clipboard } from '@angular/cdk/clipboard';
@@ -42,6 +44,7 @@ export class FeatureInfoContentComponent {
   private clipboard = inject(Clipboard);
   private store$ = inject(Store);
   private simpleAttributeFilterService = inject(SimpleAttributeFilterService);
+  private layerMetadataService = inject(OgcApiFeaturesLayerMetadataService);
 
   public selectedLayer = input<FeatureInfoLayerModel | null>(null);
   public currentFeature = input<FeatureInfoModel | null>(null);
@@ -60,6 +63,13 @@ export class FeatureInfoContentComponent {
   public attachmentsToggleIcon = computed(() => this.attachmentsCollapsed() ? 'chevron_top' : 'chevron_bottom');
   /** A shared link loads the feature from the Tailormap API, which doesn't have the features of these layers. */
   public canShareFeature = computed(() => !this.currentFeature()?.layer?.ogcApiFeatures);
+
+  private layerId = computed(() => this.currentFeature()?.layer?.id);
+  /** Null when all attributes can be filtered: only an OGC API - Features service limits them. */
+  private filterableAttributes = toSignal(toObservable(this.layerId).pipe(
+    switchMap(layerId => layerId ? this.layerMetadataService.getLayerMetadata$(layerId) : of(null)),
+    map(metadata => metadata?.capabilities.filterableAttributes ?? null),
+  ), { initialValue: null });
 
   public next() {
     if (!this.isNextButtonDisabled()) {
@@ -120,6 +130,10 @@ export class FeatureInfoContentComponent {
       return false;
     }
     return true;
+  }
+
+  public canFilter(attribute: string): boolean {
+    return this.filterableAttributes()?.includes(attribute) ?? true;
   }
 
   public toggleFilter(att: {attributeValue: any; key: string; label: string}) {

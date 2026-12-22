@@ -1,6 +1,6 @@
 import { inject, Service } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
-import { catchError, Observable, of, shareReplay, throwError } from 'rxjs';
+import { catchError, map, Observable, of, shareReplay, throwError } from 'rxjs';
 import {
   OgcApiCollectionModel, OgcApiCollectionsModel, OgcApiConformanceModel, OgcApiFeatureCollectionModel, OgcApiFeatureModel, OgcApiGetItemsParams,
   OgcApiQueryablesModel,
@@ -32,12 +32,12 @@ export class OgcApiFeaturesService {
     return this.getCached$(OgcApiFeaturesService.getCollectionUrl(url, collectionId), OgcApiFeaturesService.JSON);
   }
 
-  /** Queryables are optional, so a service without the endpoint (404) gives an empty list. */
+  /** Queryables are optional, so a service without the endpoint (404) or a schema without `properties` gives an empty list. */
   public getQueryables$(url: string, collectionId: string): Observable<OgcApiQueryablesModel> {
     const queryablesUrl = `${OgcApiFeaturesService.getCollectionUrl(url, collectionId)}/queryables`;
     return this.getCached$<OgcApiQueryablesModel>(queryablesUrl, OgcApiFeaturesService.JSON_SCHEMA, error => {
       return error instanceof HttpErrorResponse && error.status === 404 ? of({ properties: {} }) : throwError(() => error);
-    });
+    }).pipe(map(queryables => ({ ...queryables, properties: queryables.properties ?? {} })));
   }
 
   public getItems$(params: OgcApiGetItemsParams): Observable<OgcApiFeatureCollectionModel> {

@@ -47,6 +47,21 @@ describe('AttributeListTableComponent', () => {
     expect(desc.setSort).toHaveBeenCalledWith({ columnId: 'name', direction: '' });
   });
 
+  test('shows the data of each column when columns have the same label', async () => {
+    await render(AttributeListTableComponent, {
+      inputs: {
+        columns: [
+          { id: 'date_start', label: 'Date', type: AttributeType.STRING, visible: true },
+          { id: 'date_end', label: 'Date', type: AttributeType.STRING, visible: true },
+        ],
+        rows: [{ id: '1', __fid: '1', attributes: { date_start: '2020', date_end: '2021' } }],
+        sort: null,
+      },
+    });
+    expect(screen.getByText('2020')).toBeInTheDocument();
+    expect(screen.getByText('2021')).toBeInTheDocument();
+  });
+
   describe('with capabilities from the source', () => {
 
     const twoColumns: AttributeListColumnModel[] = [

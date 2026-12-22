@@ -57,11 +57,8 @@ export class OgcApiFeaturesHelper {
     projectionCode: string,
   ): OgcApiCollectionCapabilitiesModel | null {
     const crsUri = OgcApiFeaturesHelper.getCrsUri(projectionCode);
-    const hasCrsPart = conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CRS);
-    const crsSupported = !!crsUri && (collectionCrs
-      ? collectionCrs.includes(crsUri)
-      : !hasCrsPart && crsUri === OGC_API_CRS84);
-    if (!crsSupported) {
+    const supportedCrs = collectionCrs ?? [OGC_API_CRS84];
+    if (!crsUri || !supportedCrs.includes(crsUri)) {
       return null;
     }
     const canFilter = [
@@ -78,8 +75,7 @@ export class OgcApiFeaturesHelper {
       // The geometry attribute may be one that getLayerDetails() added, which isn't a queryable.
       && Object.hasOwn(queryables.properties, layerDetails.geometryAttribute);
     return {
-      // A service without Part 2 may refuse the `crs` parameters as unknown, so leave them out when the default is right.
-      crsParam: !hasCrsPart && crsUri === OGC_API_CRS84 ? null : crsUri,
+      crsParam: crsUri === OGC_API_CRS84 ? null : crsUri,
       filterableAttributes: canFilter ? nonGeometryAttributes : [],
       caseInsensitiveFilter: conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CASE_INSENSITIVE_COMPARISON),
       spatialGeometryAttribute: canFilterOnGeometry ? layerDetails.geometryAttribute : null,
@@ -104,7 +100,7 @@ export class OgcApiFeaturesHelper {
    * (the GeoJSON member).
    */
   public static getLayerDetails(layerId: string, collectionId: string, queryables: OgcApiQueryablesModel): LayerDetailsModel {
-    const entries = Object.entries(queryables.properties ?? {});
+    const entries = Object.entries(queryables.properties);
     const attributes: AttributeModel[] = entries.map(([ name, queryable ], index) => ({
       id: index,
       name,

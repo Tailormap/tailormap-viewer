@@ -7,6 +7,7 @@ import { getAppLayerModel } from '@tailormap-viewer/api';
 import { AttachmentService } from '../../../services';
 import { of } from 'rxjs';
 import { FeatureSelectionBookmarkService } from '../../../services/application-bookmark/feature-selection-bookmark.service';
+import { OgcApiFeaturesLayerMetadataService } from '../../../services/ogc-api-features-layer-metadata.service';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectFeatureInfoMetadata } from '../state/feature-info.selectors';
 import { selectActiveFilterGroups, selectAllFilterGroupsForLayerId, selectAllFiltersForAttribute } from '../../../state';
@@ -27,15 +28,17 @@ const getFeatureInfo = (updated?: boolean): FeatureInfoModel => {
   };
 };
 
-const setup = async (currentFeature: FeatureInfoModel = getFeatureInfo()) => {
+const setup = async (currentFeature: FeatureInfoModel = getFeatureInfo(), filterableAttributes?: string[]) => {
   const mockAttachmentService = {
     getAttachmentUrl: () => '',
     getAttachmentTooltip: () => '',
   };
   const mockFeatureSelectionBookmarkService = { getFidSelectionUrl$: () => of(null) };
   const mockSimpleAttributeFilterService = { setFilter: vi.fn(), removeFilterById: vi.fn() };
+  const metadata = filterableAttributes ? { capabilities: { filterableAttributes } } : null;
   return render(FeatureInfoContentComponent, {
     providers: [
+      { provide: OgcApiFeaturesLayerMetadataService, useValue: { getLayerMetadata$: () => of(metadata) } },
       { provide: AttachmentService, useValue: mockAttachmentService },
       { provide: FeatureSelectionBookmarkService, useValue: mockFeatureSelectionBookmarkService },
       { provide: SimpleAttributeFilterService, useValue: mockSimpleAttributeFilterService },
@@ -71,6 +74,18 @@ describe('FeatureInfoContentComponent', () => {
   test('offers to share a feature of a layer of the Tailormap API', async () => {
     const { container } = await setup();
     expect(container.querySelector('.share-feature-button')).toBeInTheDocument();
+  });
+
+  test('offers to filter on all attributes of a layer of the Tailormap API', async () => {
+    const { container } = await setup();
+    expect(container.querySelectorAll('.filter-button')).toHaveLength(3);
+  });
+
+  test('only offers to filter on the attributes an OGC API - Features service can filter', async () => {
+    const { container } = await setup(getFeatureInfo(), ['prop2']);
+    const buttons = container.querySelectorAll('.filter-button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAttribute('name', 'Filter on this another test');
   });
 
   test('does not offer to share a feature of a layer with an OGC API - Features source', async () => {

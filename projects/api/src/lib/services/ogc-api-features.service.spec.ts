@@ -91,6 +91,13 @@ describe('OgcApiFeaturesService', () => {
     expect(result).toEqual({ properties: {} });
   });
 
+  test('gives no queryables when the schema has no properties', () => {
+    let result: unknown;
+    service.getQueryables$(URL, 'gemeentegebied').subscribe(r => result = r);
+    httpController.expectOne(`${URL}/collections/gemeentegebied/queryables`).flush({ title: 'Gemeentegebied' });
+    expect(result).toEqual({ title: 'Gemeentegebied', properties: {} });
+  });
+
   test('passes other queryables errors on', () => {
     let error: unknown;
     service.getQueryables$(URL, 'gemeentegebied').subscribe({ error: e => error = e });

@@ -20,6 +20,7 @@ import {
 } from '../../../state';
 import { selectIn3dView } from '../../../map/state/map.selectors';
 import { MobileLayoutService } from '../../../services/viewer-layout/mobile-layout.service';
+import { OgcApiFeaturesLayerMetadataService } from '../../../services/ogc-api-features-layer-metadata.service';
 import { FeatureSelectionBookmarkService } from '../../../services/application-bookmark/feature-selection-bookmark.service';
 
 const getFeatureInfo = (updated?: boolean): FeatureInfoModel => {
@@ -81,6 +82,7 @@ const setup = async (withState = false) => {
       }),
       { provide: AuthenticatedUserService, useValue: { getUserDetails$: () => of({ isAuthenticated: true }) } },
       { provide: TAILORMAP_API_V1_SERVICE, useClass: TailormapApiV1MockService },
+      { provide: OgcApiFeaturesLayerMetadataService, useValue: { getLayerMetadata$: () => of(null) } },
       { provide: MobileLayoutService, useValue: mockMobileLayoutService },
       { provide: FeatureSelectionBookmarkService, useValue: mockFeatureSelectionBookmarkService },
     ],

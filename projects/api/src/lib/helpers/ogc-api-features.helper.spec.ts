@@ -84,13 +84,13 @@ describe('OgcApiFeaturesHelper', () => {
       expect(capabilities?.filterableAttributes).toEqual(NON_GEOMETRY_QUERYABLES);
     });
 
-    test('sends EPSG:4326 as CRS84', () => {
-      expect(getCapabilities({ projectionCode: 'EPSG:4326' })?.crsParam).toBe(OGC_API_CRS84);
-    });
-
-    test('sends no CRS for a CRS84 map on a service without Part 2 and without a CRS list', () => {
-      const conformsTo = conformanceWithout(OGC_API_FEATURES_CONFORMANCE.CRS);
-      expect(getCapabilities({ conformsTo, collectionCrs: undefined, projectionCode: 'EPSG:4326' })?.crsParam).toBeNull();
+    test.each([
+      [ 'a collection that lists CRS84', [OGC_API_CRS84]],
+      [ 'a collection without a CRS list', undefined ],
+    ])('supports an EPSG:4326 map without sending a CRS for %s', (_, collectionCrs) => {
+      const capabilities = getCapabilities({ collectionCrs, projectionCode: 'EPSG:4326' });
+      expect(capabilities).not.toBeNull();
+      expect(capabilities?.crsParam).toBeNull();
     });
 
     test('sends the CRS when the collection lists it, also without Part 2', () => {
@@ -99,7 +99,7 @@ describe('OgcApiFeaturesHelper', () => {
 
     test.each([
       [ 'a CRS the collection does not list', getOgcApiConformance().conformsTo, getOgcApiCollection().crs, 'EPSG:3035' ],
-      [ 'a non-CRS84 CRS on a service without Part 2 and without a CRS list', [], undefined, 'EPSG:28992' ],
+      [ 'a non-CRS84 CRS on a collection without a CRS list', getOgcApiConformance().conformsTo, undefined, 'EPSG:28992' ],
       [ 'a projection that is not an EPSG code', getOgcApiConformance().conformsTo, getOgcApiCollection().crs, 'urn:x-custom:1' ],
     ])('gives null for %s', (_, conformsTo, collectionCrs, projectionCode) => {
       expect(getCapabilities({ conformsTo, collectionCrs, projectionCode })).toBeNull();

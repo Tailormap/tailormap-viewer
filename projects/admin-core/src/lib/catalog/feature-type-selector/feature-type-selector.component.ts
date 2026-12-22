@@ -169,9 +169,9 @@ export class FeatureTypeSelectorComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  /** An empty field gives no name: the backend then uses the layer name. */
+  /** An empty field gives the layer name, which the field shows as placeholder. */
   private getFeatureTypeNameForCollectionId(collectionId: string | undefined): string | undefined {
-    return collectionId?.trim() || undefined;
+    return collectionId?.trim() || this.layerName || undefined;
   }
 
   private patchCollectionId() {

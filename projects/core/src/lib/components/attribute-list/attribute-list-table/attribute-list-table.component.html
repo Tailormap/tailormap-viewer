@@ -69,7 +69,7 @@
 
   <!-- Columns with data -->
   @for (col of columns(); track trackByColumnId($index, col)) {
-    <ng-container matColumnDef="{{col.label || col.id}}">
+    <ng-container [matColumnDef]="col.id">
       <!-- Header -->
       @let colCanSort = canSort(col.id);
       @let colCanFilter = canFilter(col.id);
