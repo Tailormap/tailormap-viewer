@@ -118,6 +118,25 @@ export class FeatureHelper {
     return null;
   }
 
+  /** Keeps the coordinate system and does not round. Use `swapXY` for GeoJSON in a CRS with northing first. */
+  public static geoJsonToWkt(geojsonGeometry: object, swapXY = false): string {
+    const geometry = FeatureHelper.fromGeoJSON(geojsonGeometry);
+    if (!geometry) {
+      return '';
+    }
+    if (swapXY) {
+      geometry.applyTransform((coordinates, output = coordinates, stride = 2) => {
+        for (let i = 0; i < coordinates.length; i += stride) {
+          const x = coordinates[i];
+          output[i] = coordinates[i + 1];
+          output[i + 1] = x;
+        }
+        return output;
+      });
+    }
+    return FeatureHelper.getWKT(geometry);
+  }
+
   public static getWKT(geometry: Geometry, projection?: Projection, linearizeCircle?: boolean): string {
     const writeOptions: WriteOptions = {};
     if (projection) {
@@ -220,6 +239,11 @@ export class FeatureHelper {
     }
     const circle = new Circle(point.getCoordinates(), projectedRadius);
     return FeatureHelper.getWKT(circle);
+  }
+
+  /** Approximates the circle with 32 points, without rounding the coordinates. All parameters are in map units. */
+  public static createCirclePolygonWkt(x: number, y: number, radius: number): string {
+    return FeatureHelper.getWKT(new Circle([ x, y ], radius), undefined, true);
   }
 
   public static appendMultiGeometryWKT(currentWkt: string | null, newGeometryWkt: string) {

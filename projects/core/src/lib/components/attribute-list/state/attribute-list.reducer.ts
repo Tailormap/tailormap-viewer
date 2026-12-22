@@ -3,6 +3,7 @@ import { Action, createReducer, on } from '@ngrx/store';
 import { AttributeListState, initialAttributeListState } from './attribute-list.state';
 import { AttributeListStateHelper } from './attribute-list-state.helper';
 import { StateHelper } from '@tailormap-viewer/shared';
+import { AttributeListColumnModel } from '../models/attribute-list-column.model';
 
 const onSetAttributeListVisibility = (
   state: AttributeListState,
@@ -71,6 +72,13 @@ const onLoadData = (
   ),
 });
 
+/** Keeps the order and visibility of the current columns. A source may only know some columns once features have been loaded. */
+const addNewColumns = (current: AttributeListColumnModel[], loaded: AttributeListColumnModel[]): AttributeListColumnModel[] => {
+  const currentIds = new Set(current.map(c => c.id));
+  const newColumns = loaded.filter(c => !currentIds.has(c.id));
+  return newColumns.length > 0 ? [ ...current, ...newColumns ] : current;
+};
+
 const onLoadDataSuccess = (
   state: AttributeListState,
   payload: ReturnType<typeof AttributeListActions.loadDataSuccess>,
@@ -95,7 +103,7 @@ const onLoadDataSuccess = (
           pageIndex,
           loadedPageIndex: pageIndex,
           rows: payload.data.rows,
-          columns: data.columns.length > 0 ? data.columns : payload.data.columns,
+          columns: addNewColumns(data.columns, payload.data.columns),
           selectedRowId: undefined,
         };
       },

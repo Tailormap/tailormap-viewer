@@ -1,4 +1,6 @@
 import { Component, Input, ChangeDetectionStrategy, EventEmitter, Output, input, computed, signal, effect } from '@angular/core';
+import { AttributeListCapabilitiesModel, DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
+import { AttributeListCapabilitiesHelper } from '../helpers/attribute-list-capabilities.helper';
 import { AttributeListRowModel } from '../models/attribute-list-row.model';
 import { AttributeListColumnModel } from '../models/attribute-list-column.model';
 import { AttributeType } from '@tailormap-viewer/api';
@@ -95,6 +97,7 @@ export class AttributeListTableComponent {
    * feature that is not on the page being loaded.
    */
   public loading = input<boolean | null>(false);
+  public capabilities = input<AttributeListCapabilitiesModel>(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
 
   @Output()
   public selectRow = new EventEmitter<{ id: string; selected: boolean }>();
@@ -202,7 +205,7 @@ export class AttributeListTableComponent {
     if (!columns) {
       return [];
     }
-    const names = columns.map(c => c.label || c.id);
+    const names = columns.map(c => c.id);
     if (canExpandRows && names.length > 0) {
       names.unshift(this.EXPAND_DETAILS_COLUMN_NAME);
     }
@@ -250,7 +253,7 @@ export class AttributeListTableComponent {
   public onSortClick(columnId: string, $event?: MouseEvent): void {
     // The sort button is inside the header cell which also handles clicks, don't let the click bubble up and toggle twice
     $event?.stopPropagation();
-    if (this.isResizing) {
+    if (this.isResizing || !this.canSort(columnId)) {
       return;
     }
     let direction: 'asc' | 'desc' | '' = 'asc';
@@ -263,6 +266,14 @@ export class AttributeListTableComponent {
   public onFilterClick($event: MouseEvent, column: AttributeListColumnModel): void {
     $event.stopPropagation();
     this.setFilter.emit({ columnId: column.id, attributeType: column.type });
+  }
+
+  public canSort(columnId: string): boolean {
+    return AttributeListCapabilitiesHelper.canSort(this.capabilities(), columnId);
+  }
+
+  public canFilter(columnId: string): boolean {
+    return AttributeListCapabilitiesHelper.canFilter(this.capabilities(), columnId);
   }
 
   public hasFilter(columnId: string) {

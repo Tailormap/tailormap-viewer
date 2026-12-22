@@ -114,4 +114,18 @@ describe('FeatureTypesHelper', () => {
     expect(FeatureHelper.transformGeometry(wktGeom, 'EPSG:28992', 'EPSG:3857')).toContain('POLYGON((560849.2660');
     expect(FeatureHelper.transformGeometry(wktGeom, 'EPSG:28992', 'EPSG:3857')).toContain(' 6824187.345');
   });
+  test('geoJsonToWkt() converts a point', () => {
+    expect(FeatureHelper.geoJsonToWkt({ type: 'Point', coordinates: [ 155000.5, 463000.25 ] })).toBe('POINT(155000.5 463000.25)');
+  });
+
+  test('geoJsonToWkt() swaps the coordinates', () => {
+    expect(FeatureHelper.geoJsonToWkt({ type: 'LineString', coordinates: [[ 1, 2 ], [ 3, 4 ]] }, true)).toBe('LINESTRING(2 1,4 3)');
+  });
+
+  test('createCirclePolygonWkt() gives a polygon of 32 points and the closing point', () => {
+    const wkt = FeatureHelper.createCirclePolygonWkt(155000, 463000, 10);
+    expect(wkt.startsWith('POLYGON((155010 463000,')).toBe(true);
+    expect(wkt.split(',')).toHaveLength(33);
+  });
+
 });

@@ -13,12 +13,12 @@
     <mat-label i18n="@@admin-core.catalog.protocol">Protocol</mat-label>
     <mat-select formControlName="protocol" placeholder="Protocol" i18n-placeholder="@@admin-core.catalog.protocol">
       @for (protocol of protocols; track protocol) {
-        <mat-option [value]="protocol">{{ protocol }}</mat-option>
+        <mat-option [value]="protocol">{{ protocolLabels[protocol] }}</mat-option>
       }
     </mat-select>
   </mat-form-field>
-  @if (isWFSSource()) {
-    <mat-form-field>
+  @if (isWFSSource() || isOgcApiFeaturesSource()) {
+    <mat-form-field [subscriptSizing]="isOgcApiFeaturesSource() ? 'dynamic' : 'fixed'">
       <mat-label i18n="@@admin-core.common.url">URL</mat-label>
       <input matInput
         [tmAutoFocus]="!featureSource"
@@ -27,6 +27,9 @@
         i18n-placeholder="@@admin-core.common.url"
         formControlName="url"
         />
+      @if (isOgcApiFeaturesSource()) {
+        <mat-hint i18n="@@admin-core.catalog.ogc-api-features-url-hint">The landing page URL. The service must allow cross-origin requests (CORS). Only public services are supported. For GeoServer, use the same scope as the WMS: the global URL for the global WMS, the workspace URL for a workspace WMS.</mat-hint>
+      }
     </mat-form-field>
     @if (hasUnsupportedWfsVersion()) {
       <tm-error-message i18n="@@admin-core.catalog.wfs-version-warning" [show]="true" [friendlyError]="true">Only WFS version 2.0.0 is supported. Remove the VERSION parameter from the URL.</tm-error-message>

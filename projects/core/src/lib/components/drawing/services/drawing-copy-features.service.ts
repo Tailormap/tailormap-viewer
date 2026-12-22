@@ -1,5 +1,5 @@
 import { inject, Service } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { combineLatest, map, Observable } from 'rxjs';
 import { DrawingToolEvent } from '@tailormap-viewer/map';
 import { FeatureInfoService } from '../../feature-info/feature-info.service';
 import { DrawingFeatureModel, DrawingFeatureModelAttributes, DrawingFeatureStyleModel } from '../../../map/models/drawing-feature.model';
@@ -20,8 +20,15 @@ export class DrawingCopyFeaturesService {
   private featureInfoService = inject(FeatureInfoService);
   private dataSourceManagerService = inject(DataSourceManagerService);
 
+  /** The layers `FeatureInfoService.getFeaturesForLayer$()` can query. */
   public getReferenceLayers$(): Observable<DataSourceLayerModel[]> {
-    return this.dataSourceManagerService.layersWithAttributes$;
+    return combineLatest([
+      this.dataSourceManagerService.layersWithAttributes$,
+      this.featureInfoService.getFeatureInfoDataSourceLayers$(),
+    ]).pipe(map(([ layersWithAttributes, featureInfoLayers ]) => {
+      const layerIds = new Set(layersWithAttributes.map(l => l.id));
+      return [ ...layersWithAttributes, ...featureInfoLayers.filter(l => !layerIds.has(l.id)) ];
+    }));
   }
 
   /**

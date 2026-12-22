@@ -2,7 +2,7 @@ import { vi, describe, beforeEach, it, expect } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
 import { createMockStore } from '@ngrx/store/testing';
-import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 import { AttributeListManagerService } from './attribute-list-manager.service';
 import { AttributeListApiService } from './attribute-list-api.service';
@@ -23,6 +23,7 @@ import {
 } from '@tailormap-viewer/api';
 import { ATTRIBUTE_LIST_DEFAULT_SOURCE } from '../models/attribute-list-default-source.const';
 import { GetFeaturesParams } from '../../../models/get-features-param.model';
+import { DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
 
 describe('AttributeListManagerService', () => {
   let managerService: AttributeListManagerService;
@@ -435,6 +436,41 @@ describe('AttributeListManagerService', () => {
       const result = await firstValueFrom(managerService.getUniqueValues$('test-source', params));
       expect(result).toEqual(uniqueValuesResponse);
       expect(mockApiService.getUniqueValues$).toHaveBeenCalledWith(params);
+    });
+  });
+
+  describe('getCapabilities$', () => {
+    it('allows everything when the source is not found', async () => {
+      const result = await firstValueFrom(managerService.getCapabilities$('non-existent-source', '1'));
+      expect(result).toEqual(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
+    });
+
+    it('allows everything when the source has no getCapabilities$', async () => {
+      managerService.addAttributeListSource({ id: 'test-source', tabs$: of([]), dataLoader: mockApiService });
+      const result = await firstValueFrom(managerService.getCapabilities$('test-source', '1'));
+      expect(result).toEqual(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
+    });
+
+    it('returns the capabilities of the source for the layer', async () => {
+      const capabilities = {
+        sortableAttributes: ['name'],
+        filterableAttributes: [],
+        caseInsensitiveFilter: false,
+        jumpToPage: false,
+        uniqueValues: false,
+      };
+      const getCapabilities$ = vi.fn(() => of(capabilities));
+      managerService.addAttributeListSource({ id: 'test-source', tabs$: of([]), dataLoader: { ...mockApiService, getCapabilities$ } });
+      const result = await firstValueFrom(managerService.getCapabilities$('test-source', 'layer-1'));
+      expect(result).toEqual(capabilities);
+      expect(getCapabilities$).toHaveBeenCalledWith('layer-1');
+    });
+
+    it('allows everything when the source fails to give its capabilities', async () => {
+      const getCapabilities$ = vi.fn(() => throwError(() => new Error('failed')));
+      managerService.addAttributeListSource({ id: 'test-source', tabs$: of([]), dataLoader: { ...mockApiService, getCapabilities$ } });
+      const result = await firstValueFrom(managerService.getCapabilities$('test-source', 'layer-1'));
+      expect(result).toEqual(DEFAULT_ATTRIBUTE_LIST_CAPABILITIES);
     });
   });
 

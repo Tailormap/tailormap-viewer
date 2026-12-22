@@ -40,6 +40,7 @@
       [pagingDataSelectedTab]="pagingDataSelectedTab$ | async"
       [loadingSelectedRowId]="loadingSelectedRowId$ | async"
       [loading]="loadingData$ | async"
+      [capabilities]="capabilities()"
       (selectRow)="onSelectRow($event)"
       (setSort)="onSortClick($event)"
       (setFilter)="onSetFilter($event)"

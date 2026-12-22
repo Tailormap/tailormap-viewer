@@ -37,6 +37,49 @@ describe('AttributeFilterComponent', () => {
     });
   });
 
+  test('only offers case-sensitive matching when case-insensitive matching is not supported', async () => {
+    const filterChangedFn = vi.fn(() => {});
+    await render(AttributeFilterComponent, {
+      imports: [ ReactiveFormsModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule ],
+      inputs: {
+        filter: { caseSensitive: false },
+        attributeType: AttributeType.STRING,
+        caseInsensitiveSupported: false,
+      },
+      on: { filterChanged: filterChangedFn },
+    });
+    const checkbox = screen.getByRole('checkbox', { name: 'Case sensitive' });
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toBeDisabled();
+    expect(checkbox).toHaveAccessibleDescription('This layer\'s feature service only supports case-sensitive matching.');
+    await userEvent.click(screen.getByLabelText('Select condition'));
+    await userEvent.click(await screen.findByText('Contains'));
+    await userEvent.type(screen.getByRole('textbox'), 'test');
+    await vi.waitFor(() => {
+      expect(filterChangedFn).toHaveBeenCalledWith({
+        condition: FilterConditionEnum.STRING_LIKE_KEY,
+        value: ['test'],
+        caseSensitive: true,
+        invertCondition: false,
+      });
+    });
+  });
+
+  test('lets the user choose case sensitivity when case-insensitive matching is supported', async () => {
+    await render(AttributeFilterComponent, {
+      imports: [ ReactiveFormsModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule ],
+      inputs: {
+        filter: {},
+        attributeType: AttributeType.STRING,
+        caseInsensitiveSupported: true,
+      },
+    });
+    const checkbox = screen.getByRole('checkbox', { name: 'Case sensitive' });
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toBeEnabled();
+    expect(screen.queryByText('This layer\'s feature service only supports case-sensitive matching.')).not.toBeInTheDocument();
+  });
+
   test('should not render case sensitive for unique values', async () => {
     const filterChangedFn = vi.fn(() => {});
     const uniqueValuesLoader$ = of([ 'value1', 'value2' ]);

@@ -7,7 +7,7 @@ import {
 } from '@tailormap-admin/admin-api';
 import { FormHelper } from '../../helpers/form.helper';
 import { FeatureSourceCreateModel } from '../models/feature-source-update.model';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { PasswordFieldComponent } from '../../shared/components';
@@ -25,6 +25,7 @@ import { WfsVersionHelper } from '../helpers/wfs-version.helper';
     ReactiveFormsModule,
     MatFormField,
     MatLabel,
+    MatHint,
     MatInput,
     AutoFocusDirective,
     MatSelect,
@@ -40,7 +41,16 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
   private capabilitiesLoadingSubscription: Subscription | null = null;
   private _featureSource: FeatureSourceModel | null = null;
 
-  public protocols: FeatureSourceProtocolEnum[] = [ FeatureSourceProtocolEnum.JDBC, FeatureSourceProtocolEnum.WFS ];
+  public protocols: FeatureSourceProtocolEnum[] = [
+    FeatureSourceProtocolEnum.JDBC,
+    FeatureSourceProtocolEnum.WFS,
+    FeatureSourceProtocolEnum.OGC_API_FEATURES,
+  ];
+  public protocolLabels: Record<FeatureSourceProtocolEnum, string> = {
+    [FeatureSourceProtocolEnum.JDBC]: 'JDBC',
+    [FeatureSourceProtocolEnum.WFS]: 'WFS',
+    [FeatureSourceProtocolEnum.OGC_API_FEATURES]: $localize `:@@admin-core.catalog.protocol-ogc-api-features:OGC API – Features`,
+  };
   public dbTypes: JdbcDatabaseType[]=[ JdbcDatabaseType.POSTGIS, JdbcDatabaseType.SQLSERVER, JdbcDatabaseType.ORACLE ];
 
   private adminSseService = inject(AdminSseService);
@@ -125,7 +135,7 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
           protocol,
           url: value.url || '',
           jdbcConnection: this.getJdbcConnection(protocol, this.featureSource?.jdbcConnection?.dbtype || value.dbType?.type, value),
-          authentication: this.getAuthentication(value),
+          authentication: this.getAuthentication(protocol, value),
         });
       });
 
@@ -163,6 +173,10 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
 
   public isWFSSource() {
     return this.featureSourceForm.get('protocol')?.value === FeatureSourceProtocolEnum.WFS;
+  }
+
+  public isOgcApiFeaturesSource() {
+    return this.featureSourceForm.get('protocol')?.value === FeatureSourceProtocolEnum.OGC_API_FEATURES;
   }
 
   public hasUnsupportedWfsVersion() {
@@ -212,7 +226,7 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
     if (trimmedTitle) {
       return trimmedTitle;
     }
-    if (protocol === FeatureSourceProtocolEnum.WFS) {
+    if (protocol === FeatureSourceProtocolEnum.WFS || protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES) {
       return url?.trim() || null;
     }
     if (protocol === FeatureSourceProtocolEnum.JDBC) {
@@ -265,9 +279,12 @@ export class FeatureSourceFormComponent implements OnInit, OnDestroy {
     };
   }
 
-  private getAuthentication(value: typeof this.featureSourceForm.value): ServiceAuthenticationModel | null {
+  private getAuthentication(
+    protocol: FeatureSourceProtocolEnum,
+    value: typeof this.featureSourceForm.value,
+  ): ServiceAuthenticationModel | null {
     // null, not undefined: a PATCH without authentication would keep the stored credentials
-    if (!value.username) {
+    if (protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES || !value.username) {
       return null;
     }
     return {

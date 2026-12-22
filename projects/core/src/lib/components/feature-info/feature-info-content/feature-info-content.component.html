@@ -18,25 +18,27 @@
                 <strong>{{att.label}}</strong>
                 <div class="row-content">
                   <div class="attribute-value"><tm-htmlify [text]="att.attributeValue" /></div>
-                  <div
-                    class="filter-button-wrapper"
-                    [class.filter-active]="getExactFilters$(feature.layer.id, att.key, att.attributeValue) | async"
-                    [tmTooltip]="getFilterButtonTooltip$(feature.layer.id, att.key, att.attributeValue) | async">
-                    <button
-                      class="filter-button"
-                      mat-icon-button
-                      tabIndex="0"
-                      [name]="getFilterButtonTooltip$(feature.layer.id, att.key, att.attributeValue) | async"
-                      (click)="toggleFilter(att)"
-                      [class.filter-button-disabled]="getFilterButtonDisabled$(feature.layer.id, att.key, att.attributeValue) | async"
-                      [disabled]="getFilterButtonDisabled$(feature.layer.id, att.key, att.attributeValue) | async">
-                      @if (getExactFilters$(feature.layer.id, att.key, att.attributeValue) | async) {
-                        <mat-icon svgIcon="filter_filled"></mat-icon>
-                      } @else {
-                        <mat-icon svgIcon="components_filter"></mat-icon>
-                      }
-                    </button>
-                  </div>
+                  @if (canFilter(att.key)) {
+                    <div
+                      class="filter-button-wrapper"
+                      [class.filter-active]="getExactFilters$(feature.layer.id, att.key, att.attributeValue) | async"
+                      [tmTooltip]="getFilterButtonTooltip$(feature.layer.id, att.key, att.attributeValue) | async">
+                      <button
+                        class="filter-button"
+                        mat-icon-button
+                        tabIndex="0"
+                        [name]="getFilterButtonTooltip$(feature.layer.id, att.key, att.attributeValue) | async"
+                        (click)="toggleFilter(att)"
+                        [class.filter-button-disabled]="getFilterButtonDisabled$(feature.layer.id, att.key, att.attributeValue) | async"
+                        [disabled]="getFilterButtonDisabled$(feature.layer.id, att.key, att.attributeValue) | async">
+                        @if (getExactFilters$(feature.layer.id, att.key, att.attributeValue) | async) {
+                          <mat-icon svgIcon="filter_filled"></mat-icon>
+                        } @else {
+                          <mat-icon svgIcon="components_filter"></mat-icon>
+                        }
+                      </button>
+                    </div>
+                  }
                 </div>
               </div>
             }
@@ -81,14 +83,16 @@
             </button>
           </div>
         }
-        <div class="share-feature-button">
-          <button mat-icon-button
-                  tmTooltip="Share feature"
-                  i18n-tmTooltip="@@core.feature-info.share-feature"
-                  (click)="shareFeatureClicked()">
-            <mat-icon svgIcon="tools_share"></mat-icon>
-          </button>
-        </div>
+        @if (canShareFeature()) {
+          <div class="share-feature-button">
+            <button mat-icon-button
+                    tmTooltip="Share feature"
+                    i18n-tmTooltip="@@core.feature-info.share-feature"
+                    (click)="shareFeatureClicked()">
+              <mat-icon svgIcon="tools_share"></mat-icon>
+            </button>
+          </div>
+        }
       </div>
     </div>
   }

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { AttributeType } from '@tailormap-viewer/api';
 import { AttributeListTableComponent } from './attribute-list-table.component';
 import { AttributeListColumnModel } from '../models/attribute-list-column.model';
+import { AttributeListCapabilitiesModel, DEFAULT_ATTRIBUTE_LIST_CAPABILITIES } from '../models/attribute-list-capabilities.model';
 
 const columns: AttributeListColumnModel[] = [
   { id: 'name', label: 'Name', type: AttributeType.STRING, visible: true },
@@ -44,6 +45,63 @@ describe('AttributeListTableComponent', () => {
     const desc = await setup({ column: 'name', direction: 'desc' });
     await userEvent.click(screen.getByRole('button', { name: 'Sort by Name' }));
     expect(desc.setSort).toHaveBeenCalledWith({ columnId: 'name', direction: '' });
+  });
+
+  test('shows the data of each column when columns have the same label', async () => {
+    await render(AttributeListTableComponent, {
+      inputs: {
+        columns: [
+          { id: 'date_start', label: 'Date', type: AttributeType.STRING, visible: true },
+          { id: 'date_end', label: 'Date', type: AttributeType.STRING, visible: true },
+        ],
+        rows: [{ id: '1', __fid: '1', attributes: { date_start: '2020', date_end: '2021' } }],
+        sort: null,
+      },
+    });
+    expect(screen.getByText('2020')).toBeInTheDocument();
+    expect(screen.getByText('2021')).toBeInTheDocument();
+  });
+
+  describe('with capabilities from the source', () => {
+
+    const twoColumns: AttributeListColumnModel[] = [
+      { id: 'name', label: 'Name', type: AttributeType.STRING, visible: true },
+      { id: 'remarks', label: 'Remarks', type: AttributeType.STRING, visible: true },
+    ];
+
+    const setupWithCapabilities = async (capabilities: AttributeListCapabilitiesModel) => {
+      const setSort = vi.fn();
+      await render(AttributeListTableComponent, {
+        inputs: { columns: twoColumns, rows: [], sort: null, capabilities },
+        on: { setSort },
+      });
+      return { setSort };
+    };
+
+    test('only shows sort and filter buttons for the listed columns', async () => {
+      const { setSort } = await setupWithCapabilities({
+        ...DEFAULT_ATTRIBUTE_LIST_CAPABILITIES,
+        sortableAttributes: ['name'],
+        filterableAttributes: ['remarks'],
+      });
+      expect(screen.getByRole('button', { name: 'Sort by Name' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sort by Remarks' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Filter on Name' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Filter on Remarks' })).toBeInTheDocument();
+      await userEvent.click(screen.getByText('Remarks'));
+      expect(setSort).not.toHaveBeenCalled();
+    });
+
+    test('shows no sort and filter buttons for empty attribute lists', async () => {
+      await setupWithCapabilities({
+        ...DEFAULT_ATTRIBUTE_LIST_CAPABILITIES,
+        sortableAttributes: [],
+        filterableAttributes: [],
+      });
+      expect(screen.queryByRole('button', { name: /^Sort by/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Filter on/ })).not.toBeInTheDocument();
+    });
+
   });
 
 });
