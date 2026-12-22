@@ -58,6 +58,10 @@ export class FeatureInfoContentComponent {
   public attributesToggleIcon = computed(() => this.attributesCollapsed() ? 'chevron_top' : 'chevron_bottom');
   public attachmentsCollapsed = signal<boolean>(false);
   public attachmentsToggleIcon = computed(() => this.attachmentsCollapsed() ? 'chevron_top' : 'chevron_bottom');
+  /**
+   * A shared link loads the feature from the Tailormap API, which has no features of a layer with an OGC API - Features source.
+   */
+  public canShareFeature = computed(() => !this.currentFeature()?.layer?.ogcApiFeatures);
 
   public next() {
     if (!this.isNextButtonDisabled()) {

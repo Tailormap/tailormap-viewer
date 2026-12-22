@@ -1,3 +1,4 @@
+export * from './ogc-api-collection-capabilities.model';
 export * from './ogc-api-collection.model';
 export * from './ogc-api-collections.model';
 export * from './ogc-api-conformance.model';

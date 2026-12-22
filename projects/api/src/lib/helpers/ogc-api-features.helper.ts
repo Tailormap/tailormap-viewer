@@ -5,7 +5,10 @@ import { ColumnMetadataModel } from '../models/column-metadata.model';
 import { FeatureModel, FeatureModelAttributes } from '../models/feature.model';
 import { GeometryType } from '../models/geometry-type.enum';
 import { LayerDetailsModel } from '../models/layer-details.model';
-import { OGC_API_CRS84, OgcApiFeatureModel, OgcApiLinkModel, OgcApiQueryableModel, OgcApiQueryablesModel } from '../models/ogc-api-features';
+import {
+  OGC_API_CRS84, OGC_API_FEATURES_CONFORMANCE, OgcApiCollectionCapabilitiesModel, OgcApiFeatureModel, OgcApiLinkModel, OgcApiQueryableModel,
+  OgcApiQueryablesModel,
+} from '../models/ogc-api-features';
 
 /**
  * Converts OGC API - Features responses to the viewer's models. Geometries are left out: converting GeoJSON to WKT is done in the
@@ -46,6 +49,52 @@ export class OgcApiFeaturesHelper {
     }
     const match = /^EPSG:(\d+)$/.exec(projectionCode);
     return match ? `http://www.opengis.net/def/crs/EPSG/0/${match[1]}` : null;
+  }
+
+  /**
+   * What the viewer can ask the service for a collection, or null when the collection doesn't support the map CRS.
+   * @param conformsTo The conformance classes of the service.
+   * @param collectionCrs The CRS URIs of the collection, or undefined when it lists none.
+   * @param queryables The queryables of the collection.
+   * @param layerDetails The layer details made from the queryables (`getLayerDetails()`).
+   * @param projectionCode The map projection.
+   */
+  public static getCollectionCapabilities(
+    conformsTo: string[],
+    collectionCrs: string[] | undefined,
+    queryables: OgcApiQueryablesModel,
+    layerDetails: LayerDetailsModel,
+    projectionCode: string,
+  ): OgcApiCollectionCapabilitiesModel | null {
+    const crsUri = OgcApiFeaturesHelper.getCrsUri(projectionCode);
+    const hasCrsPart = conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CRS);
+    const crsSupported = !!crsUri && (collectionCrs
+      ? collectionCrs.includes(crsUri)
+      : !hasCrsPart && crsUri === OGC_API_CRS84);
+    if (!crsSupported) {
+      return null;
+    }
+    const canFilter = [
+      OGC_API_FEATURES_CONFORMANCE.FILTER,
+      OGC_API_FEATURES_CONFORMANCE.FEATURES_FILTER,
+      OGC_API_FEATURES_CONFORMANCE.CQL2_TEXT,
+      OGC_API_FEATURES_CONFORMANCE.BASIC_CQL2,
+    ].every(c => conformsTo.includes(c));
+    // Geometries can't be filtered (the filter only compares attributes with values) and aren't sorted on.
+    const nonGeometryAttributes = layerDetails.attributes.filter(a => !AttributeTypeHelper.isGeometryType(a.type)).map(a => a.name);
+    const canFilterOnGeometry = canFilter
+      && (conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.BASIC_SPATIAL_FUNCTIONS_PLUS)
+        || conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.SPATIAL_FUNCTIONS))
+      // Not a queryable when the layer details added the `geometry` attribute because there is no geometry queryable.
+      && Object.hasOwn(queryables.properties, layerDetails.geometryAttribute);
+    return {
+      // A service without Part 2 may refuse the `crs` parameters as unknown, so leave them out when the default is right.
+      crsParam: !hasCrsPart && crsUri === OGC_API_CRS84 ? null : crsUri,
+      filterableAttributes: canFilter ? nonGeometryAttributes : [],
+      caseInsensitiveFilter: conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.CASE_INSENSITIVE_COMPARISON),
+      spatialGeometryAttribute: canFilterOnGeometry ? layerDetails.geometryAttribute : null,
+      sortableAttributes: conformsTo.includes(OGC_API_FEATURES_CONFORMANCE.SORTBY) ? nonGeometryAttributes : [],
+    };
   }
 
   /**

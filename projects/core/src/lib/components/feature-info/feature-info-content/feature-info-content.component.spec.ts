@@ -27,43 +27,57 @@ const getFeatureInfo = (updated?: boolean): FeatureInfoModel => {
   };
 };
 
+const setup = async (currentFeature: FeatureInfoModel = getFeatureInfo()) => {
+  const mockAttachmentService = {
+    getAttachmentUrl: () => '',
+    getAttachmentTooltip: () => '',
+  };
+  const mockFeatureSelectionBookmarkService = { getFidSelectionUrl$: () => of(null) };
+  const mockSimpleAttributeFilterService = { setFilter: vi.fn(), removeFilterById: vi.fn() };
+  return render(FeatureInfoContentComponent, {
+    providers: [
+      { provide: AttachmentService, useValue: mockAttachmentService },
+      { provide: FeatureSelectionBookmarkService, useValue: mockFeatureSelectionBookmarkService },
+      { provide: SimpleAttributeFilterService, useValue: mockSimpleAttributeFilterService },
+      provideMockStore({
+        selectors: [
+          { selector: selectFeatureInfoMetadata, value: { columnMetadata: [], attachmentMetadata: [] } },
+          { selector: selectAllFilterGroupsForLayerId('1'), value: [] },
+          { selector: selectAllFiltersForAttribute('1', 'prop'), value: [] },
+          { selector: selectAllFiltersForAttribute('1', 'prop2'), value: [] },
+          { selector: selectAllFiltersForAttribute('1', 'fid'), value: [] },
+          { selector: selectActiveFilterGroups, value: [] },
+        ],
+      }),
+    ],
+    inputs: {
+      selectedLayer: { id: '1', title: 'Layer1', loading: LoadingStateEnum.LOADED },
+      currentFeature,
+      isPrevButtonDisabled: false,
+      isNextButtonDisabled: false,
+      isEditPossible: true,
+    },
+  });
+};
+
 describe('FeatureInfoContentComponent', () => {
 
   test('should render', async () => {
-    const mockAttachmentService = {
-      getAttachmentUrl: () => '',
-      getAttachmentTooltip: () => '',
-    };
-    const mockFeatureSelectionBookmarkService = { getFidSelectionUrl$: () => of(null) };
-    const mockSimpleAttributeFilterService = { setFilter: vi.fn(), removeFilterById: vi.fn() };
-    await render(FeatureInfoContentComponent, {
-      imports: [
-        ],
-      providers: [
-        { provide: AttachmentService, useValue: mockAttachmentService },
-        { provide: FeatureSelectionBookmarkService, useValue: mockFeatureSelectionBookmarkService },
-        { provide: SimpleAttributeFilterService, useValue: mockSimpleAttributeFilterService },
-        provideMockStore({
-          selectors: [
-            { selector: selectFeatureInfoMetadata, value: { columnMetadata: [], attachmentMetadata: [] } },
-            { selector: selectAllFilterGroupsForLayerId('1'), value: [] },
-            { selector: selectAllFiltersForAttribute('1', 'prop'), value: [] },
-            { selector: selectAllFiltersForAttribute('1', 'prop2'), value: [] },
-            { selector: selectAllFiltersForAttribute('1', 'fid'), value: [] },
-            { selector: selectActiveFilterGroups, value: [] },
-          ],
-        }),
-      ],
-      inputs: {
-        selectedLayer: { id: '1', title: 'Layer1', loading: LoadingStateEnum.LOADED },
-        currentFeature: getFeatureInfo(),
-        isPrevButtonDisabled: false,
-        isNextButtonDisabled: false,
-        isEditPossible: true,
-      },
-    });
+    await setup();
     expect((await screen.findByText(/fid/)).nextSibling?.textContent?.trim()).toEqual('1');
     expect((await screen.findByText(/Property 2/)).nextSibling?.textContent?.trim()).toEqual('another test');
+  });
+
+  test('offers to share a feature of a layer of the Tailormap API', async () => {
+    const { container } = await setup();
+    expect(container.querySelector('.share-feature-button')).toBeInTheDocument();
+  });
+
+  test('does not offer to share a feature of a layer with an OGC API - Features source', async () => {
+    const layer = getAppLayerModel({ ogcApiFeatures: { url: 'https://example.com/ogc/v1', collectionId: 'c' } });
+    const { container } = await setup({ ...getFeatureInfo(), layer });
+    expect(await screen.findByText(/Property 2/)).toBeInTheDocument();
+    expect(container.querySelector('.share-feature-button')).not.toBeInTheDocument();
   });
 
 });

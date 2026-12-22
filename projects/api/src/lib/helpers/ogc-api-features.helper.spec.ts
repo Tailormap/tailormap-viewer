@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { OgcApiFeaturesHelper } from './ogc-api-features.helper';
-import { getGeoServerQueryables, getOgcApiFeature, getPdokGemeentegebiedQueryables } from '../mock-data/ogc-api-features.mock-data';
+import {
+  getGeoServerQueryables, getOgcApiCollection, getOgcApiConformance, getOgcApiFeature, getPdokGemeentegebiedQueryables,
+} from '../mock-data/ogc-api-features.mock-data';
+import { OGC_API_CRS84, OGC_API_FEATURES_CONFORMANCE, OgcApiQueryablesModel } from '../models/ogc-api-features';
 import { AttributeType } from '../models/attribute-type.enum';
 import { GeometryType } from '../models/geometry-type.enum';
 
@@ -18,6 +21,103 @@ describe('OgcApiFeaturesHelper', () => {
 
     test('gives null for a code that is not an EPSG code', () => {
       expect(OgcApiFeaturesHelper.getCrsUri('urn:x-custom:1')).toBeNull();
+    });
+  });
+
+  describe('getCollectionCapabilities', () => {
+    const RD = 'http://www.opengis.net/def/crs/EPSG/0/28992';
+    const NON_GEOMETRY_QUERYABLES = [ 'identificatie', 'ligt_in_provincie_naam', 'naam' ];
+
+    const conformanceWithout = (...classes: string[]) => getOgcApiConformance().conformsTo.filter(c => !classes.includes(c));
+
+    interface CapabilitiesInput {
+      conformsTo: string[];
+      collectionCrs: string[] | undefined;
+      projectionCode: string;
+      queryables: OgcApiQueryablesModel;
+    }
+
+    /** An explicit `collectionCrs: undefined` in the overrides means a collection without a CRS list. */
+    const getCapabilities = (overrides: Partial<CapabilitiesInput> = {}) => {
+      const { conformsTo, collectionCrs, projectionCode, queryables }: CapabilitiesInput = {
+        conformsTo: getOgcApiConformance().conformsTo,
+        collectionCrs: getOgcApiCollection().crs,
+        projectionCode: 'EPSG:28992',
+        queryables: getPdokGemeentegebiedQueryables(),
+        ...overrides,
+      };
+      const layerDetails = OgcApiFeaturesHelper.getLayerDetails('layer-1', 'gemeentegebied', queryables);
+      return OgcApiFeaturesHelper.getCollectionCapabilities(conformsTo, collectionCrs, queryables, layerDetails, projectionCode);
+    };
+
+    test('can filter the queryables except the geometry, case-insensitive and on geometry, and cannot sort without sortby', () => {
+      expect(getCapabilities()).toEqual({
+        crsParam: RD,
+        filterableAttributes: NON_GEOMETRY_QUERYABLES,
+        caseInsensitiveFilter: true,
+        spatialGeometryAttribute: 'geometry',
+        sortableAttributes: [],
+      });
+    });
+
+    test('can sort the queryables except the geometry with sortby', () => {
+      const conformsTo = [ ...getOgcApiConformance().conformsTo, OGC_API_FEATURES_CONFORMANCE.SORTBY ];
+      expect(getCapabilities({ conformsTo })?.sortableAttributes).toEqual(NON_GEOMETRY_QUERYABLES);
+    });
+
+    test.each([
+      OGC_API_FEATURES_CONFORMANCE.FILTER,
+      OGC_API_FEATURES_CONFORMANCE.FEATURES_FILTER,
+      OGC_API_FEATURES_CONFORMANCE.CQL2_TEXT,
+      OGC_API_FEATURES_CONFORMANCE.BASIC_CQL2,
+    ])('can filter nothing, also not on geometry, without %s', conformanceClass => {
+      const capabilities = getCapabilities({ conformsTo: conformanceWithout(conformanceClass) });
+      expect(capabilities?.filterableAttributes).toEqual([]);
+      expect(capabilities?.spatialGeometryAttribute).toBeNull();
+    });
+
+    test('filters case-sensitive only without case-insensitive comparison', () => {
+      const capabilities = getCapabilities({ conformsTo: conformanceWithout(OGC_API_FEATURES_CONFORMANCE.CASE_INSENSITIVE_COMPARISON) });
+      expect(capabilities?.caseInsensitiveFilter).toBe(false);
+      expect(capabilities?.filterableAttributes).toEqual(NON_GEOMETRY_QUERYABLES);
+    });
+
+    test('can filter on geometry with spatial-functions but not basic-spatial-functions-plus, like GeoServer', () => {
+      const conformsTo = conformanceWithout(OGC_API_FEATURES_CONFORMANCE.BASIC_SPATIAL_FUNCTIONS_PLUS);
+      expect(getCapabilities({ conformsTo })?.spatialGeometryAttribute).toBe('geometry');
+    });
+
+    test('cannot filter on geometry without spatial functions', () => {
+      const conformsTo = conformanceWithout(OGC_API_FEATURES_CONFORMANCE.BASIC_SPATIAL_FUNCTIONS_PLUS, OGC_API_FEATURES_CONFORMANCE.SPATIAL_FUNCTIONS);
+      expect(getCapabilities({ conformsTo })?.spatialGeometryAttribute).toBeNull();
+    });
+
+    test('cannot filter on geometry when the geometry is not a queryable', () => {
+      const properties = Object.fromEntries(Object.entries(getPdokGemeentegebiedQueryables().properties).filter(([name]) => name !== 'geometry'));
+      const capabilities = getCapabilities({ queryables: { properties } });
+      expect(capabilities?.spatialGeometryAttribute).toBeNull();
+      expect(capabilities?.filterableAttributes).toEqual(NON_GEOMETRY_QUERYABLES);
+    });
+
+    test('sends EPSG:4326 as CRS84', () => {
+      expect(getCapabilities({ projectionCode: 'EPSG:4326' })?.crsParam).toBe(OGC_API_CRS84);
+    });
+
+    test('sends no CRS for a CRS84 map on a service without Part 2 and without a CRS list', () => {
+      const conformsTo = conformanceWithout(OGC_API_FEATURES_CONFORMANCE.CRS);
+      expect(getCapabilities({ conformsTo, collectionCrs: undefined, projectionCode: 'EPSG:4326' })?.crsParam).toBeNull();
+    });
+
+    test('sends the CRS when the collection lists it, also without Part 2', () => {
+      expect(getCapabilities({ conformsTo: [] })?.crsParam).toBe(RD);
+    });
+
+    test.each([
+      [ 'a CRS the collection does not list', getOgcApiConformance().conformsTo, getOgcApiCollection().crs, 'EPSG:3035' ],
+      [ 'a non-CRS84 CRS on a service without Part 2 and without a CRS list', [], undefined, 'EPSG:28992' ],
+      [ 'a projection that is not an EPSG code', getOgcApiConformance().conformsTo, getOgcApiCollection().crs, 'urn:x-custom:1' ],
+    ])('gives null for %s', (_, conformsTo, collectionCrs, projectionCode) => {
+      expect(getCapabilities({ conformsTo, collectionCrs, projectionCode })).toBeNull();
     });
   });
 

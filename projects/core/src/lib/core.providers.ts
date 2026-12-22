@@ -19,7 +19,8 @@ import { provideFeatureInfo } from './components/feature-info/feature-info.provi
 import { provideFilterComponent } from './components/filter/filter-component.providers';
 import { provideToc } from './components/toc/toc.providers';
 import { DefaultDataSourceApiService } from './services/default-data-source-api.service';
-import { OgcApiFeaturesDataSourceService } from './services/ogc-api-features/ogc-api-features-data-source.service';
+import { OgcApiFeaturesDataSourceService } from './services/ogc-api-features-data-source.service';
+import { OgcApiFeaturesAttributeListService } from './components/attribute-list/services/ogc-api-features-attribute-list.service';
 
 export function provideCore(config: EnvironmentConfigModel): Array<Provider | EnvironmentProviders> {
   return [
@@ -47,6 +48,9 @@ export function provideCore(config: EnvironmentConfigModel): Array<Provider | En
     ...provideAttributeList(),
     // Must run after `provideAttributeList()` above: it creates the AttributeListManagerService, which selects the attribute list
     // state in its constructor.
-    provideEnvironmentInitializer(() => inject(OgcApiFeaturesDataSourceService).init()),
+    provideEnvironmentInitializer(() => {
+      inject(OgcApiFeaturesDataSourceService).init();
+      inject(OgcApiFeaturesAttributeListService).init();
+    }),
   ];
 }
