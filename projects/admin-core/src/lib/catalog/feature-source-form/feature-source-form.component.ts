@@ -7,7 +7,7 @@ import {
 } from '@tailormap-admin/admin-api';
 import { FormHelper } from '../../helpers/form.helper';
 import { FeatureSourceCreateModel } from '../models/feature-source-update.model';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { PasswordFieldComponent } from '../../shared/components';
@@ -25,6 +25,7 @@ import { WfsVersionHelper } from '../helpers/wfs-version.helper';
     ReactiveFormsModule,
     MatFormField,
     MatLabel,
+    MatHint,
     MatInput,
     AutoFocusDirective,
     MatSelect,
