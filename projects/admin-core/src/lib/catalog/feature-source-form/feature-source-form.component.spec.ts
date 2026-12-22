@@ -126,7 +126,7 @@ describe('FeatureSourceFormComponent', () => {
         title: 'Some OGC API source',
         url: 'https://example.com/ogc',
         protocol: 'OGC_API_FEATURES',
-        authentication: undefined,
+        authentication: null,
         jdbcConnection: undefined,
       });
     });
@@ -150,7 +150,7 @@ describe('FeatureSourceFormComponent', () => {
       expect(changedFn).toHaveBeenLastCalledWith(expect.objectContaining({
         protocol: 'OGC_API_FEATURES',
         url: 'https://example.com/ogc',
-        authentication: undefined,
+        authentication: null,
       }));
     });
   });
