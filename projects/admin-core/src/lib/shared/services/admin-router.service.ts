@@ -61,9 +61,10 @@ export class AdminRouterService {
     if (!this.hasRegisteredRoutes) {
       return [];
     }
-    // Using the internal Angular _loadedRoutes property we find the admin route and the children of the admin route
+    // Using the internal Angular _loadedRoutes property we find the admin route and the children of the admin route.
+    // An extension can add another 'admin' route before it (e.g. a redirect), so take the one that was lazy loaded.
     const currentConfig: Array<Route & { _loadedRoutes?: Route[] }> = this.router.config;
-    const adminRoute = (currentConfig.find(r => r.path === 'admin')?._loadedRoutes || [])[0];
+    const adminRoute = (currentConfig.find(r => r.path === 'admin' && r._loadedRoutes)?._loadedRoutes || [])[0];
     if (adminRoute && adminRoute.children) {
       const parentRoute = this.subroute ? adminRoute.children.find(c => c.path === this.subroute) : adminRoute;
       if (parentRoute && parentRoute.children) {
