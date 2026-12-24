@@ -37,7 +37,7 @@ const setup = async (initialConfig: ConfigModel | null, initialApplications: App
   const applicationService = { getApplications$: () => applications$, loadApplications: vi.fn() };
   const configService = {
     getConfig$: vi.fn(() => of(initialConfig)),
-    saveConfig$: vi.fn((c: ConfigModel) => of(c)),
+    saveConfig$: vi.fn((c: ConfigModel) => of<ConfigModel | null>(c)),
   };
   const adminSnackbarService = { showMessage: vi.fn() };
   const { fixture } = await render(CoordinateReferenceSystemsPageComponent, {
@@ -128,6 +128,16 @@ describe('CoordinateReferenceSystemsPageComponent', () => {
     fixture.detectChanges();
     await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:28992 from the selection' }));
     expect(getSelectedCodes()).toEqual(['EPSG:3857']);
+  });
+
+  test('keeps the changes when saving fails', async () => {
+    const { configService, adminSnackbarService } = await setup(config);
+    configService.saveConfig$.mockReturnValue(of(null));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:28992 from the selection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(adminSnackbarService.showMessage).not.toHaveBeenCalled();
+    expect(getSelectedCodes()).toEqual(['EPSG:3857']);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
   test('saves a new configuration available for the viewer', async () => {

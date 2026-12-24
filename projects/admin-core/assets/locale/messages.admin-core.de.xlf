@@ -1946,6 +1946,10 @@
         <source>Snapping tooltip</source>
         <target>Fang-Tooltip</target>
       </trans-unit>
+      <trans-unit id="admin-core.config.error-saving" datatype="html">
+        <source>Error while saving the configuration: <x id="PH" equiv-text="message"/></source>
+        <target>Fehler beim Speichern der Konfiguration: <x id="PH" equiv-text="message"/></target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.area-of-use" datatype="html">
         <source>Area of use</source>
         <target>Anwendungsbereich</target>

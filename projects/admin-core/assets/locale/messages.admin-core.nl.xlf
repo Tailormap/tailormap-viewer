@@ -1945,6 +1945,10 @@
         <source>Snapping tooltip</source>
         <target>Snapping tooltip</target>
       </trans-unit>
+      <trans-unit id="admin-core.config.error-saving" datatype="html">
+        <source>Error while saving the configuration: <x id="PH" equiv-text="message"/></source>
+        <target>Fout bij het opslaan van de configuratie: <x id="PH" equiv-text="message"/></target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.area-of-use" datatype="html">
         <source>Area of use</source>
         <target>Toepassingsgebied</target>

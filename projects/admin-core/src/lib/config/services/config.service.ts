@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import {
-  ConfigModel, TailormapAdminApiV1Service,
+  ApiResponseHelper, ConfigModel, TailormapAdminApiV1Service,
 } from '@tailormap-admin/admin-api';
-import { BehaviorSubject, catchError, filter, map, Observable, of, tap } from 'rxjs';
+import { BehaviorSubject, catchError, filter, map, Observable, of, tap, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
 import { CrsInfoModel } from '../../coordinate-reference-systems/models/crs-info.model';
 
 @Injectable({
@@ -11,6 +12,7 @@ import { CrsInfoModel } from '../../coordinate-reference-systems/models/crs-info
 })
 export class ConfigService {
   private adminApiService = inject(TailormapAdminApiV1Service);
+  private adminSnackbarService = inject(AdminSnackbarService);
 
 
   public static DEFAULT_APPLICATION_KEY = 'default-app';
@@ -66,17 +68,26 @@ export class ConfigService {
       .pipe(map(list => Array.isArray(list) ? list : []));
   }
 
-  public saveConfig$(config: ConfigModel): Observable<ConfigModel> {
+  /** Saves the configuration. Shows an error message and emits null when saving fails. */
+  public saveConfig$(config: ConfigModel): Observable<ConfigModel | null> {
     return this.adminApiService.updateConfig$({ config })
       .pipe(
         catchError(err => {
           if (err instanceof HttpErrorResponse && err.status === 404) {
-            return this.adminApiService.createConfig$({ config })
-              .pipe(catchError(() => of(config)));
+            return this.adminApiService.createConfig$({ config });
           }
-          return of(config);
+          return throwError(() => err);
         }),
-        tap(c => this.setConfigValue(c)),
+        catchError(err => {
+          const message = ApiResponseHelper.getAdminApiErrorMessage(err);
+          this.adminSnackbarService.showMessage($localize `:@@admin-core.config.error-saving:Error while saving the configuration: ${message}`);
+          return of(null);
+        }),
+        tap(c => {
+          if (c) {
+            this.setConfigValue(c);
+          }
+        }),
       );
   }
 
