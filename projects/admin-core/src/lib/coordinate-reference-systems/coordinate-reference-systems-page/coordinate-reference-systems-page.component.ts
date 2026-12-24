@@ -97,9 +97,12 @@ export class CoordinateReferenceSystemsPageComponent {
     this.saving.set(true);
     this.configService.saveConfig$(config)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
+      .subscribe(savedConfig => {
         this.saving.set(false);
-        this.adminSnackbarService.showMessage();
+        // The config service shows a message when saving failed, keep the changes of the user then
+        if (savedConfig) {
+          this.adminSnackbarService.showMessage();
+        }
       });
   }
 }

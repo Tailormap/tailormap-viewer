@@ -1439,6 +1439,9 @@
       <trans-unit id="admin-core.components.snapping-tooltip" datatype="html">
         <source>Snapping tooltip</source>
       </trans-unit>
+      <trans-unit id="admin-core.config.error-saving" datatype="html">
+        <source>Error while saving the configuration: <x id="PH" equiv-text="message"/></source>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.area-of-use" datatype="html">
         <source>Area of use</source>
       </trans-unit>
