@@ -1977,6 +1977,14 @@
         <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
         <target><x id="PH" equiv-text="code"/> uit de selectie verwijderen</target>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.remove-applications-not-loaded" datatype="html">
+        <source><x id="PH" equiv-text="code"/> cannot be removed until the applications are loaded</source>
+        <target><x id="PH" equiv-text="code"/> kan pas worden verwijderd als de applicaties zijn geladen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.remove-in-use" datatype="html">
+        <source><x id="PH" equiv-text="code"/> cannot be removed because it is used by: <x id="PH_1" equiv-text="labels"/></source>
+        <target><x id="PH" equiv-text="code"/> kan niet worden verwijderd omdat het wordt gebruikt door: <x id="PH_1" equiv-text="labels"/></target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
         <source>Select page of coordinate reference systems</source>
         <target>Selecteer pagina met coördinaatreferentiesystemen</target>

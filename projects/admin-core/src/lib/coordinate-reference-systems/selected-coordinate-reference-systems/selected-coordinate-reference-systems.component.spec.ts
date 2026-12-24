@@ -10,12 +10,12 @@ const coordinateReferenceSystems: CrsInfoModel[] = [
   { code: 'EPSG:3857', name: 'WGS 84 / Pseudo-Mercator', type: 'projected', unit: 'm', areaOfUse: 'World.' },
 ];
 
-const setup = async (inputs: { coordinateReferenceSystems: CrsInfoModel[]; changed?: boolean; saving?: boolean }) => {
+const setup = async (inputs: { coordinateReferenceSystems: CrsInfoModel[]; changed?: boolean; saving?: boolean; crsUsage?: Map<string, string[]> | null }) => {
   const remove = vi.fn();
   const reorder = vi.fn();
   const save = vi.fn();
   const { fixture } = await render(SelectedCoordinateReferenceSystemsComponent, {
-    inputs,
+    inputs: { crsUsage: new Map(), ...inputs },
     on: { remove, reorder, save },
   });
   return { remove, reorder, save, component: fixture.componentInstance };
@@ -53,6 +53,28 @@ describe('SelectedCoordinateReferenceSystemsComponent', () => {
     const { remove } = await setup({ coordinateReferenceSystems });
     await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:3857 from the selection' }));
     expect(remove).toHaveBeenCalledWith(1);
+  });
+
+  test('does not remove a coordinate reference system used by an application', async () => {
+    const { remove } = await setup({ coordinateReferenceSystems, crsUsage: new Map([[ 'EPSG:28992', [ 'App 1', 'App 2' ]]]) });
+    const button = screen.getByRole('button', { name: 'EPSG:28992 cannot be removed because it is used by: App 1, App 2' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(button);
+    expect(remove).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:3857 from the selection' }));
+    expect(remove).toHaveBeenCalledWith(1);
+  });
+
+  test('shows at most 5 usages', async () => {
+    const applications = [ '1', '2', '3', '4', '5', '6' ];
+    await setup({ coordinateReferenceSystems, crsUsage: new Map([[ 'EPSG:28992', applications ]]) });
+    expect(screen.getByRole('button', { name: 'EPSG:28992 cannot be removed because it is used by: 1, 2, 3, 4, 5, …' })).toBeInTheDocument();
+  });
+
+  test('does not remove anything while the applications are not loaded', async () => {
+    const { remove } = await setup({ coordinateReferenceSystems, crsUsage: null });
+    await userEvent.click(screen.getByRole('button', { name: 'EPSG:3857 cannot be removed until the applications are loaded' }));
+    expect(remove).not.toHaveBeenCalled();
   });
 
   test('emits save when changed', async () => {

@@ -1,8 +1,9 @@
 import { describe, test, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
-import { of } from 'rxjs';
-import { ConfigModel } from '@tailormap-admin/admin-api';
+import { BehaviorSubject, of } from 'rxjs';
+import { ApplicationModel, ConfigModel } from '@tailormap-admin/admin-api';
+import { ApplicationService } from '../../application/services/application.service';
 import { ConfigService } from '../../config/services/config.service';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
 import { CoordinateReferenceSystemService } from '../services/coordinate-reference-system.service';
@@ -28,7 +29,12 @@ const config: ConfigModel = {
 
 const page: CoordinateReferenceSystemPageModel = { total: 2, page: 0, size: 25, items: [ amersfoort, wgs84 ] };
 
-const setup = async (initialConfig: ConfigModel | null) => {
+const getApplication = (name: string, crs: string, overrides?: Partial<ApplicationModel>): ApplicationModel =>
+  ({ id: name, name, crs, initialExtent: null, maxExtent: null, authorizationRules: [], ...overrides });
+
+const setup = async (initialConfig: ConfigModel | null, initialApplications: ApplicationModel[] = []) => {
+  const applications$ = new BehaviorSubject(initialApplications);
+  const applicationService = { getApplications$: () => applications$, loadApplications: vi.fn() };
   const configService = {
     getConfig$: vi.fn(() => of(initialConfig)),
     saveConfig$: vi.fn((c: ConfigModel) => of(c)),
@@ -37,11 +43,12 @@ const setup = async (initialConfig: ConfigModel | null) => {
   const { fixture } = await render(CoordinateReferenceSystemsPageComponent, {
     providers: [
       { provide: ConfigService, useValue: configService },
+      { provide: ApplicationService, useValue: applicationService },
       { provide: AdminSnackbarService, useValue: adminSnackbarService },
       { provide: CoordinateReferenceSystemService, useValue: { getCoordinateReferenceSystems$: () => of(page) } },
     ],
   });
-  return { configService, adminSnackbarService, component: fixture.componentInstance, fixture };
+  return { configService, adminSnackbarService, component: fixture.componentInstance, fixture, applications$ };
 };
 
 const getSelectedCodes = () => within(screen.getByRole('list')).getAllByRole('listitem')
@@ -105,6 +112,22 @@ describe('CoordinateReferenceSystemsPageComponent', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(configService.saveConfig$).toHaveBeenCalledWith(expect.objectContaining({ jsonValue: [webMercator] }));
+  });
+
+  test('only allows removing a coordinate reference system when no application uses it', async () => {
+    const { applications$, fixture } = await setup(config, [
+      getApplication('app1', 'EPSG:28992', { title: 'App 1' }),
+      getApplication('story', 'EPSG:28992', { applicationType: 'stories' }),
+      getApplication('app2', 'EPSG:4326'),
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'EPSG:28992 cannot be removed because it is used by: App 1, story (Stories)' }));
+    expect(getSelectedCodes()).toEqual([ 'EPSG:28992', 'EPSG:3857' ]);
+    expect(screen.getByRole('button', { name: 'Remove EPSG:3857 from the selection' })).toBeEnabled();
+
+    applications$.next([getApplication('app2', 'EPSG:4326')]);
+    fixture.detectChanges();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove EPSG:28992 from the selection' }));
+    expect(getSelectedCodes()).toEqual(['EPSG:3857']);
   });
 
   test('saves a new configuration available for the viewer', async () => {

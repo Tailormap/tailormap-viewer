@@ -2,6 +2,8 @@ import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { moveItemInArray } from '@angular/cdk/drag-drop';
 import { ConfigModel } from '@tailormap-admin/admin-api';
+import { AdminProjectionsHelper } from '../../application/helpers/admin-projections-helper';
+import { ApplicationService } from '../../application/services/application.service';
 import { ConfigService } from '../../config/services/config.service';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
 import { CrsInfoModel } from '../models/crs-info.model';
@@ -25,6 +27,7 @@ import { CoordinateReferenceSystemListComponent } from '../coordinate-reference-
 })
 export class CoordinateReferenceSystemsPageComponent {
   private configService = inject(ConfigService);
+  private applicationService = inject(ApplicationService);
   private adminSnackbarService = inject(AdminSnackbarService);
   private destroyRef = inject(DestroyRef);
 
@@ -40,6 +43,14 @@ export class CoordinateReferenceSystemsPageComponent {
 
   public saving = signal(false);
 
+  private applications = toSignal(this.applicationService.getApplications$(), { initialValue: null });
+
+  /** Where each CRS is used in the applications, by CRS code. Null when the applications are not loaded. */
+  public crsUsage = computed<Map<string, string[]> | null>(() => {
+    const applications = this.applications();
+    return applications === null ? null : AdminProjectionsHelper.getCrsUsage(applications);
+  });
+
   public selectedCodes = computed(() => new Set(this.coordinateReferenceSystems().map(crs => crs.code)));
 
   public changed = computed(() => {
@@ -47,6 +58,11 @@ export class CoordinateReferenceSystemsPageComponent {
     const current = this.coordinateReferenceSystems().map(crs => crs.code);
     return saved.length !== current.length || saved.some((code, idx) => code !== current[idx]);
   });
+
+  constructor() {
+    // Also retries when loading the applications failed before
+    this.applicationService.loadApplications();
+  }
 
   /** Adds a CRS to the bottom of the selection, unless it is already selected. */
   public add(crs: CrsInfoModel) {
