@@ -1,5 +1,39 @@
 <div class="attributes-wrapper">
 
+  @if (geomAttributes.length) {
+    <mat-card class="geom-attributes">
+      <mat-card-title i18n="@@admin-core.catalog.geometry-attributes">Geometry attributes</mat-card-title>
+      <mat-card-content>
+        @if (geomAttributes.length > 1) {
+          <p class="hint" i18n="@@admin-core.catalog.default-geometry-attribute-hint">Tailormap uses one geometry per feature, from the default geometry attribute: in feature info, the attribute list, search, export, spatial filters and editing. It is the first geometry attribute of the feature type.</p>
+        }
+        @for (attribute of geomAttributes; track attribute.name) {
+          <div class="geom-attribute">
+            <span class="geom-attribute-name">{{attribute.name}}</span>
+            <span class="geom-attribute-type">{{attribute.type}}</span>
+            @if (attribute.name === defaultGeometryAttribute()) {
+              <span class="default-geometry-attribute" i18n="@@admin-core.catalog.default-geometry-attribute">Default</span>
+            }
+            @if (canSetNewFeatureGeometryType(attribute)) {
+              <mat-form-field class="new-feature-geometry-type" subscriptSizing="dynamic" floatLabel="always">
+                <mat-label i18n="@@admin-core.catalog.new-feature-geometry-type">Geometry type for new features</mat-label>
+                <mat-select [value]="featureTypeSettings?.newFeatureGeometryType ?? null"
+                            placeholder="Any (point, line or polygon)"
+                            i18n-placeholder="@@admin-core.catalog.new-feature-geometry-type-any"
+                            (selectionChange)="newFeatureGeometryTypeChanged.emit($event.value)">
+                  <mat-option [value]="null" i18n="@@admin-core.catalog.new-feature-geometry-type-any">Any (point, line or polygon)</mat-option>
+                  <mat-option [value]="geometryType.POINT" i18n="@@admin-core.catalog.new-feature-geometry-type-point">Point</mat-option>
+                  <mat-option [value]="geometryType.LINESTRING" i18n="@@admin-core.catalog.new-feature-geometry-type-line">Line</mat-option>
+                  <mat-option [value]="geometryType.POLYGON" i18n="@@admin-core.catalog.new-feature-geometry-type-polygon">Polygon (also rectangle and square)</mat-option>
+                </mat-select>
+              </mat-form-field>
+            }
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
   <mat-card class="attributes-table">
     @if (showTitle) {
       <mat-card-title i18n="@@admin-core.catalog.attributes">Attributes</mat-card-title>
@@ -117,16 +151,4 @@
       }
     </mat-card-content>
   </mat-card>
-
-  <mat-card class="geom-attributes">
-    <mat-card-title i18n="@@admin-core.catalog.geometry-attributes">Geometry attributes</mat-card-title>
-    <mat-card-content>
-      @for (attribute of geomAttributes; track attribute) {
-        <div>
-          {{attribute.name}} ({{attribute.type}})
-        </div>
-      }
-    </mat-card-content>
-  </mat-card>
-
 </div>

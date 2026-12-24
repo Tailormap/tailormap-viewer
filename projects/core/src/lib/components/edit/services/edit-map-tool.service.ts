@@ -21,6 +21,7 @@ import { BehaviorSubject, combineLatest, debounceTime, forkJoin, map, merge, Obs
 import {
   loadCopyFeatures, loadCopyFeaturesFailed, loadCopyFeaturesSuccess, loadEditFeatures, loadEditFeaturesFailed, loadEditFeaturesSuccess,
 } from '../state/edit.actions';
+import { EditGeometryTypeHelper } from '../helpers/edit-geometry-type.helper';
 import { SnackBarMessageComponent, SnackBarMessageOptionsModel } from '@tailormap-viewer/shared';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { withLatestFrom } from 'rxjs/operators';
@@ -245,10 +246,24 @@ export class EditMapToolService {
           this.store$.dispatch(loadCopyFeaturesFailed({}));
           return;
         }
-        const editGeometryType = layerDetails?.details.geometryType || GeometryType.GEOMETRY;
+        const editGeometryType = layerDetails ? EditGeometryTypeHelper.getEditGeometryType(layerDetails.details) : GeometryType.GEOMETRY;
+        const geometry = featureInfo.features[0]?.geometry;
+        if (geometry && !EditGeometryTypeHelper.canCopyGeometry(editGeometryType, geometry)) {
+          this.showCannotCopyGeometryMessage(FeatureHelper.fromWKT(geometry).getType(), editGeometryType);
+        }
         this.store$.dispatch(loadCopyFeaturesSuccess({ editGeometryType, featureInfo: [featureInfo] }));
       });
     });
+  }
+
+  private showCannotCopyGeometryMessage(copiedGeometryType: string, editGeometryType: GeometryType) {
+    const message = $localize `:@@core.edit.cannot-copy-geometry-type:Cannot copy geometry type ${copiedGeometryType} to this layer with geometry type ${editGeometryType}`;
+    SnackBarMessageComponent.open$(this.snackBar, {
+      message,
+      duration: 5000,
+      showDuration: true,
+      showCloseButton: true,
+    }).subscribe();
   }
 
   private handleCreateGeometryDrawEvent(drawEvent: DrawingToolEvent | null) {
