@@ -31,7 +31,13 @@
             {{ projection.name }}
           </mat-option>
         }
+        @if (unselectedCrs; as crs) {
+          <mat-option [value]="crs">{{ crs }}</mat-option>
+        }
       </mat-select>
+      @if (unselectedCrs) {
+        <mat-hint class="error" i18n="@@admin-core.application.projection-not-selected">This projection is not selected in the settings, the application can't be saved.</mat-hint>
+      }
     </mat-form-field>
     <button mat-stroked-button type="button" class="add-projection-button" color="accent"
             routerLink="/admin/settings/coordinate-reference-systems">

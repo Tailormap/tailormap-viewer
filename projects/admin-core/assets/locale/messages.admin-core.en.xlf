@@ -180,7 +180,7 @@
         <source>Only the layers that are available in EPSG:3857 are visible in 3D</source>
       </trans-unit>
       <trans-unit id="admin-core.application.error-creating-application" datatype="html">
-        <source>Error while creating application.</source>
+        <source>Error while creating application: <x id="PH" equiv-text="message"/></source>
       </trans-unit>
       <trans-unit id="admin-core.application.error-deleting-application" datatype="html">
         <source>Error while deleting application.</source>
@@ -189,7 +189,7 @@
         <source>Error while loading list of applications</source>
       </trans-unit>
       <trans-unit id="admin-core.application.error-updating-application" datatype="html">
-        <source>Error while updating application.</source>
+        <source>Error while updating application: <x id="PH" equiv-text="message"/></source>
       </trans-unit>
       <trans-unit id="admin-core.application.expand-on-startup" datatype="html">
         <source>Expand on startup</source>
@@ -478,6 +478,9 @@
       </trans-unit>
       <trans-unit id="admin-core.application.projection" datatype="html">
         <source>Projection</source>
+      </trans-unit>
+      <trans-unit id="admin-core.application.projection-not-selected" datatype="html">
+        <source>This projection is not selected in the settings, the application can&apos;t be saved.</source>
       </trans-unit>
       <trans-unit id="admin-core.application.remove" datatype="html">
         <source>Remove</source>

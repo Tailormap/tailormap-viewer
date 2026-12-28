@@ -106,8 +106,9 @@ export class ApplicationService implements OnDestroy {
   public createApplication$(application: ApplicationCreateModel) {
     return this.adminApiService.createApplication$({ application })
       .pipe(
-        catchError(() => {
-          this.adminSnackbarService.showMessage($localize `:@@admin-core.application.error-creating-application:Error while creating application.`);
+        catchError(err => {
+          const message = ApiResponseHelper.getAdminApiErrorMessage(err);
+          this.adminSnackbarService.showMessage($localize `:@@admin-core.application.error-creating-application:Error while creating application: ${message}`);
           return of(null);
         }),
         map(createApplication => {
@@ -153,8 +154,9 @@ export class ApplicationService implements OnDestroy {
   public updateApplication$(id: string, application: ApplicationEditModel) {
     return this.adminApiService.updateApplication$({ id, application })
       .pipe(
-        catchError(() => {
-          this.adminSnackbarService.showMessage($localize `:@@admin-core.application.error-updating-application:Error while updating application.`);
+        catchError(err => {
+          const message = ApiResponseHelper.getAdminApiErrorMessage(err);
+          this.adminSnackbarService.showMessage($localize `:@@admin-core.application.error-updating-application:Error while updating application: ${message}`);
           return of(null);
         }),
         map(updatedApplication => {

@@ -239,8 +239,8 @@
         <target>Alleen de lagen die beschikbaar zijn in EPSG:3857 zijn zichtbaar in 3D</target>
       </trans-unit>
       <trans-unit id="admin-core.application.error-creating-application" datatype="html">
-        <source>Error while creating application.</source>
-        <target>Fout bij het maken van de applicatie.</target>
+        <source>Error while creating application: <x id="PH" equiv-text="message"/></source>
+        <target>Fout bij het maken van de applicatie: <x id="PH" equiv-text="message"/></target>
       </trans-unit>
       <trans-unit id="admin-core.application.error-deleting-application" datatype="html">
         <source>Error while deleting application.</source>
@@ -251,8 +251,8 @@
         <target>Fout tijdens het laden van de lijst met applicaties</target>
       </trans-unit>
       <trans-unit id="admin-core.application.error-updating-application" datatype="html">
-        <source>Error while updating application.</source>
-        <target>Fout tijdens het bijwerken van de applicatie.</target>
+        <source>Error while updating application: <x id="PH" equiv-text="message"/></source>
+        <target>Fout tijdens het bijwerken van de applicatie: <x id="PH" equiv-text="message"/></target>
       </trans-unit>
       <trans-unit id="admin-core.application.expand-on-startup" datatype="html">
         <source>Expand on startup</source>
@@ -636,6 +636,10 @@
       <trans-unit id="admin-core.application.projection" datatype="html">
         <source>Projection</source>
         <target>Projectie</target>
+      </trans-unit>
+      <trans-unit id="admin-core.application.projection-not-selected" datatype="html">
+        <source>This projection is not selected in the settings, the application can&apos;t be saved.</source>
+        <target>Deze projectie is niet geselecteerd in de instellingen, de applicatie kan niet worden opgeslagen.</target>
       </trans-unit>
       <trans-unit id="admin-core.application.remove" datatype="html">
         <source>Remove</source>
