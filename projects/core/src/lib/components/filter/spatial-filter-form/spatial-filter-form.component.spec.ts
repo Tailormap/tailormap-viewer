@@ -101,6 +101,12 @@ describe('SpatialFilterFormComponent', () => {
     expect(await screen.findByText('No layers available to filter on'));
   });
 
+  test('should close the form with the cancel button without layers', async () => {
+    const { dispatch } = await setup({});
+    await userEvent.click(await screen.findByText('Cancel'));
+    expect(dispatch).toHaveBeenCalledWith(closeForm());
+  });
+
   test('should show layer selector', async () => {
     const { container, dispatch } = await setup({
       layers,

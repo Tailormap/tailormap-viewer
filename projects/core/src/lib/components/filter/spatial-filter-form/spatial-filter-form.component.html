@@ -75,5 +75,12 @@
     }
   </div>
 } @else {
-  <div i18n="@@core.filter.no-layers-available">No layers available to filter on</div>
+  <div i18n="@@core.filter.no-layers-available" class="form-section">No layers available to filter on</div>
+  <div class="form-section buttons">
+    <button mat-stroked-button
+      (click)="cancel()"
+      tmTooltip="Close filter form"
+      i18n-tmTooltip="@@core.filter.close-filter-form"
+    i18n="@@core.common.cancel">Cancel</button>
+  </div>
 }

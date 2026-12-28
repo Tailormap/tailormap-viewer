@@ -1,4 +1,6 @@
 <button (click)="createFilter(filterTypes.SPATIAL)"
+        [disabled]="!hasFilterableLayers()"
+        [attr.aria-describedby]="hasFilterableLayers() ? null : 'no-layers-for-spatial-filter'"
         color="primary"
         i18n-tmTooltip="@@core.filter.create-new-spatial-filter"
         mat-flat-button
@@ -6,3 +8,8 @@
   <mat-icon svgIcon="plus"></mat-icon>
   <span i18n="@@core.filter.spatial-filter">Spatial filter</span>
 </button>
+@if (!hasFilterableLayers()) {
+  <div id="no-layers-for-spatial-filter"
+       class="no-layers"
+       i18n="@@core.filter.no-visible-layers-for-spatial-filter">No visible layers available for a spatial filter</div>
+}

@@ -1,0 +1,6 @@
+.no-layers {
+  margin-top: 8px;
+  /* Wrap the text to the width of the button, so it doesn't take space from the button next to it */
+  width: 0;
+  min-width: 100%;
+}

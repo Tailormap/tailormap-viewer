@@ -1,13 +1,12 @@
-@if (filters$ | async) {
-  <button mat-flat-button
-          color="primary"
-          class="filter-reset-button"
-          aria-label="Reset filters"
-          i18n-aria-label="@@core.filter.reset-filters"
-          tmTooltip="Reset filters to their original state"
-          i18n-tmTooltip="@@core.filter.reset-filters-tooltip"
-          (click)="resetFilters()">
-    <span i18n="@@core.filter.reset-filters">Reset filters</span>
-    <mat-icon svgIcon="reset"></mat-icon>
-  </button>
-}
+<button mat-flat-button
+        color="primary"
+        class="filter-reset-button"
+        [disabled]="!hasFilters()"
+        disabledInteractive
+        tmExplicitAriaLabel="Reset filters"
+        i18n-tmExplicitAriaLabel="@@core.filter.reset-filters"
+        [tmTooltip]="tooltip()"
+        (click)="resetFilters()">
+  <span i18n="@@core.filter.reset-filters">Reset filters</span>
+  <mat-icon svgIcon="reset"></mat-icon>
+</button>

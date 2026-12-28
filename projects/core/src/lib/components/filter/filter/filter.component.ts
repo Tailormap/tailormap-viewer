@@ -2,15 +2,16 @@ import { Component, OnInit, ChangeDetectionStrategy, inject, OnDestroy, DestroyR
 import { MenubarService } from '../../menubar';
 import { FilterMenuButtonComponent } from '../filter-menu-button/filter-menu-button.component';
 import { BaseComponentTypeEnum } from '@tailormap-viewer/api';
-import { Observable, of } from 'rxjs';
+import { map, Observable, of } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { selectSpatialFormVisible } from '../state/filter-component.selectors';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CreateFilterButtonComponent } from '../create-filter-button/create-filter-button.component';
 import { ResetFiltersButtonComponent } from '../reset-filters-button/reset-filters-button.component';
 import { SpatialFilterFormComponent } from '../spatial-filter-form/spatial-filter-form.component';
 import { FilterListComponent } from '../filter-list/filter-list.component';
 import { NgTemplateOutlet, AsyncPipe } from '@angular/common';
+import { DataSourceManagerService } from '../../../services';
 
 @Component({
     selector: 'tm-filter',
@@ -29,8 +30,14 @@ import { NgTemplateOutlet, AsyncPipe } from '@angular/common';
 export class FilterComponent implements OnInit, OnDestroy {
   private store$ = inject(Store);
   private menubarService = inject(MenubarService);
+  private dataSourceManagerService = inject(DataSourceManagerService);
   public visible$: Observable<boolean>;
   public spatialFormVisible$: Observable<boolean> = of(false);
+  // Extensions can provide layers that are filterable without having attributes
+  public hasLayers = toSignal(
+    this.dataSourceManagerService.getLayers$(layer => layer.hasAttributes || layer.filterable).pipe(map(layers => layers.length > 0)),
+    { initialValue: false },
+  );
   private destroyRef = inject(DestroyRef);
 
   constructor() {
