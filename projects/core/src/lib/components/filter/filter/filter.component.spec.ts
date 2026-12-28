@@ -84,16 +84,17 @@ describe('FilterComponent', () => {
     expect(screen.queryByText(NO_LAYERS)).not.toBeInTheDocument();
   });
 
-  test('shows a message instead of the buttons without layers', async () => {
+  test('shows disabled buttons and a message without layers', async () => {
     await setup();
     expect(screen.getByText(NO_LAYERS)).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(getSpatialFilterButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(getResetButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   test.each([
     [ 'has attributes', getLayer({ filterable: false }) ],
     [ 'is only filterable', getLayer({ hasAttributes: false }) ],
-  ])('shows the buttons with a layer that %s', async (_description, layer) => {
+  ])('shows the buttons without a message with a layer that %s', async (_description, layer) => {
     await setup({ layers: [layer] });
     expect(getSpatialFilterButton()).toBeInTheDocument();
     expect(getResetButton()).toBeInTheDocument();
@@ -104,13 +105,14 @@ describe('FilterComponent', () => {
     const { fixture, layers$ } = await setup();
     layers$.next([getLayer({ filterable: false })]);
     fixture.detectChanges();
+    expect(screen.queryByText(NO_LAYERS)).not.toBeInTheDocument();
     expect(getSpatialFilterButton()).toHaveAttribute('aria-disabled', 'true');
     layers$.next([getLayer()]);
     fixture.detectChanges();
     expect(getSpatialFilterButton()).not.toHaveAttribute('aria-disabled', 'true');
     layers$.next([]);
     expect(await screen.findByText(NO_LAYERS)).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(getSpatialFilterButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
   test('keeps showing an open spatial filter form without layers', async () => {
