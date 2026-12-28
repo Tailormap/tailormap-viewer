@@ -1,0 +1,17 @@
+name: 'Update PR with Jira Links'
+on:
+  pull_request:
+    types: [ opened, edited, reopened ]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  add-jira-links:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: codenamegrant/jira-pr-link-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          jira-base-url: 'https://b3partners.atlassian.net/'
