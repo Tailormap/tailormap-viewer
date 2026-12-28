@@ -205,16 +205,14 @@ export const onResetAttributeFilters = (
         if (!FilterSourceHelper.isStandardFilterSource(fg) || !FilterTypeHelper.isAttributeFilterGroup(fg)) {
           return fg;
         }
+        const configuredFilterGroup = state.configuredFilterGroups.find(cfg => cfg.id === fg.id);
+        if (!configuredFilterGroup) {
+          return fg;
+        }
         return {
           ...fg,
-          filters: fg.filters.map(f => {
-            const configuredFilterGroup = state.configuredFilterGroups.find(cfg => cfg.id === fg.id);
-            const configuredFilter = configuredFilterGroup?.filters.find(cf => cf.id === f.id) || f;
-            if (!configuredFilter) {
-              return f;
-            }
-            return configuredFilter;
-          }),
+          disabled: configuredFilterGroup.disabled,
+          filters: fg.filters.map(f => configuredFilterGroup.filters.find(cf => cf.id === f.id) || f),
         };
       }),
   };

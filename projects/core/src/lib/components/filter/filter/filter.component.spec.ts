@@ -5,15 +5,14 @@ import { TestBed } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { BehaviorSubject, of } from 'rxjs';
-import { FilterGroupModel, FilterTypeEnum, getAppLayerModel } from '@tailormap-viewer/api';
+import { FilterGroupModel, FilterTypeEnum } from '@tailormap-viewer/api';
 import { ConfirmDialogService } from '@tailormap-viewer/shared';
 import { FilterComponent } from './filter.component';
 import { MenubarService } from '../../menubar';
 import { selectSpatialFormVisible } from '../state/filter-component.selectors';
 import { createFilter } from '../state/filter-component.actions';
-import { selectFilterGroupsWithLayers } from '../../../state/filter-state/filter.selectors';
+import { selectAllFilterGroupsInConfig, selectVerifiedCurrentFilterGroups } from '../../../state/filter-state/filter.selectors';
 import { resetAttributeFilters } from '../../../state/filter-state/filter.actions';
-import { ExtendedFilterGroupModel } from '../../../filter/models/extended-filter-group.model';
 import { DataSourceApiServiceModel, DataSourceLayerModel } from '../../../models';
 import { DataSourceManagerService } from '../../../services';
 import { SpatialFilterFormComponent } from '../spatial-filter-form/spatial-filter-form.component';
@@ -25,20 +24,20 @@ const getLayer = (overrides?: Partial<DataSourceLayerModel>): DataSourceLayerMod
   id: '1', title: 'Layer 1', layerName: 'layer_1', filterable: true, hasAttributes: true, ...overrides,
 });
 
-const getFilterGroup = (source: FilterGroupModel['source']): ExtendedFilterGroupModel => ({
+const getFilterGroup = (source: FilterGroupModel['source'], disabled?: boolean): FilterGroupModel => ({
   id: 'group1',
   source,
   type: FilterTypeEnum.ATTRIBUTE,
   operator: 'AND',
+  disabled,
   layerIds: ['1'],
-  layers: [getAppLayerModel({ id: '1', visible: true })],
   filters: [],
 });
 
 const setup = async (conf: {
   visible?: boolean;
   layers?: DataSourceLayerModel[];
-  filterGroups?: ExtendedFilterGroupModel[];
+  filterGroups?: FilterGroupModel[];
   spatialFormVisible?: boolean;
 } = {}) => {
   const menubarServiceMock = {
@@ -56,7 +55,8 @@ const setup = async (conf: {
       provideMockStore({
         selectors: [
           { selector: selectSpatialFormVisible, value: conf.spatialFormVisible ?? false },
-          { selector: selectFilterGroupsWithLayers, value: conf.filterGroups ?? [] },
+          { selector: selectAllFilterGroupsInConfig, value: [getFilterGroup('PRESET')] },
+          { selector: selectVerifiedCurrentFilterGroups, value: conf.filterGroups ?? [] },
         ],
       }),
     ],
@@ -136,8 +136,11 @@ describe('FilterComponent', () => {
     expect(dispatch).toHaveBeenCalledWith(createFilter({ filterType: FilterTypeEnum.SPATIAL }));
   });
 
-  test('disables the reset button without filters', async () => {
-    const { dispatch, confirm$ } = await setup({ layers: [getLayer()] });
+  test.each([
+    [ 'without filters', []],
+    [ 'with only an unchanged preconfigured filter', [getFilterGroup('PRESET')]],
+  ])('disables the reset button %s', async (_description, filterGroups) => {
+    const { dispatch, confirm$ } = await setup({ layers: [getLayer()], filterGroups });
     expect(getResetButton()).toHaveAttribute('aria-disabled', 'true');
     expect(getResetButton()).toHaveAccessibleDescription('No filters to reset');
     await userEvent.click(getResetButton());
@@ -145,8 +148,8 @@ describe('FilterComponent', () => {
     expect(confirm$).not.toHaveBeenCalled();
   });
 
-  test('resets a preconfigured filter without confirmation', async () => {
-    const { dispatch, confirm$ } = await setup({ layers: [getLayer()], filterGroups: [getFilterGroup('PRESET')] });
+  test('resets a changed preconfigured filter without confirmation', async () => {
+    const { dispatch, confirm$ } = await setup({ layers: [getLayer()], filterGroups: [getFilterGroup('PRESET', true)] });
     expect(getResetButton()).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(getResetButton());
     expect(confirm$).not.toHaveBeenCalled();
@@ -159,6 +162,23 @@ describe('FilterComponent', () => {
     await userEvent.click(getResetButton());
     expect(confirm$).toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalledWith(resetAttributeFilters());
+  });
+
+  test('resets a changed preconfigured filter without confirmation when no layers are visible', async () => {
+    const { dispatch, confirm$ } = await setup({ filterGroups: [getFilterGroup('PRESET', true)] });
+    expect(getResetButton()).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(getResetButton());
+    expect(confirm$).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith(resetAttributeFilters());
+  });
+
+  test('asks for confirmation before removing a filter of the user when no layers are visible', async () => {
+    const { dispatch, confirm$ } = await setup({ filterGroups: [ getFilterGroup('PRESET'), getFilterGroup('ATTRIBUTE_LIST') ] });
+    confirm$.mockReturnValue(of(false));
+    expect(getResetButton()).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(getResetButton());
+    expect(confirm$).toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
 });

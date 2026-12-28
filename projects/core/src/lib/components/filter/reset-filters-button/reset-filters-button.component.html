@@ -1,7 +1,7 @@
 <button mat-flat-button
         color="primary"
         class="filter-reset-button"
-        [disabled]="!hasFilters()"
+        [disabled]="!canReset()"
         disabledInteractive
         tmExplicitAriaLabel="Reset filters"
         i18n-tmExplicitAriaLabel="@@core.filter.reset-filters"
