@@ -15,6 +15,9 @@
       <li class="selected-item" cdkDrag cdkDragLockAxis="y">
         <span class="code">{{ crs.code }}</span>
         <span class="name">{{ crs.name }}</span>
+        @if (crs.hasDatumShift === false) {
+          <tm-admin-datum-shift-warning></tm-admin-datum-shift-warning>
+        }
         <mat-icon class="drag-handle" cdkDragHandle svgIcon="reorder" aria-hidden="true"></mat-icon>
         <button mat-icon-button
                 type="button"

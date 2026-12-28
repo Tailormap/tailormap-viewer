@@ -10,6 +10,11 @@ export interface CrsInfoModel {
   unit?: string | null;
   areaOfUse?: string | null;
   bounds?: BoundsModel | null;
+  /**
+   * False when coordinates may be off by tens to hundreds of meters after transforming to WGS84. Missing in a selection
+   * that was saved before this property was added.
+   */
+  hasDatumShift?: boolean;
 }
 
 /** A page of coordinate reference systems matching a filter, see `CrsPage` in the admin API. */

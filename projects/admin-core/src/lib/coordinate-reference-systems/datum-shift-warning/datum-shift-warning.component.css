@@ -1,0 +1,12 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  line-height: 18px;
+  color: var(--error-color);
+}

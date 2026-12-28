@@ -36,6 +36,16 @@ describe('SelectedCoordinateReferenceSystemsComponent', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
+  test('shows a warning only for a coordinate reference system without a datum shift', async () => {
+    // The first ones have no hasDatumShift, like a selection saved before that property was added
+    await setup({ coordinateReferenceSystems: [
+      ...coordinateReferenceSystems,
+      { code: 'EPSG:4608', name: 'NAD27(76)', type: 'geographic', hasDatumShift: false },
+    ] });
+    const warning = screen.getByRole('img', { name: /No datum shift to WGS 84 is known/ });
+    expect(warning.closest('li')).toHaveTextContent('EPSG:4608');
+  });
+
   test('shows a message when nothing is selected', async () => {
     await setup({ coordinateReferenceSystems: [] });
     expect(screen.getByText('No coordinate reference systems selected')).toBeInTheDocument();

@@ -32,7 +32,12 @@
       </ng-container>
       <ng-container matColumnDef="name">
         <mat-header-cell *matHeaderCellDef i18n="@@admin-core.coordinate-reference-systems.name">Name</mat-header-cell>
-        <mat-cell *matCellDef="let crs">{{ crs.name }}</mat-cell>
+        <mat-cell *matCellDef="let crs">
+          <span>{{ crs.name }}</span>
+          @if (crs.hasDatumShift === false) {
+            <tm-admin-datum-shift-warning></tm-admin-datum-shift-warning>
+          }
+        </mat-cell>
       </ng-container>
       <ng-container matColumnDef="type">
         <mat-header-cell *matHeaderCellDef i18n="@@admin-core.coordinate-reference-systems.type">Type</mat-header-cell>

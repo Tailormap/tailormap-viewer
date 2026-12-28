@@ -62,6 +62,10 @@ mat-header-cell {
   padding-right: 8px;
 }
 
+.mat-column-name {
+  gap: 8px;
+}
+
 .no-data {
   padding: 16px 24px;
 }
