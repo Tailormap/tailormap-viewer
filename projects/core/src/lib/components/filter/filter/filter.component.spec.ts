@@ -20,7 +20,6 @@ import { SpatialFilterFormComponent } from '../spatial-filter-form/spatial-filte
 import { FilterListComponent } from '../filter-list/filter-list.component';
 
 const NO_LAYERS = 'No visible layers available to filter on';
-const NO_LAYERS_FOR_SPATIAL_FILTER = 'No visible layers available for a spatial filter';
 
 const getLayer = (overrides?: Partial<DataSourceLayerModel>): DataSourceLayerModel => ({
   id: '1', title: 'Layer 1', layerName: 'layer_1', filterable: true, hasAttributes: true, ...overrides,
@@ -104,12 +103,11 @@ describe('FilterComponent', () => {
   test('follows changes in the layers', async () => {
     const { fixture, layers$ } = await setup();
     layers$.next([getLayer({ filterable: false })]);
-    expect(await screen.findByText(NO_LAYERS_FOR_SPATIAL_FILTER)).toBeInTheDocument();
-    expect(getSpatialFilterButton()).toBeDisabled();
+    fixture.detectChanges();
+    expect(getSpatialFilterButton()).toHaveAttribute('aria-disabled', 'true');
     layers$.next([getLayer()]);
     fixture.detectChanges();
-    expect(getSpatialFilterButton()).toBeEnabled();
-    expect(screen.queryByText(NO_LAYERS_FOR_SPATIAL_FILTER)).not.toBeInTheDocument();
+    expect(getSpatialFilterButton()).not.toHaveAttribute('aria-disabled', 'true');
     layers$.next([]);
     expect(await screen.findByText(NO_LAYERS)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -121,16 +119,17 @@ describe('FilterComponent', () => {
     expect(screen.queryByText(NO_LAYERS)).not.toBeInTheDocument();
   });
 
-  test('disables the spatial filter button and shows why without filterable layers', async () => {
-    await setup({ layers: [getLayer({ filterable: false })] });
-    expect(getSpatialFilterButton()).toBeDisabled();
-    expect(getSpatialFilterButton()).toHaveAccessibleDescription(NO_LAYERS_FOR_SPATIAL_FILTER);
+  test('disables the spatial filter button with a tooltip without filterable layers', async () => {
+    const { dispatch } = await setup({ layers: [getLayer({ filterable: false })] });
+    expect(getSpatialFilterButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(getSpatialFilterButton()).toHaveAccessibleDescription('No visible layers available for a spatial filter');
+    await userEvent.click(getSpatialFilterButton());
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   test('opens the spatial filter form with a filterable layer', async () => {
     const { dispatch } = await setup({ layers: [getLayer()] });
-    expect(screen.queryByText(NO_LAYERS_FOR_SPATIAL_FILTER)).not.toBeInTheDocument();
-    expect(getSpatialFilterButton()).not.toHaveAttribute('aria-describedby');
+    expect(getSpatialFilterButton()).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(getSpatialFilterButton());
     expect(dispatch).toHaveBeenCalledWith(createFilter({ filterType: FilterTypeEnum.SPATIAL }));
   });
