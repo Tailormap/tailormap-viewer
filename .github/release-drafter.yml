@@ -17,12 +17,13 @@ categories:
         - feature
         - refactoring
         - Accessibility
-  - title: 🐳 Docker updates
-    when:
-      label: docker-update
   - title: ⛓️‍💥 Breaking changes
     when:
       label: breaking
+  - title: '🔨 Security fixes en updates'
+    when:
+      labels:
+        - 'security'
   - title: 🐛 Bug Fixes
     when:
       labels:
@@ -30,6 +31,9 @@ categories:
         - fix
         - bugfix
         - regression
+  - title: 🐳 Docker updates
+    when:
+      label: docker-update
   - title: 📖 Documentation updates
     when:
       labels:
