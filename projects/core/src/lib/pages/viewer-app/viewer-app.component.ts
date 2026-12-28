@@ -15,6 +15,7 @@ import { EmbeddedLayoutComponent } from '../../layout/embedded-layout/embedded-l
 import { MobileLayoutComponent } from '../../layout/mobile-layout/mobile-layout.component';
 import { BaseLayoutComponent } from '../../layout/base-layout/base-layout.component';
 import { AsyncPipe } from '@angular/common';
+import { WindowTitleService } from '../../services/window-title.service';
 
 @Component({
     selector: 'tm-viewer-app',
@@ -41,9 +42,8 @@ export class ViewerAppComponent implements OnInit, OnDestroy {
   private mobileLayoutService = inject(MobileLayoutService);
   private loadViewerService = inject(LoadViewerService);
   private viewerActiveService = inject(ViewerActiveService);
+  private windowTitleService = inject(WindowTitleService);
 
-
-  private static DEFAULT_TITLE = 'Tailormap';
   private destroyed = new Subject();
   public isLoading = false;
   public loadingFailed = false;
@@ -90,10 +90,10 @@ export class ViewerAppComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroyed))
       .subscribe({
         next: (title) => {
-          this.document.title = title || ViewerAppComponent.DEFAULT_TITLE;
+          this.windowTitleService.setTitle(title);
         },
         complete: () => {
-          this.document.title = ViewerAppComponent.DEFAULT_TITLE;
+          this.windowTitleService.clearTitle();
         },
       });
 

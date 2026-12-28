@@ -13,7 +13,8 @@ export interface ReorderEvent {
 }
 
 /**
- * Shows the selected coordinate reference systems, and lets the user reorder and remove them and save the selection.
+ * Shows the selected coordinate reference systems, and lets the user reorder and remove them and save the selection. A CRS
+ * that is used in an application can't be removed, because the application could not be saved or its settings not be shown anymore.
  */
 @Component({
   selector: 'tm-admin-selected-coordinate-reference-systems',
@@ -31,6 +32,8 @@ export interface ReorderEvent {
 })
 export class SelectedCoordinateReferenceSystemsComponent {
   public coordinateReferenceSystems = input.required<CrsInfoModel[]>();
+  /** Where each CRS is used in the applications, by CRS code. Nothing can be removed while this is not known (null). */
+  public crsUsage = input<Map<string, string[]> | null>(null);
   /** Whether the selection differs from the saved selection. */
   public changed = input(false);
   public saving = input(false);
@@ -41,6 +44,8 @@ export class SelectedCoordinateReferenceSystemsComponent {
 
   // The save button does not support signals, so it gets an observable to show a loading indicator while saving
   public saving$ = toObservable(this.saving);
+
+  private static MAX_USAGES_IN_LABEL = 5;
 
   private selectedList = viewChild<ElementRef<HTMLElement>>('selectedList');
   private previousCodes: string[] = [];
@@ -58,7 +63,29 @@ export class SelectedCoordinateReferenceSystemsComponent {
     });
   }
 
+  public canRemove(code: string): boolean {
+    const crsUsage = this.crsUsage();
+    return crsUsage !== null && !crsUsage.has(code);
+  }
+
+  public removeAt(index: number, code: string) {
+    // The disabled button is interactive to show the tooltip, so it still gets clicks
+    if (this.canRemove(code)) {
+      this.remove.emit(index);
+    }
+  }
+
   public getRemoveLabel(code: string): string {
+    const crsUsage = this.crsUsage();
+    if (crsUsage === null) {
+      return $localize `:@@admin-core.coordinate-reference-systems.remove-applications-not-loaded:${code} cannot be removed until the applications are loaded`;
+    }
+    const usages = crsUsage.get(code);
+    if (usages) {
+      const max = SelectedCoordinateReferenceSystemsComponent.MAX_USAGES_IN_LABEL;
+      const labels = usages.slice(0, max).join(', ') + (usages.length > max ? ', …' : '');
+      return $localize `:@@admin-core.coordinate-reference-systems.remove-in-use:${code} cannot be removed because it is used by: ${labels}`;
+    }
     return $localize `:@@admin-core.coordinate-reference-systems.remove:Remove ${code} from the selection`;
   }
 

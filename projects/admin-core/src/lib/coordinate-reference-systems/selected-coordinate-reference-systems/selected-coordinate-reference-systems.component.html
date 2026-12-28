@@ -19,7 +19,9 @@
         <button mat-icon-button
                 type="button"
                 class="remove-button"
-                (click)="remove.emit(idx)"
+                [disabled]="!canRemove(crs.code)"
+                disabledInteractive
+                (click)="removeAt(idx, crs.code)"
                 [matTooltip]="getRemoveLabel(crs.code)"
                 [attr.aria-label]="getRemoveLabel(crs.code)">
           <mat-icon svgIcon="trash_filled"></mat-icon>

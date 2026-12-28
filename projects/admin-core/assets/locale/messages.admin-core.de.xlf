@@ -22,6 +22,10 @@
         <source>Add application</source>
         <target>Anwendung hinzufügen</target>
       </trans-unit>
+      <trans-unit id="admin-core.application.add-projection" datatype="html">
+        <source>Add projection</source>
+        <target>Projektion hinzufügen</target>
+      </trans-unit>
       <trans-unit id="admin-core.application.add-sub-folder" datatype="html">
         <source>Add sub folder</source>
         <target>Unterordner hinzufügen</target>
@@ -1954,6 +1958,10 @@
         <source>Snapping tooltip</source>
         <target>Fang-Tooltip</target>
       </trans-unit>
+      <trans-unit id="admin-core.config.error-saving" datatype="html">
+        <source>Error while saving the configuration: <x id="PH" equiv-text="message"/></source>
+        <target>Fehler beim Speichern der Konfiguration: <x id="PH" equiv-text="message"/></target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.area-of-use" datatype="html">
         <source>Area of use</source>
         <target>Anwendungsbereich</target>
@@ -1985,6 +1993,14 @@
       <trans-unit id="admin-core.coordinate-reference-systems.remove" datatype="html">
         <source>Remove <x id="PH" equiv-text="code"/> from the selection</source>
         <target><x id="PH" equiv-text="code"/> aus der Auswahl entfernen</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.remove-applications-not-loaded" datatype="html">
+        <source><x id="PH" equiv-text="code"/> cannot be removed until the applications are loaded</source>
+        <target><x id="PH" equiv-text="code"/> kann erst entfernt werden, wenn die Anwendungen geladen sind</target>
+      </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.remove-in-use" datatype="html">
+        <source><x id="PH" equiv-text="code"/> cannot be removed because it is used by: <x id="PH_1" equiv-text="labels"/></source>
+        <target><x id="PH" equiv-text="code"/> kann nicht entfernt werden, da es verwendet wird von: <x id="PH_1" equiv-text="labels"/></target>
       </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.select-page" datatype="html">
         <source>Select page of coordinate reference systems</source>

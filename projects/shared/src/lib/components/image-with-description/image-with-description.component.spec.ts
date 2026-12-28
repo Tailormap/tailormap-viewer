@@ -1,4 +1,4 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/angular';
 import { ImageWithDescriptionComponent } from './image-with-description.component';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
@@ -7,8 +7,12 @@ import { provideHttpClient } from '@angular/common/http';
 describe('ImageWithDescriptionComponent', () => {
 
   const logoUrl = '/mock-path/logo.png';
+  const objectUrl = 'blob:mock-logo';
 
   const setup = async () => {
+    // TODO: remove when upgrading to Vitest 5. The jsdom URL.createObjectURL wrapper of Vitest 4 does not work with
+    // jsdom 28 and later, Vitest 5 fixes it, but it does not support vi.mock with the Angular unit-test builder yet.
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue(objectUrl);
     const renderResult = await render(ImageWithDescriptionComponent, {
       providers: [ provideHttpClient(), provideHttpClientTesting() ],
       inputs: { src: logoUrl },
@@ -30,6 +34,7 @@ describe('ImageWithDescriptionComponent', () => {
     const img = screen.getByRole('img');
     expect(img).toHaveAttribute('aria-label', 'Company logo');
     expect(img).toHaveAttribute('alt', 'Company logo');
+    expect(img).toHaveAttribute('src', objectUrl);
 
     httpMock.verify();
   });
@@ -43,6 +48,7 @@ describe('ImageWithDescriptionComponent', () => {
     const img = screen.getByRole('img');
     expect(img).toHaveAttribute('aria-label', 'Logo');
     expect(img).toHaveAttribute('alt', 'Logo');
+    expect(img).toHaveAttribute('src', objectUrl);
 
     httpMock.verify();
   });
