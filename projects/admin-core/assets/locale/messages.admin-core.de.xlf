@@ -1974,6 +1974,10 @@
         <source>Name</source>
         <target>Name</target>
       </trans-unit>
+      <trans-unit id="admin-core.coordinate-reference-systems.no-datum-shift" datatype="html">
+        <source>No datum shift to WGS 84 is known for this coordinate reference system. Locations may be off by tens to hundreds of meters when combined with layers in another coordinate reference system.</source>
+        <target>Für dieses Koordinatenreferenzsystem ist keine Datumstransformation nach WGS 84 bekannt. Positionen können in Kombination mit Layern in einem anderen Koordinatenreferenzsystem um mehrere zehn bis hundert Meter abweichen.</target>
+      </trans-unit>
       <trans-unit id="admin-core.coordinate-reference-systems.no-results" datatype="html">
         <source>No coordinate reference systems found</source>
         <target>Keine Koordinatenreferenzsysteme gefunden</target>

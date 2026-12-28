@@ -45,6 +45,18 @@ describe('CoordinateReferenceSystemListComponent', () => {
     expect(getSpy).toHaveBeenCalledWith({ filter: '', type: null, page: 0, size: 25 });
   });
 
+  test('shows a warning only for a coordinate reference system without a datum shift', async () => {
+    await setup(() => of({
+      ...page,
+      items: [
+        { ...page.items[0], hasDatumShift: true },
+        { code: 'EPSG:4608', name: 'NAD27(76)', type: 'geographic', hasDatumShift: false },
+      ],
+    }));
+    const warning = await screen.findByRole('img', { name: /No datum shift to WGS 84 is known/ });
+    expect(warning.closest('mat-row')).toHaveTextContent('EPSG:4608');
+  });
+
   test('requests the first page again when filtering', async () => {
     const { getSpy, fixture } = await setup(() => of(page));
     await screen.findByText('EPSG:28992');

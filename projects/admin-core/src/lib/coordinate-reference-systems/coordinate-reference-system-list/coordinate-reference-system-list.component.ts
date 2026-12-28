@@ -10,6 +10,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { catchError, debounceTime, distinctUntilChanged, map, Observable, of, startWith, switchMap } from 'rxjs';
 import { ErrorMessageComponent } from '@tailormap-viewer/shared';
+import { DatumShiftWarningComponent } from '../datum-shift-warning/datum-shift-warning.component';
 import { CoordinateReferenceSystemService } from '../services/coordinate-reference-system.service';
 import {
   CrsInfoModel, CoordinateReferenceSystemPageModel, CoordinateReferenceSystemQueryModel, CoordinateReferenceSystemType,
@@ -33,6 +34,7 @@ type CoordinateReferenceSystemResult =
     MatPaginatorModule,
     MatProgressBarModule,
     ErrorMessageComponent,
+    DatumShiftWarningComponent,
   ],
 })
 export class CoordinateReferenceSystemListComponent {

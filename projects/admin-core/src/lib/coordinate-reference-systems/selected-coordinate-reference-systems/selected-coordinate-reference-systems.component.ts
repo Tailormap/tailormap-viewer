@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SaveButtonComponent } from '../../shared/components/save-button/save-button.component';
+import { DatumShiftWarningComponent } from '../datum-shift-warning/datum-shift-warning.component';
 import { CrsInfoModel } from '../models/crs-info.model';
 
 export interface ReorderEvent {
@@ -28,6 +29,7 @@ export interface ReorderEvent {
     MatIconModule,
     MatTooltipModule,
     SaveButtonComponent,
+    DatumShiftWarningComponent,
   ],
 })
 export class SelectedCoordinateReferenceSystemsComponent {
