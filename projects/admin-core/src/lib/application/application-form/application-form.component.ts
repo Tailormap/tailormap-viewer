@@ -112,6 +112,15 @@ export class ApplicationFormComponent implements OnInit, OnDestroy {
     return this.applicationForm.get('crs')?.value || null;
   }
 
+  /**
+   * The CRS of the application when it is not one of the selected coordinate reference systems. Null while the list is not loaded,
+   * the API makes sure that at least one is selected.
+   */
+  public get unselectedCrs(): string | null {
+    const projections = this.projections();
+    return projections.length > 0 && !projections.some(p => p.code === this.projection) ? this.projection : null;
+  }
+
   public groups$: Observable<GroupModel[]>;
   constructor() {
       const groupDetailsService = inject(GroupService);

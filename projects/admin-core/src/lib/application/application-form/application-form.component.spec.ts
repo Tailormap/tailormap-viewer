@@ -19,11 +19,12 @@ const selectedCoordinateReferenceSystems: CrsInfoModel[] = [
   { code: 'EPSG:3857', name: 'EPSG:3857 (WGS 84 / Pseudo-Mercator)', type: 'projected' },
 ];
 
-const setup = async (hasApp?: boolean, addAppToState?: boolean) => {
+const setup = async (hasApp?: boolean, addAppToState?: boolean, crs = 'EPSG:28992') => {
   const onUpdate = vi.fn();
   const application = getApplication({
     id: '1',
     title: 'Test application',
+    crs,
     initialExtent: getBoundsModel(),
     maxExtent: getBoundsModel(),
   });
@@ -109,6 +110,28 @@ describe('ApplicationFormComponent', () => {
         },
       });
     });
+  });
+
+  test('should show the projection of the application with a warning when it is not selected in the settings', async () => {
+    const { onUpdate } = await setup(true, false, 'EPSG:3034');
+    const warning = /This projection is not selected in the settings/;
+    const select = await screen.findByRole('combobox', { name: /Projection/ });
+    expect(select).toHaveTextContent('EPSG:3034');
+    expect(screen.getByText(warning)).toBeInTheDocument();
+
+    await userEvent.click(select);
+    await userEvent.click(await screen.findByRole('option', { name: /EPSG:28992/ }));
+    expect(select).toHaveTextContent('EPSG:28992 (Amersfoort / RD New)');
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(onUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ application: expect.objectContaining({ crs: 'EPSG:28992' }) }),
+    ));
+  });
+
+  test('should not show a warning for a selected projection', async () => {
+    await setup(true);
+    expect(await screen.findByRole('combobox', { name: /Projection/ })).toHaveTextContent('EPSG:28992 (Amersfoort / RD New)');
+    expect(screen.queryByText(/This projection is not selected in the settings/)).not.toBeInTheDocument();
   });
 
   test('should link to the coordinate reference systems settings', async () => {
