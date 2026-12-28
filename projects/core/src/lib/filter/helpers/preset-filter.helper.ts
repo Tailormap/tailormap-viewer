@@ -5,7 +5,7 @@ import { FilterTypeHelper } from './filter-type.helper';
 export class PresetFilterHelper {
 
   /**
-   * Compares only what a user can change in a preset filter group. A group that is not in the configured groups is never changed.
+   * Compares only what a user can change in a preset filter group.
    */
   public static isChanged(group: FilterGroupModel, configuredGroups: FilterGroupModel<AttributeFilterModel>[]): boolean {
     const configuredGroup = configuredGroups.find(g => g.id === group.id);

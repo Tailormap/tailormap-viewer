@@ -1,7 +1,6 @@
 import * as FilterActions from './filter.actions';
 import { FilterState } from './filter.state';
 import { FilterGroupModel } from '@tailormap-viewer/api';
-import { FilterTypeHelper } from '../../filter/helpers/filter-type.helper';
 import { FilterSourceHelper } from '../../filter/helpers/filter-source.helper';
 
 export const onAddAllFilterGroupsInConfig = (
@@ -201,19 +200,6 @@ export const onResetAttributeFilters = (
     ...state,
     currentFilterGroups: state.currentFilterGroups
       .filter(fg => !FilterSourceHelper.isStandardFilterSource(fg) || fg.source === "PRESET")
-      .map(fg => {
-        if (!FilterSourceHelper.isStandardFilterSource(fg) || !FilterTypeHelper.isAttributeFilterGroup(fg)) {
-          return fg;
-        }
-        const configuredFilterGroup = state.configuredFilterGroups.find(cfg => cfg.id === fg.id);
-        if (!configuredFilterGroup) {
-          return fg;
-        }
-        return {
-          ...fg,
-          disabled: configuredFilterGroup.disabled,
-          filters: fg.filters.map(f => configuredFilterGroup.filters.find(cf => cf.id === f.id) || f),
-        };
-      }),
+      .map(fg => state.configuredFilterGroups.find(cfg => cfg.id === fg.id) ?? fg),
   };
 };

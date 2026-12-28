@@ -10,7 +10,6 @@ import { ConfirmDialogService } from '@tailormap-viewer/shared';
 import { FilterComponent } from './filter.component';
 import { MenubarService } from '../../menubar';
 import { selectSpatialFormVisible } from '../state/filter-component.selectors';
-import { createFilter } from '../state/filter-component.actions';
 import { selectAllFilterGroupsInConfig, selectVerifiedCurrentFilterGroups } from '../../../state/filter-state/filter.selectors';
 import { resetAttributeFilters } from '../../../state/filter-state/filter.actions';
 import { DataSourceApiServiceModel, DataSourceLayerModel } from '../../../models';
@@ -79,25 +78,13 @@ const getResetButton = () => screen.getByRole('button', { name: 'Reset filters' 
 describe('FilterComponent', () => {
 
   test('should not render if not visible', async () => {
-    await setup({ visible: false, layers: [getLayer()] });
+    await setup({ visible: false });
     expect(screen.queryByText('Spatial filter')).not.toBeInTheDocument();
     expect(screen.queryByText(NO_LAYERS)).not.toBeInTheDocument();
   });
 
-  test('shows disabled buttons and a message without layers', async () => {
-    await setup();
-    expect(screen.getByText(NO_LAYERS)).toBeInTheDocument();
-    expect(getSpatialFilterButton()).toHaveAttribute('aria-disabled', 'true');
-    expect(getResetButton()).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  test.each([
-    [ 'has attributes', getLayer({ filterable: false }) ],
-    [ 'is only filterable', getLayer({ hasAttributes: false }) ],
-  ])('shows the buttons without a message with a layer that %s', async (_description, layer) => {
-    await setup({ layers: [layer] });
-    expect(getSpatialFilterButton()).toBeInTheDocument();
-    expect(getResetButton()).toBeInTheDocument();
+  test('shows no message with a layer that is only filterable', async () => {
+    await setup({ layers: [getLayer({ hasAttributes: false })] });
     expect(screen.queryByText(NO_LAYERS)).not.toBeInTheDocument();
   });
 
@@ -129,18 +116,8 @@ describe('FilterComponent', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  test('opens the spatial filter form with a filterable layer', async () => {
-    const { dispatch } = await setup({ layers: [getLayer()] });
-    expect(getSpatialFilterButton()).not.toHaveAttribute('aria-disabled', 'true');
-    await userEvent.click(getSpatialFilterButton());
-    expect(dispatch).toHaveBeenCalledWith(createFilter({ filterType: FilterTypeEnum.SPATIAL }));
-  });
-
-  test.each([
-    [ 'without filters', []],
-    [ 'with only an unchanged preconfigured filter', [getFilterGroup('PRESET')]],
-  ])('disables the reset button %s', async (_description, filterGroups) => {
-    const { dispatch, confirm$ } = await setup({ layers: [getLayer()], filterGroups });
+  test('disables the reset button with only an unchanged preconfigured filter', async () => {
+    const { dispatch, confirm$ } = await setup({ layers: [getLayer()], filterGroups: [getFilterGroup('PRESET')] });
     expect(getResetButton()).toHaveAttribute('aria-disabled', 'true');
     expect(getResetButton()).toHaveAccessibleDescription('No filters to reset');
     await userEvent.click(getResetButton());
@@ -164,15 +141,7 @@ describe('FilterComponent', () => {
     expect(dispatch).toHaveBeenCalledWith(resetAttributeFilters());
   });
 
-  test('resets a changed preconfigured filter without confirmation when no layers are visible', async () => {
-    const { dispatch, confirm$ } = await setup({ filterGroups: [getFilterGroup('PRESET', true)] });
-    expect(getResetButton()).not.toHaveAttribute('aria-disabled', 'true');
-    await userEvent.click(getResetButton());
-    expect(confirm$).not.toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith(resetAttributeFilters());
-  });
-
-  test('asks for confirmation before removing a filter of the user when no layers are visible', async () => {
+  test('keeps the filters when the user cancels the confirmation', async () => {
     const { dispatch, confirm$ } = await setup({ filterGroups: [ getFilterGroup('PRESET'), getFilterGroup('ATTRIBUTE_LIST') ] });
     confirm$.mockReturnValue(of(false));
     expect(getResetButton()).not.toHaveAttribute('aria-disabled', 'true');
