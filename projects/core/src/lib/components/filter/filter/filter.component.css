@@ -17,3 +17,7 @@
   gap: 8px;
   margin: 14px;
 }
+
+.no-layers {
+  margin: 0 14px 14px 14px;
+}

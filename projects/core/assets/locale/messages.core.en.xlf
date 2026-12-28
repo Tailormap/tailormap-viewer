@@ -818,8 +818,17 @@
       <trans-unit id="core.filter.max-features-exceeded-warning" datatype="html">
         <source>There are more than <x id="PH" equiv-text="maxFeatures"/> objects available in the <x id="PH_1" equiv-text="referenceLayerTitle"/> layer. The maximum is <x id="PH_2" equiv-text="maxFeatures"/>. Apply filters to narrow down the selection.</source>
       </trans-unit>
+      <trans-unit id="core.filter.no-filters-to-reset" datatype="html">
+        <source>No filters to reset</source>
+      </trans-unit>
       <trans-unit id="core.filter.no-layers-available" datatype="html">
         <source>No layers available to filter on</source>
+      </trans-unit>
+      <trans-unit id="core.filter.no-visible-layers-available" datatype="html">
+        <source>No visible layers available to filter on</source>
+      </trans-unit>
+      <trans-unit id="core.filter.no-visible-layers-for-spatial-filter" datatype="html">
+        <source>No visible layers available for a spatial filter</source>
       </trans-unit>
       <trans-unit id="core.filter.not-contains" datatype="html">
         <source>does not contain</source>

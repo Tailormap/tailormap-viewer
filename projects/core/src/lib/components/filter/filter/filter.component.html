@@ -5,6 +5,9 @@
         <tm-create-filter-button></tm-create-filter-button>
         <tm-reset-filters-button></tm-reset-filters-button>
       </div>
+      @if (!hasLayers()) {
+        <div class="no-layers" i18n="@@core.filter.no-visible-layers-available">No visible layers available to filter on</div>
+      }
     }
     @if (spatialFormVisible) {
       <div class="filter-form">

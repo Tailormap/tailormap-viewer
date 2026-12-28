@@ -1,8 +1,11 @@
 <button (click)="createFilter(filterTypes.SPATIAL)"
+        [disabled]="!hasFilterableLayers()"
+        disabledInteractive
         color="primary"
-        i18n-tmTooltip="@@core.filter.create-new-spatial-filter"
         mat-flat-button
-        tmTooltip="Create new spatial filter">
+        tmExplicitAriaLabel="Create new spatial filter"
+        i18n-tmExplicitAriaLabel="@@core.filter.create-new-spatial-filter"
+        [tmTooltip]="tooltip()">
   <mat-icon svgIcon="plus"></mat-icon>
   <span i18n="@@core.filter.spatial-filter">Spatial filter</span>
 </button>

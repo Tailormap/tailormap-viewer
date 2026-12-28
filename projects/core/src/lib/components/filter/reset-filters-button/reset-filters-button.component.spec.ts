@@ -4,7 +4,7 @@ import { ResetFiltersButtonComponent } from './reset-filters-button.component';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
 import { provideMockStore } from '@ngrx/store/testing';
-import { selectFilterGroupsWithLayers } from '../../../state/filter-state/filter.selectors';
+import { selectAllFilterGroupsInConfig, selectVerifiedCurrentFilterGroups } from '../../../state/filter-state/filter.selectors';
 import { FilterTypeEnum } from '@tailormap-viewer/api';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -16,12 +16,12 @@ describe('ResetFiltersButtonComponent', () => {
       providers: [
         provideMockStore({
           selectors: [
+            { selector: selectAllFilterGroupsInConfig, value: [] },
             {
-              selector: selectFilterGroupsWithLayers,
+              selector: selectVerifiedCurrentFilterGroups,
               value: [{
                 id: '1',
                 source: 'PRESET',
-                layers: [{ id: 'layer1', title: 'Layer 1', visible: true }],
                 layerIds: ['layer1'],
                 filters: [
                   { id: 'filter1', attribute: 'attr1', operator: 'EQUALS', value: 'value1' },
