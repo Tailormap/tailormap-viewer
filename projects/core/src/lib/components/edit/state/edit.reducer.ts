@@ -5,6 +5,7 @@ import { LoadingStateEnum } from '@tailormap-viewer/shared';
 import { FeatureInfoFeatureModel } from '../../feature-info/models/feature-info-feature.model';
 import { FeatureInfoColumnMetadataModel } from '../../feature-info/models/feature-info-column-metadata.model';
 import { GeometryType } from '@tailormap-viewer/api';
+import { FeatureHelper } from '@tailormap-viewer/map';
 import { EditGeometryTypeHelper } from '../helpers/edit-geometry-type.helper';
 
 const onSetIsActive = (
@@ -96,18 +97,24 @@ const onLoadCopyFeaturesSuccess = (
   // Check geometry types of the edit layer and the geometry from the feature info
 
   const editLayerGeometryType = payload.editGeometryType;
+  const copiedGeometryType = FeatureHelper.fromWKT(geometry).getType();
   if (editLayerGeometryType === GeometryType.GEOMETRY) {
-    // All geometry types supported
-    const copiedFeatures = [ ...state.copiedFeatures, payload.featureInfo[0].features[0] ];
+    // All geometry types supported. The copied features are combined into one multi geometry, so a feature with a geometry that can't be
+    // combined with the features copied before replaces them.
+    const previousGeometry = state.copiedFeatures[0]?.geometry;
+    const canCombine = !!previousGeometry
+      && EditGeometryTypeHelper.canCombineGeometries(FeatureHelper.fromWKT(previousGeometry).getType(), copiedGeometryType);
     return {
       ...state,
-      copiedFeatures,
+      copiedFeatures: canCombine
+        ? [ ...state.copiedFeatures, payload.featureInfo[0].features[0] ]
+        : [payload.featureInfo[0].features[0]],
     };
   }
 
   // If the edit layer is a multi geometry, multiple items in the copiedFeatures array are supported. Non-multi geometries in the copiedFeatures
   // array will be appended to a single multi geometry when copied to the edit layer, so we can just add the new feature to the copiedFeatures array
-  if (!EditGeometryTypeHelper.canCopyGeometry(editLayerGeometryType, geometry)) {
+  if (!EditGeometryTypeHelper.canCopyGeometry(editLayerGeometryType, copiedGeometryType)) {
     // Do not accept copied feature, EditMapToolService shows a message
     return state;
   }

@@ -85,7 +85,7 @@ export class FeatureTypeAttributesComponent implements OnChanges {
   @Input()
   public featureTypeSettings: FeatureTypeSettingsModel | null = null;
 
-  /** The default geometry attribute, the only one new features get a geometry in. */
+  /** Name of the default geometry attribute: Tailormap only uses this geometry attribute, so new features get their geometry in it. */
   public defaultGeometryAttribute = input<string | null>(null);
 
   @Input()

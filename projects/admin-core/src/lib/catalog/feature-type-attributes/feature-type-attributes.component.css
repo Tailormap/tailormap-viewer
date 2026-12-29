@@ -6,12 +6,16 @@
   padding: 20px 1px 1px 1px;
 }
 
-.geom-attribute {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 36px;
-  padding: 4px 16px;
+.geom-attributes-table {
+  border-collapse: collapse;
+  margin: 0 16px;
+}
+
+.geom-attributes-table th,
+.geom-attributes-table td {
+  height: 36px;
+  padding: 4px 16px 4px 0;
+  text-align: left;
 }
 
 .geom-attribute-name {

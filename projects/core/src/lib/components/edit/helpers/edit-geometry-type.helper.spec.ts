@@ -22,21 +22,28 @@ describe('EditGeometryTypeHelper', () => {
   });
 
   test('copies any geometry to a generic geometry layer', () => {
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.GEOMETRY, 'POINT(1 2)')).toBe(true);
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.GEOMETRY, 'GEOMETRYCOLLECTION(POINT(1 2))')).toBe(true);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.GEOMETRY, 'Point')).toBe(true);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.GEOMETRY, 'GeometryCollection')).toBe(true);
   });
 
   test('copies only polygons to a polygon layer', () => {
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.POLYGON, 'POLYGON((0 0,1 0,1 1,0 0))')).toBe(true);
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.POLYGON, 'MULTIPOLYGON(((0 0,1 0,1 1,0 0)))')).toBe(false);
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.POLYGON, 'LINESTRING(0 0,1 1)')).toBe(false);
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.POLYGON, 'GEOMETRYCOLLECTION(POLYGON((0 0,1 0,1 1,0 0)))')).toBe(false);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.POLYGON, 'Polygon')).toBe(true);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.POLYGON, 'MultiPolygon')).toBe(false);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.POLYGON, 'LineString')).toBe(false);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.POLYGON, 'GeometryCollection')).toBe(false);
   });
 
   test('copies single and multi geometries to a multi layer', () => {
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.MULTIPOLYGON, 'POLYGON((0 0,1 0,1 1,0 0))')).toBe(true);
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.MULTIPOLYGON, 'MULTIPOLYGON(((0 0,1 0,1 1,0 0)))')).toBe(true);
-    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.MULTIPOINT, 'POLYGON((0 0,1 0,1 1,0 0))')).toBe(false);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.MULTIPOLYGON, 'Polygon')).toBe(true);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.MULTIPOLYGON, 'MultiPolygon')).toBe(true);
+    expect(EditGeometryTypeHelper.canCopyGeometry(GeometryType.MULTIPOINT, 'Polygon')).toBe(false);
+  });
+
+  test('combines single and multi geometries of the same type', () => {
+    expect(EditGeometryTypeHelper.canCombineGeometries('Point', 'MultiPoint')).toBe(true);
+    expect(EditGeometryTypeHelper.canCombineGeometries('Polygon', 'Polygon')).toBe(true);
+    expect(EditGeometryTypeHelper.canCombineGeometries('Point', 'Polygon')).toBe(false);
+    expect(EditGeometryTypeHelper.canCombineGeometries('GeometryCollection', 'GeometryCollection')).toBe(false);
   });
 
 });

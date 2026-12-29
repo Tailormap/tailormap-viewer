@@ -248,16 +248,17 @@ export class EditMapToolService {
         }
         const editGeometryType = layerDetails ? EditGeometryTypeHelper.getEditGeometryType(layerDetails.details) : GeometryType.GEOMETRY;
         const geometry = featureInfo.features[0]?.geometry;
-        if (geometry && !EditGeometryTypeHelper.canCopyGeometry(editGeometryType, geometry)) {
-          this.showCannotCopyGeometryMessage(FeatureHelper.fromWKT(geometry).getType(), editGeometryType);
+        if (geometry && !EditGeometryTypeHelper.canCopyGeometry(editGeometryType, FeatureHelper.fromWKT(geometry).getType())) {
+          this.showCannotCopyGeometryMessage(editGeometryType);
         }
         this.store$.dispatch(loadCopyFeaturesSuccess({ editGeometryType, featureInfo: [featureInfo] }));
       });
     });
   }
 
-  private showCannotCopyGeometryMessage(copiedGeometryType: string, editGeometryType: GeometryType) {
-    const message = $localize `:@@core.edit.cannot-copy-geometry-type:Cannot copy geometry type ${copiedGeometryType} to this layer with geometry type ${editGeometryType}`;
+  private showCannotCopyGeometryMessage(editGeometryType: GeometryType) {
+    const geometryType = EditGeometryTypeHelper.getGeometryTypeLabel(editGeometryType);
+    const message = $localize `:@@core.edit.cannot-copy-geometry-type:Cannot copy this geometry, the layer only accepts geometry type ${geometryType}:geometryType:`;
     SnackBarMessageComponent.open$(this.snackBar, {
       message,
       duration: 5000,
