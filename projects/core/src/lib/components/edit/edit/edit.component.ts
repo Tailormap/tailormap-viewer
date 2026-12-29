@@ -31,6 +31,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatBadge } from '@angular/material/badge';
 import { NgTemplateOutlet, AsyncPipe } from '@angular/common';
 import { AutoFocusDirective, TooltipDirective } from '@tailormap-viewer/shared';
+import { EditGeometryTypeHelper } from '../helpers/edit-geometry-type.helper';
 
 @Component({
     selector: 'tm-edit',
@@ -97,7 +98,7 @@ export class EditComponent implements OnInit, OnDestroy {
         switchMap(layerId => layerId ? this.applicationLayerService.getLayerDetails$(layerId) : of(null)))
       .subscribe(layerDetails => {
         this.store$.dispatch(setSelectedEditLayer({ layer: layerDetails ? layerDetails.layer.id : null }));
-        this.editGeometryType = layerDetails ? layerDetails.details.geometryType : null;
+        this.editGeometryType = layerDetails ? EditGeometryTypeHelper.getEditGeometryType(layerDetails.details) : null;
       });
 
     combineLatest([

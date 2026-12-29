@@ -470,6 +470,9 @@
       <trans-unit id="core.edit.attachments" datatype="html">
         <source>Attachments</source>
       </trans-unit>
+      <trans-unit id="core.edit.cannot-copy-geometry-type" datatype="html">
+        <source>Cannot copy this geometry, the layer only accepts geometry type <x id="geometryType" equiv-text="geometryType"/></source>
+      </trans-unit>
       <trans-unit id="core.edit.combination-list-cleared" datatype="html">
         <source>Cleared because they do not fit <x id="changedLabel" equiv-text="changedLabel"/>: <x id="clearedLabels" equiv-text="clearedLabels"/></source>
       </trans-unit>

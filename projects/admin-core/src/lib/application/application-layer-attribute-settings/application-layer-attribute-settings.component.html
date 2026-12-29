@@ -6,6 +6,7 @@
                                     [writable]="featureType?.writeable"
                                     [attributes]="attributes"
                                     [primaryKeyAttributeName]="featureType?.primaryKeyAttribute || null"
+                                    [defaultGeometryAttribute]="featureType?.defaultGeometryAttribute ?? null"
                                     [catalogFeatureTypeSettings]="catalogFeatureTypeSettings"
                                     (attributeEnabledChanged)="attributesEnabledChanged($event)"
                                     (attributeEditableChanged)="attributesEditableChanged($event)"

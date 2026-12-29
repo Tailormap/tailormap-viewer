@@ -630,6 +630,10 @@
         <source>Attachments</source>
         <target>Anhänge</target>
       </trans-unit>
+      <trans-unit id="core.edit.cannot-copy-geometry-type" datatype="html">
+        <source>Cannot copy this geometry, the layer only accepts geometry type <x id="geometryType" equiv-text="geometryType"/></source>
+        <target>Diese Geometrie kann nicht kopiert werden, die Ebene akzeptiert nur Geometrietyp <x id="geometryType" equiv-text="geometryType"/></target>
+      </trans-unit>
       <trans-unit id="core.edit.combination-list-cleared" datatype="html">
         <source>Cleared because they do not fit <x id="changedLabel" equiv-text="changedLabel"/>: <x id="clearedLabels" equiv-text="clearedLabels"/></source>
         <target>Geleert, weil sie nicht zu <x id="changedLabel" equiv-text="changedLabel"/> passen: <x id="clearedLabels" equiv-text="clearedLabels"/></target>

@@ -6,6 +6,7 @@ import { FeatureInfoFeatureModel } from '../../feature-info/models/feature-info-
 import { FeatureInfoColumnMetadataModel } from '../../feature-info/models/feature-info-column-metadata.model';
 import { GeometryType } from '@tailormap-viewer/api';
 import { FeatureHelper } from '@tailormap-viewer/map';
+import { EditGeometryTypeHelper } from '../helpers/edit-geometry-type.helper';
 
 const onSetIsActive = (
   state: EditState,
@@ -96,30 +97,25 @@ const onLoadCopyFeaturesSuccess = (
   // Check geometry types of the edit layer and the geometry from the feature info
 
   const editLayerGeometryType = payload.editGeometryType;
+  const copiedGeometryType = FeatureHelper.fromWKT(geometry).getType();
   if (editLayerGeometryType === GeometryType.GEOMETRY) {
-    // All geometry types supported
-    const copiedFeatures = [ ...state.copiedFeatures, payload.featureInfo[0].features[0] ];
+    // All geometry types supported. The copied features are combined into one multi geometry, so a feature with a geometry that can't be
+    // combined with the features copied before replaces them.
+    const previousGeometry = state.copiedFeatures[0]?.geometry;
+    const canCombine = !!previousGeometry
+      && EditGeometryTypeHelper.canCombineGeometries(FeatureHelper.fromWKT(previousGeometry).getType(), copiedGeometryType);
     return {
       ...state,
-      copiedFeatures,
+      copiedFeatures: canCombine
+        ? [ ...state.copiedFeatures, payload.featureInfo[0].features[0] ]
+        : [payload.featureInfo[0].features[0]],
     };
   }
 
-  const newCopiedFeatureGeometryType = FeatureHelper.fromWKT(geometry).getType();
-
-  // Comparing ol/geom/Geometry/Type to @tailormap-viewer/api/GeometryType, use string comparison
   // If the edit layer is a multi geometry, multiple items in the copiedFeatures array are supported. Non-multi geometries in the copiedFeatures
   // array will be appended to a single multi geometry when copied to the edit layer, so we can just add the new feature to the copiedFeatures array
-  const isCompatibleGeometry =
-    (editLayerGeometryType === GeometryType.POINT && newCopiedFeatureGeometryType === 'Point')
-    || (editLayerGeometryType === GeometryType.MULTIPOINT && (newCopiedFeatureGeometryType === 'MultiPoint' || newCopiedFeatureGeometryType === 'Point'))
-    || (editLayerGeometryType === GeometryType.LINESTRING && newCopiedFeatureGeometryType === 'LineString')
-    || (editLayerGeometryType === GeometryType.MULTILINESTRING && (newCopiedFeatureGeometryType === 'MultiLineString' || newCopiedFeatureGeometryType === 'LineString'))
-    || (editLayerGeometryType === GeometryType.POLYGON && newCopiedFeatureGeometryType === 'Polygon')
-    || (editLayerGeometryType === GeometryType.MULTIPOLYGON && (newCopiedFeatureGeometryType === 'MultiPolygon' || newCopiedFeatureGeometryType === 'Polygon'));
-
-  if (!isCompatibleGeometry) {
-    // Do not accept copied feature
+  if (!EditGeometryTypeHelper.canCopyGeometry(editLayerGeometryType, copiedGeometryType)) {
+    // Do not accept copied feature, EditMapToolService shows a message
     return state;
   }
 

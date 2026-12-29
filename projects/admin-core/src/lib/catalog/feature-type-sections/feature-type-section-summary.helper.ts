@@ -1,5 +1,5 @@
 import { FeatureTypeModel } from '@tailormap-admin/admin-api';
-import { AttributeType } from '@tailormap-viewer/api';
+import { AttributeType, GeometryType } from '@tailormap-viewer/api';
 import { SettingsSectionIconModel, SettingsSectionSummaryModel } from '../../shared/settings-sections/settings-section.model';
 
 /**
@@ -63,8 +63,26 @@ export class FeatureTypeSectionSummaryHelper {
       case AttributeType.MULTIPOLYGON:
         return { svgIcon: 'draw_polygon', label: $localize `:@@admin-core.catalog.geometry-type-polygon:Geometry type: polygon` };
       case AttributeType.GEOMETRY:
+        return FeatureTypeSectionSummaryHelper.getNewFeatureGeometryTypeIcon(featureType)
+          ?? { svgIcon: 'map', label: $localize `:@@admin-core.catalog.geometry-type-any:Geometry type: any geometry` };
       case AttributeType.GEOMETRY_COLLECTION:
         return { svgIcon: 'map', label: $localize `:@@admin-core.catalog.geometry-type-any:Geometry type: any geometry` };
+      default:
+        return null;
+    }
+  }
+
+  private static getNewFeatureGeometryTypeIcon(featureType: FeatureTypeModel): SettingsSectionIconModel | null {
+    if (!featureType.writeable) {
+      return null;
+    }
+    switch (featureType.settings.newFeatureGeometryType) {
+      case GeometryType.POINT:
+        return { svgIcon: 'draw_point', label: $localize `:@@admin-core.catalog.geometry-type-any-new-point:Geometry type: any geometry, point for new features` };
+      case GeometryType.LINESTRING:
+        return { svgIcon: 'draw_line', label: $localize `:@@admin-core.catalog.geometry-type-any-new-line:Geometry type: any geometry, line for new features` };
+      case GeometryType.POLYGON:
+        return { svgIcon: 'draw_polygon', label: $localize `:@@admin-core.catalog.geometry-type-any-new-polygon:Geometry type: any geometry, polygon for new features` };
       default:
         return null;
     }

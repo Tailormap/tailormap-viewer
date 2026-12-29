@@ -1,27 +1,36 @@
 .attributes-wrapper {
   --selected-items-count: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 16px;
   padding: 20px 1px 1px 1px;
 }
 
-.attributes-table {
-  flex: 1;
+.geom-attributes-table {
+  border-collapse: collapse;
+  margin: 0 16px;
 }
 
-.geom-attributes {
-  margin-left: 20px;
-  margin-right: 20px;
+.geom-attributes-table th,
+.geom-attributes-table td {
+  height: 36px;
+  padding: 4px 16px 4px 0;
+  text-align: left;
 }
 
-.geom-attributes h3 {
-  white-space: nowrap;
+.geom-attribute-name {
+  font-weight: bold;
 }
 
-.geom-attributes > div {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.default-geometry-attribute {
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: var(--primary-color-0_1);
+  font-size: 12px;
+}
+
+.new-feature-geometry-type {
+  width: 340px;
 }
 
 mat-header-cell {
