@@ -3,7 +3,7 @@ import { CatalogTreeModel } from '../../models/catalog-tree.model';
 import { CatalogTreeModelTypeEnum } from '../../models/catalog-tree-model-type.enum';
 import { CatalogTreeHelper } from '../../helpers/catalog-tree.helper';
 import { ExtendedFeatureTypeModel } from '../../models/extended-feature-type.model';
-import { GeoServiceProtocolEnum } from '@tailormap-admin/admin-api';
+import { FeatureSourceProtocolEnum, GeoServiceProtocolEnum } from '@tailormap-admin/admin-api';
 import { QueryParamsHandling, RouterLink } from '@angular/router';
 import { MatIcon } from '@angular/material/icon';
 import { TooltipDirective } from '@tailormap-viewer/shared';
@@ -79,7 +79,9 @@ export class CatalogBaseTreeNodeComponent {
       return '';
     }
     if (CatalogTreeHelper.isFeatureSource(node)) {
-      return node.metadata.protocol === 'WFS' ? 'admin_wfs' : 'admin_jdbc';
+      return node.metadata.protocol === FeatureSourceProtocolEnum.WFS || node.metadata.protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES
+        ? 'admin_wfs'
+        : 'admin_jdbc';
     }
     if (CatalogTreeHelper.isLayerNode(node) && node.metadata.protocol === GeoServiceProtocolEnum.QUANTIZEDMESH) {
       return 'admin_terrain';

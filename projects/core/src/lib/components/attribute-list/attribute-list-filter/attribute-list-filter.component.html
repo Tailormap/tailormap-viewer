@@ -2,6 +2,7 @@
 <div (keydown.enter)="onOk()">
 
   <tm-attribute-filter [attributeType]="getAttributeType()"
+                       [caseInsensitiveSupported]="caseInsensitiveSupported"
                        [filter]="filter"
                        [uniqueValues$]="uniqueValues$"
                        (filterChanged)="updateFilter($event)"></tm-attribute-filter>

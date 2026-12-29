@@ -17,7 +17,8 @@ import { AttributeListTableComponent } from '../attribute-list-table/attribute-l
 import { MatTableModule } from '@angular/material/table';
 import { PanelResizerComponent, TooltipDirective } from '@tailormap-viewer/shared';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDialogModule } from '@angular/material/dialog';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { AttributeListCapabilitiesModel } from '../models/attribute-list-capabilities.model';
 import { TAILORMAP_API_V1_SERVICE } from '@tailormap-viewer/api';
 import { getMockApiService } from '../../../services/load-viewer.service.mock';
 import { MatMenuModule } from '@angular/material/menu';
@@ -262,6 +263,45 @@ describe('AttributeListContent', () => {
     expect(table).not.toHaveAttribute('aria-busy');
     expect(table).not.toHaveClass('loading');
     expect(dispatch).toHaveBeenCalled();
+  });
+
+  it('passes the capabilities to the table and the filter dialog', async () => {
+    const store = getLoadedStoreWithRows({
+      tabs: [createDummyAttributeListTab({ loadingData: false, initialDataLoaded: true })],
+    });
+    const capabilities: AttributeListCapabilitiesModel = {
+      sortableAttributes: ['attribute2'],
+      filterableAttributes: ['attribute1'],
+      caseInsensitiveFilter: false,
+      jumpToPage: false,
+      uniqueValues: false,
+    };
+    await render(AttributeListContentComponent, {
+      imports: [ MatTableModule, MatIconModule, MatDialogModule, MatMenuModule, MatSnackBarModule ],
+      inputs: { capabilities },
+      providers: [
+        { provide: TAILORMAP_API_V1_SERVICE, useValue: getMockApiService() },
+        getMapServiceMock().provider,
+        provideMockStore({
+          initialState: {
+            ...store,
+            core: {
+              loadStatus: 'LOADED',
+              filters: { currentFilterGroups: [] },
+              viewer: { id: 'app-1' },
+            },
+            map: { layers: [] },
+          },
+        }),
+      ],
+    });
+    expect(await screen.findByRole('button', { name: 'Sort by Attribute 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sort by Attribute 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filter on Attribute 2' })).not.toBeInTheDocument();
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue(undefined as never);
+    await userEvent.click(screen.getByRole('button', { name: 'Filter on Attribute 1' }));
+    await vi.waitFor(() => expect(open).toHaveBeenCalled());
+    expect(open.mock.calls[0][1]?.data).toEqual(expect.objectContaining({ columnName: 'attribute1', capabilities }));
   });
 
 });

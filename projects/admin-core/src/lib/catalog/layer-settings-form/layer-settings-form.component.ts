@@ -293,6 +293,8 @@ export class LayerSettingsFormComponent implements OnInit {
       [ values.hiDpiMode, this._layerSettings.hiDpiMode ],
       [ values.hiDpiSubstituteLayer, this._layerSettings.hiDpiSubstituteLayer ],
       [ values.authorizationRules, this._layerSettings.authorizationRules ],
+      [ values.featureType?.featureSourceId, this._layerSettings.featureType?.featureSourceId ],
+      [ values.featureType?.featureTypeName, this._layerSettings.featureType?.featureTypeName ],
     ];
     if (this.isWmsSettingsModel(values) && this.isWmsSettingsModel(this._layerSettings)) {
       comparableValues.push(

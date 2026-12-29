@@ -51,7 +51,7 @@ const cases: FilterCase[] = [
   {
     name: 'string equals, case sensitive, inverted',
     groups: [group([attributeFilter({ condition: FilterConditionEnum.STRING_EQUALS_KEY, caseSensitive: true, invertCondition: true })])],
-    cql: "(attr NOT LIKE 'value')",
+    cql: "(NOT (attr = 'value'))",
     features: [[ feature({ attr: 'value' }), false ], [ feature({ attr: 'Value' }), true ], [ feature({ attr: null }), false ]],
   },
   {
@@ -72,7 +72,7 @@ const cases: FilterCase[] = [
   {
     name: 'unique values',
     groups: [group([attributeFilter({ condition: FilterConditionEnum.UNIQUE_VALUES_KEY, value: [ 'a', "b'c" ] })])],
-    cql: "(attr IN ('a','b''c'))",
+    cql: "(attr IN ('a', 'b''c'))",
     features: [[ feature({ attr: 'a' }), true ], [ feature({ attr: "b'c" }), true ], [ feature({ attr: 'A' }), false ]],
   },
   {
@@ -80,7 +80,7 @@ const cases: FilterCase[] = [
     groups: [group([attributeFilter({
       condition: FilterConditionEnum.UNIQUE_VALUES_KEY, attributeType: AttributeType.INTEGER, value: [ '1', '2' ], invertCondition: true,
     })])],
-    cql: '(attr NOT IN (1,2))',
+    cql: '(NOT (attr IN (1, 2)))',
     features: [[ feature({ attr: 1 }), false ], [ feature({ attr: 3 }), true ], [ feature({}), false ]],
   },
   {
@@ -89,7 +89,7 @@ const cases: FilterCase[] = [
       attributeFilter({ condition: FilterConditionEnum.NULL_KEY, value: [] }),
       attributeFilter({ id: '2', attribute: 'other', condition: FilterConditionEnum.NULL_KEY, value: [], invertCondition: true }),
     ])],
-    cql: '((attr IS NULL) AND (other IS NOT NULL))',
+    cql: '((attr IS NULL) AND (NOT (other IS NULL)))',
     features: [[ feature({ other: 1 }), true ], [ feature({ attr: null, other: 'x' }), true ], [ feature({ attr: 'x', other: 1 }), false ], [ feature({}), false ]],
   },
   {
@@ -102,11 +102,11 @@ const cases: FilterCase[] = [
     features: [[ feature({ attr: 5 }), false ], [ feature({ attr: '7' }), true ], [ feature({ attr: 10 }), true ], [ feature({ attr: 10.5 }), false ]],
   },
   {
-    name: 'number inverted uses inverse condition',
+    name: 'number inverted',
     groups: [group([attributeFilter({
       attributeType: AttributeType.NUMBER, condition: FilterConditionEnum.NUMBER_EQUALS_KEY, value: ['3'], invertCondition: true,
     })])],
-    cql: '(attr <> 3)',
+    cql: '(NOT (attr = 3))',
     features: [[ feature({ attr: 3 }), false ], [ feature({ attr: 4 }), true ], [ feature({}), false ]],
   },
   {
@@ -117,7 +117,7 @@ const cases: FilterCase[] = [
         id: '2', attributeType: AttributeType.INTEGER, condition: FilterConditionEnum.NUMBER_BETWEEN_KEY, value: [ '4', '6' ], invertCondition: true,
       }),
     ])],
-    cql: '((attr BETWEEN 1 AND 10) AND (attr NOT BETWEEN 4 AND 6))',
+    cql: '((attr BETWEEN 1 AND 10) AND (NOT (attr BETWEEN 4 AND 6)))',
     features: [[ feature({ attr: 1 }), true ], [ feature({ attr: 5 }), false ], [ feature({ attr: 10 }), true ], [ feature({ attr: 11 }), false ]],
   },
   {
@@ -134,19 +134,19 @@ const cases: FilterCase[] = [
         id: '2', attribute: 'other', attributeType: AttributeType.BOOLEAN, condition: FilterConditionEnum.BOOLEAN_FALSE_KEY, value: [], invertCondition: true,
       }),
     ])],
-    cql: '((attr = true) AND (other = true))',
+    cql: '((attr = TRUE) AND (NOT (other = FALSE)))',
     features: [[ feature({ attr: true, other: 'true' }), true ], [ feature({ attr: true, other: false }), false ], [ feature({ other: true }), false ]],
   },
   {
     name: 'boolean false',
     groups: [group([attributeFilter({ attributeType: AttributeType.BOOLEAN, condition: FilterConditionEnum.BOOLEAN_FALSE_KEY, value: [] })])],
-    cql: '(attr = false)',
+    cql: '(attr = FALSE)',
     features: [[ feature({ attr: false }), true ], [ feature({ attr: true }), false ], [ feature({ attr: null }), false ]],
   },
   {
     name: 'date on (compares days)',
     groups: [group([attributeFilter({ attributeType: AttributeType.TIMESTAMP, condition: FilterConditionEnum.DATE_ON_KEY, value: ['2024-03-05'] })])],
-    cql: '(attr BETWEEN 2024-03-05T00:00:00.000Z AND 2024-03-05T23:59:59.999Z)',
+    cql: '(attr >= 2024-03-05T00:00:00.000Z AND attr <= 2024-03-05T23:59:59.999Z)',
     features: [[ feature({ attr: '2024-03-05T13:14:15Z' }), true ], [ feature({ attr: '2024-03-06' }), false ], [ feature({}), false ]],
   },
   {
@@ -154,7 +154,7 @@ const cases: FilterCase[] = [
     groups: [group([attributeFilter({
       attributeType: AttributeType.DATE, condition: FilterConditionEnum.DATE_BETWEEN_KEY, value: [ '2024-01-01', '2024-01-31' ], invertCondition: true,
     })])],
-    cql: '(attr NOT BETWEEN 2024-01-01T00:00:00.000Z AND 2024-01-31T23:59:59.999Z)',
+    cql: '(NOT (attr >= 2024-01-01T00:00:00.000Z AND attr <= 2024-01-31T23:59:59.999Z))',
     features: [[ feature({ attr: '2024-01-31' }), false ], [ feature({ attr: '2023-12-31' }), true ], [ feature({ attr: '2024-02-01' }), true ]],
   },
   {
@@ -163,16 +163,16 @@ const cases: FilterCase[] = [
       attributeFilter({ attributeType: AttributeType.DATE, condition: FilterConditionEnum.DATE_AFTER_KEY, value: ['2024-01-01'] }),
       attributeFilter({ id: '2', attributeType: AttributeType.DATE, condition: FilterConditionEnum.DATE_BEFORE_KEY, value: ['2024-02-01'] }),
     ])],
-    cql: '((attr AFTER 2024-01-01T23:59:59.999Z) AND (attr BEFORE 2024-02-01T00:00:00.000Z))',
+    cql: '((attr > 2024-01-01T23:59:59.999Z) AND (attr < 2024-02-01T00:00:00.000Z))',
     features: [[ feature({ attr: '2024-01-01' }), false ], [ feature({ attr: '2024-01-02' }), true ], [ feature({ attr: '2024-02-01' }), false ]],
   },
   {
-    name: 'date before inverted becomes after',
+    name: 'date before inverted includes the day',
     groups: [group([attributeFilter({
       attributeType: AttributeType.DATE, condition: FilterConditionEnum.DATE_BEFORE_KEY, value: ['2024-01-01'], invertCondition: true,
     })])],
-    cql: '(attr AFTER 2024-01-01T23:59:59.999Z)',
-    features: [[ feature({ attr: '2024-01-01' }), false ], [ feature({ attr: '2024-01-02' }), true ]],
+    cql: '(NOT (attr < 2024-01-01T00:00:00.000Z))',
+    features: [[ feature({ attr: '2023-12-31' }), false ], [ feature({ attr: '2024-01-01' }), true ], [ feature({ attr: '2024-01-02' }), true ]],
   },
   {
     name: 'disabled filters are skipped, OR operator',
@@ -203,7 +203,7 @@ const cases: FilterCase[] = [
       ], { id: 'child', parentGroup: 'root' }),
       group([attributeFilter({ id: '3', attribute: 'other', condition: FilterConditionEnum.NULL_KEY, value: [], invertCondition: true })], { id: 'root2' }),
     ],
-    cql: "(((attr ILIKE '%a%') OR (n > 1)) AND (other IS NOT NULL))",
+    cql: "(((attr ILIKE '%a%') OR (n > 1)) AND (NOT (other IS NULL)))",
     features: [
       [ feature({ attr: 'a', other: 1 }), true ],
       [ feature({ n: 2, other: 1 }), true ],

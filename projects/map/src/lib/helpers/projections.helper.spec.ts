@@ -54,6 +54,11 @@ describe('registerProjection with northing first axis order', () => {
     expect(getProjection('EPSG:3034')?.getAxisOrientation()).toBe('neu');
   });
 
+  test('isNorthingFirst()', () => {
+    expect(ProjectionsHelper.isNorthingFirst('EPSG:3034')).toBe(true);
+    expect(ProjectionsHelper.isNorthingFirst('EPSG:3857')).toBe(false);
+  });
+
   test('transforms with x = easting and y = northing', () => {
     const [ x, y ] = transform([ 10, 52 ], 'EPSG:4326', 'EPSG:3034');
     expect(x).toBeCloseTo(4000000, 0);

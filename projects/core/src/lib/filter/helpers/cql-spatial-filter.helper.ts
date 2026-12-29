@@ -13,7 +13,7 @@ export class CqlSpatialFilterHelper {
     const filterGeometries = CqlSpatialFilterHelper.getFilterGeometries(filter).map(geometry => `${sridPrefix}${geometry}`);
 
     const geometryColumnsForLayer = filter.geometryColumns.find(gc => gc.layerId === layerId);
-    if (!geometryColumnsForLayer) {
+    if (!geometryColumnsForLayer || geometryColumnsForLayer.column.length === 0) {
       return null;
     }
 

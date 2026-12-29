@@ -95,14 +95,8 @@ export class ClientSideFilterHelper {
         return (value === null || typeof value === 'undefined') !== invert;
       };
     }
-    if (CqlFilterHelper.isNumeric(filter.attributeType)
-      && filter.condition === FilterConditionEnum.NUMBER_BETWEEN_KEY
-      && filter.value.length > 1) {
-      const [ from, until ] = [ Number(filter.value[0]), Number(filter.value[1]) ];
-      return withValue(value => Number(value) >= from && Number(value) <= until);
-    }
     if (CqlFilterHelper.isNumeric(filter.attributeType)) {
-      return ClientSideFilterHelper.getPredicateForNumber(filter);
+      return ClientSideFilterHelper.getPredicateForNumber(filter, withValue);
     }
     if (filter.attributeType === AttributeType.STRING) {
       if (filter.value.length === 0) {
@@ -114,33 +108,29 @@ export class ClientSideFilterHelper {
       return ClientSideFilterHelper.getPredicateForDate(filter);
     }
     if (filter.attributeType === AttributeType.BOOLEAN) {
-      // Mirrors the CQL: only FALSE takes the inversion into account
-      const isTrue = filter.condition === FilterConditionEnum.BOOLEAN_TRUE_KEY ||
-        (filter.condition === FilterConditionEnum.BOOLEAN_FALSE_KEY && filter.invertCondition);
-      return feature => {
-        const value = feature.attributes[attribute];
-        if (value === null || typeof value === 'undefined') {
-          return false;
-        }
-        return (value === true || `${value}` === 'true') === isTrue;
-      };
+      if (filter.condition !== FilterConditionEnum.BOOLEAN_TRUE_KEY && filter.condition !== FilterConditionEnum.BOOLEAN_FALSE_KEY) {
+        return null;
+      }
+      const isTrue = filter.condition === FilterConditionEnum.BOOLEAN_TRUE_KEY;
+      return withValue(value => (value === true || `${value}` === 'true') === isTrue);
     }
     return null;
   }
 
-  private static getPredicateForNumber(filter: AttributeFilterModel): FeaturePredicate {
-    // Mirrors the CQL: the inversion is applied by using the inverse condition, when there is one
-    const inverseCondition = CqlFilterHelper.INVERSE_NUMBER_CONDITIONS.get(filter.condition);
-    const condition = filter.invertCondition && inverseCondition ? inverseCondition : filter.condition;
-    const filterValue = Number(filter.value[0]);
-    const compare = ClientSideFilterHelper.getNumberComparison(condition);
-    return feature => {
-      const value = feature.attributes[filter.attribute];
-      if (value === null || typeof value === 'undefined' || !compare) {
-        return false;
-      }
-      return compare(Number(value), filterValue);
-    };
+  private static getPredicateForNumber(
+    filter: AttributeFilterModel,
+    withValue: (test: (value: unknown) => boolean) => FeaturePredicate,
+  ): FeaturePredicate | null {
+    const from = CqlFilterHelper.parseNumber(filter.value[0]);
+    if (from === null) {
+      return null;
+    }
+    if (filter.condition === FilterConditionEnum.NUMBER_BETWEEN_KEY) {
+      const until = CqlFilterHelper.parseNumber(filter.value[1]);
+      return until === null ? null : withValue(value => Number(value) >= from && Number(value) <= until);
+    }
+    const compare = ClientSideFilterHelper.getNumberComparison(filter.condition);
+    return compare === null ? null : withValue(value => compare(Number(value), from));
   }
 
   private static getNumberComparison(condition: FilterConditionEnum): ((value: number, filterValue: number) => boolean) | null {
@@ -173,27 +163,28 @@ export class ClientSideFilterHelper {
     return withValue(value => match(normalize(`${value}`)));
   }
 
-  private static getPredicateForDate(filter: AttributeFilterModel): FeaturePredicate {
+  private static getPredicateForDate(filter: AttributeFilterModel): FeaturePredicate | null {
     // Dates compare as UTC days (ISO dates compare as strings). A value that is not a date never matches, as NULL.
-    const dayOf = (feature: FeatureModel) => ClientSideFilterHelper.toDay(feature.attributes[filter.attribute]);
-    const isTimestampOnDate = filter.condition === FilterConditionEnum.DATE_ON_KEY;
-    if ((filter.condition === FilterConditionEnum.DATE_BETWEEN_KEY && filter.value.length > 1) || isTimestampOnDate) {
-      const from = ClientSideFilterHelper.toDay(filter.value[0]) ?? '';
-      const until = isTimestampOnDate ? from : ClientSideFilterHelper.toDay(filter.value[1]) ?? '';
-      return feature => {
-        const day = dayOf(feature);
-        return day !== null && (day >= from && day <= until) !== filter.invertCondition;
-      };
+    const from = ClientSideFilterHelper.toDay(filter.value[0]);
+    const until = ClientSideFilterHelper.toDay(filter.condition === FilterConditionEnum.DATE_BETWEEN_KEY ? filter.value[1] : filter.value[0]);
+    if (from === null || until === null) {
+      return null;
     }
-    if (filter.value.length === 0) {
-      return () => false;
+    const test = ((): ((day: string) => boolean) | null => {
+      switch (filter.condition) {
+        case FilterConditionEnum.DATE_ON_KEY:
+        case FilterConditionEnum.DATE_BETWEEN_KEY: return day => day >= from && day <= until;
+        case FilterConditionEnum.DATE_AFTER_KEY: return day => day > until;
+        case FilterConditionEnum.DATE_BEFORE_KEY: return day => day < from;
+        default: return null;
+      }
+    })();
+    if (test === null) {
+      return null;
     }
-    // Mirrors the CQL: an inverted condition always becomes AFTER, also for AFTER itself
-    const after = filter.condition === FilterConditionEnum.DATE_AFTER_KEY || filter.invertCondition;
-    const filterDay = ClientSideFilterHelper.toDay(filter.value[0]) ?? '';
     return feature => {
-      const day = dayOf(feature);
-      return day !== null && (after ? day > filterDay : day < filterDay);
+      const day = ClientSideFilterHelper.toDay(feature.attributes[filter.attribute]);
+      return day !== null && test(day) !== filter.invertCondition;
     };
   }
 

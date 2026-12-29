@@ -37,6 +37,16 @@ describe('Map selectors with user layers', () => {
     expect(selectSearchableLayers.projector(withServices).map(l => l.id)).not.toContain('user-1');
   });
 
+  test('selectVisibleWMSLayersWithoutAttributes leaves out layers with an OGC API Features source', () => {
+    const ogcApiFeaturesLayer: ExtendedAppLayerModel = {
+      ...wmsLayerWithoutAttributes,
+      id: 'service-3',
+      ogcApiFeatures: { url: 'https://example.com/ogc/v1', collectionId: 'test' },
+    };
+    expect(selectVisibleWMSLayersWithoutAttributes.projector([ wmsLayerWithoutAttributes, ogcApiFeaturesLayer ]).map(l => l.id))
+      .toEqual(['service-2']);
+  });
+
   test('selectOrderedVisibleLayersWithLegend includes user layers with a legend image', () => {
     expect(selectOrderedVisibleLayersWithLegend.projector(orderedLayers).map(l => l.id)).toEqual([ 'user-1', 'service-1', 'service-2' ]);
   });

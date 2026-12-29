@@ -10,6 +10,8 @@ import { selectVisibleLayersWithAttributes } from '../../../map/state/map.select
 import { DrawingFeatureTypeEnum } from '../../../map/models/drawing-feature-type.enum';
 import { DrawingFeatureModel } from '../../../map/models/drawing-feature.model';
 import { DrawingHelper } from '../../../map/helpers/drawing.helper';
+import { DataSourceManagerService } from '../../../services/data-source-manager.service';
+import { DataSourceLayerModel, ManagedDataSourceLayerModel } from '../../../models/data-source.model';
 
 const POLYGON = 'POLYGON((0 0, 1 0, 1 1, 0 0))';
 const MULTI_POLYGON = 'MULTIPOLYGON(((0 0, 1 0, 1 1, 0 0)), ((2 2, 3 2, 3 3, 2 2)))';
@@ -27,22 +29,43 @@ describe('DrawingCopyFeaturesService', () => {
   const referenceLayer = getAppLayerModel({ id: '1', visible: true, hasAttributes: true });
   let getFeaturesForLayer$: Mock<FeatureInfoService['getFeaturesForLayer$']>;
   let service: DrawingCopyFeaturesService;
+  let featureInfoLayers: DataSourceLayerModel[];
   const style = DrawingHelper.getUpdatedDefaultStyle();
+  const backendLayer: ManagedDataSourceLayerModel = {
+    id: '1', layerName: 'backend', title: 'Backend', filterable: true, hasAttributes: true, isDefaultSource: true,
+  };
+  const featureInfoLayer: DataSourceLayerModel = {
+    id: 'ogc-1', layerName: 'ogc', title: 'OGC', filterable: false, hasAttributes: false, featureInfo: true,
+  };
 
   const getDrawingFeatures = (existingFeatures: DrawingFeatureModel[] = []) =>
     firstValueFrom(service.getDrawingFeaturesAt$('1', [ 1, 2 ], undefined, style, existingFeatures));
 
   beforeEach(() => {
+    featureInfoLayers = [featureInfoLayer];
     getFeaturesForLayer$ = vi.fn<FeatureInfoService['getFeaturesForLayer$']>(() => of(getResponse([POLYGON])));
     TestBed.configureTestingModule({
       providers: [
         provideMockStore({
           selectors: [{ selector: selectVisibleLayersWithAttributes, value: [referenceLayer] }],
         }),
-        { provide: FeatureInfoService, useValue: { getFeaturesForLayer$ } },
+        {
+          provide: FeatureInfoService,
+          useValue: { getFeaturesForLayer$, getFeatureInfoDataSourceLayers$: () => of(featureInfoLayers) },
+        },
+        { provide: DataSourceManagerService, useValue: { layersWithAttributes$: of([backendLayer]) } },
       ],
     });
     service = TestBed.inject(DrawingCopyFeaturesService);
+  });
+
+  test('offers the backend layers with attributes and the data source layers feature info can query as reference layers', async () => {
+    expect(await firstValueFrom(service.getReferenceLayers$())).toEqual([ backendLayer, featureInfoLayer ]);
+  });
+
+  test('offers a layer that has both attributes and feature info once', async () => {
+    featureInfoLayers = [{ ...backendLayer, featureInfo: true }, featureInfoLayer ];
+    expect((await firstValueFrom(service.getReferenceLayers$())).map(l => l.id)).toEqual([ '1', 'ogc-1' ]);
   });
 
   test('converts the first feature at the clicked location to a drawing feature', async () => {

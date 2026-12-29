@@ -1,57 +1,18 @@
 import { describe, test, expect } from 'vitest';
 import {
-  AttributeFilterModel, AttributeType, FilterConditionEnum, FilterDateIntervalEnum, FilterGroupModel, FilterTypeEnum,
+  AttributeFilterModel, AttributeType, FilterConditionEnum, FilterGroupModel, FilterTypeEnum,
 } from '@tailormap-viewer/api';
-import { CqlFilterHelper } from './cql-filter.helper';
+import { Cql2TextFilterCapabilities, CqlFilterHelper } from './cql-filter.helper';
 import { FeaturesFilterHelper } from './features-filter.helper';
 import { getSpatialFilterGroup } from './spatial-filter-group.mock';
 import { getFilterGroup } from '@tailormap-viewer/shared';
 
-const simpleNumberFilter = (condition?: FilterConditionEnum, value?: string[], invertCondition = false) => {
-  const filterGroup = getFilterGroup();
-  filterGroup.filters[0].attributeType = AttributeType.INTEGER;
-  filterGroup.filters[0].condition = condition || FilterConditionEnum.NUMBER_SMALLER_THAN_KEY;
-  filterGroup.filters[0].value = value || ['1'];
-  filterGroup.filters[0].invertCondition = invertCondition;
-  const filters = CqlFilterHelper.getFilters([filterGroup]);
-  return filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME);
-};
-
-const dateIntervalFilter = (interval: FilterDateIntervalEnum | string, dateFrom: string, invertCondition = false) => {
-  const filterGroup = getFilterGroup([{
-    id: '1',
-    caseSensitive: false,
-    type: FilterTypeEnum.ATTRIBUTE,
-    invertCondition,
-    attribute: 'attribute',
-    attributeType: AttributeType.DATE,
-    condition: FilterConditionEnum.DATE_BETWEEN_KEY,
-    value: [ dateFrom, interval ],
-  }]);
-  const filters = CqlFilterHelper.getFilters([filterGroup]);
-  return filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME);
-};
-
-describe('CQLFilterHelper', () => {
+describe('CqlFilterHelper ECQL', () => {
 
   test('should create a basic CQL filter', () => {
     const filterGroup = getFilterGroup();
     const filters = CqlFilterHelper.getFilters([filterGroup]);
     expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('(attribute ILIKE \'%value%\')');
-  });
-
-  test('should create a basic number CQL filter', () => {
-    expect(simpleNumberFilter(FilterConditionEnum.NUMBER_SMALLER_THAN_KEY)).toBe('(attribute < 1)');
-    expect(simpleNumberFilter(FilterConditionEnum.NUMBER_LARGER_EQUALS_THAN_KEY)).toBe('(attribute >= 1)');
-    expect(simpleNumberFilter(FilterConditionEnum.NUMBER_BETWEEN_KEY, [ '0', '1' ])).toBe('(attribute BETWEEN 0 AND 1)');
-    expect(simpleNumberFilter(FilterConditionEnum.NUMBER_EQUALS_KEY)).toBe('(attribute = 1)');
-  });
-
-  test('should create a basic number CQL filter with inverse condition true', () => {
-    expect(simpleNumberFilter(FilterConditionEnum.NUMBER_SMALLER_THAN_KEY, ['1'], true)).toBe('(attribute >= 1)');
-    expect(simpleNumberFilter(FilterConditionEnum.NUMBER_LARGER_EQUALS_THAN_KEY, ['1'], true)).toBe('(attribute < 1)');
-    expect(simpleNumberFilter(FilterConditionEnum.NUMBER_BETWEEN_KEY, [ '0', '1' ], true)).toBe('(attribute NOT BETWEEN 0 AND 1)');
-    expect(simpleNumberFilter(FilterConditionEnum.NUMBER_EQUALS_KEY, ['1'], true)).toBe('(attribute <> 1)');
   });
 
   test('should create a spatial filter', () => {
@@ -106,111 +67,6 @@ describe('CQLFilterHelper', () => {
       .toContain('INTERSECTS(the_geom, SRID=4326;POLYGON((14 2,13.7');
   });
 
-  test('after date without timestamp filter', () => {
-    const filterGroup = getFilterGroup([{
-      id: '1',
-      caseSensitive: false,
-      type: FilterTypeEnum.ATTRIBUTE,
-      invertCondition: false,
-      attribute: 'attribute',
-      attributeType: AttributeType.DATE,
-      condition: FilterConditionEnum.DATE_AFTER_KEY,
-      value: ['2020-01-01'],
-    }]);
-    const filters = CqlFilterHelper.getFilters([filterGroup]);
-    expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('(attribute AFTER 2020-01-01T23:59:59.999Z)');
-  });
-
-  test('after date with partial timestamp  filter', () => {
-    const filterGroup = getFilterGroup([{
-      id: '1',
-      caseSensitive: false,
-      type: FilterTypeEnum.ATTRIBUTE,
-      invertCondition: false,
-      attribute: 'attribute',
-      attributeType: AttributeType.DATE,
-      condition: FilterConditionEnum.DATE_AFTER_KEY,
-      value: ['2020-01-01T12:00:00'],
-    }]);
-    const filters = CqlFilterHelper.getFilters([filterGroup]);
-    expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('(attribute AFTER 2020-01-01T12:00:00Z)');
-  });
-
-  test('after date with full local timestamp filter', () => {
-    const filterGroup = getFilterGroup([{
-      id: '1',
-      caseSensitive: false,
-      type: FilterTypeEnum.ATTRIBUTE,
-      invertCondition: false,
-      attribute: 'attribute',
-      attributeType: AttributeType.DATE,
-      condition: FilterConditionEnum.DATE_AFTER_KEY,
-      value: ['2020-01-01T12:00:00Z'],
-    }]);
-    const filters = CqlFilterHelper.getFilters([filterGroup]);
-    expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('(attribute AFTER 2020-01-01T12:00:00Z)');
-  });
-
-  test('after date with full zoned timestamp filter', () => {
-    const filterGroup = getFilterGroup([{
-      id: '1',
-      caseSensitive: false,
-      type: FilterTypeEnum.ATTRIBUTE,
-      invertCondition: false,
-      attribute: 'attribute',
-      attributeType: AttributeType.DATE,
-      condition: FilterConditionEnum.DATE_AFTER_KEY,
-      value: ['2020-01-01T12:00:00+01'],
-    }]);
-    const filters = CqlFilterHelper.getFilters([filterGroup]);
-    expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('(attribute AFTER 2020-01-01T12:00:00+01)');
-  });
-
-  test('after date with full zoned timestamp filter with colon separator', () => {
-    const filterGroup = getFilterGroup([{
-      id: '1',
-      caseSensitive: false,
-      type: FilterTypeEnum.ATTRIBUTE,
-      invertCondition: false,
-      attribute: 'attribute',
-      attributeType: AttributeType.DATE,
-      condition: FilterConditionEnum.DATE_AFTER_KEY,
-      value: ['2020-01-01T12:00:00+01:00'],
-    }]);
-    const filters = CqlFilterHelper.getFilters([filterGroup]);
-    expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('(attribute AFTER 2020-01-01T12:00:00+01:00)');
-  });
-
-  test('after date with full zoned timestamp filter with minutes', () => {
-    const filterGroup = getFilterGroup([{
-      id: '1',
-      caseSensitive: false,
-      type: FilterTypeEnum.ATTRIBUTE,
-      invertCondition: false,
-      attribute: 'attribute',
-      attributeType: AttributeType.DATE,
-      condition: FilterConditionEnum.DATE_AFTER_KEY,
-      value: ['2020-01-01T12:00:00+01:30'],
-    }]);
-    const filters = CqlFilterHelper.getFilters([filterGroup]);
-    expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('(attribute AFTER 2020-01-01T12:00:00+01:30)');
-  });
-
-  test('before date without timestamp filter', () => {
-    const filterGroup = getFilterGroup([{
-      id: '1',
-      caseSensitive: false,
-      type: FilterTypeEnum.ATTRIBUTE,
-      invertCondition: false,
-      attribute: 'attribute',
-      attributeType: AttributeType.DATE,
-      condition: FilterConditionEnum.DATE_BEFORE_KEY,
-      value: ['2020-01-01'],
-    }]);
-    const filters = CqlFilterHelper.getFilters([filterGroup]);
-    expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('(attribute BEFORE 2020-01-01T00:00:00.000Z)');
-  });
-
   test('combine multiple filters into a CQL filter', () => {
     const filterGroup = getFilterGroup([{
       id: '1',
@@ -251,9 +107,9 @@ describe('CQLFilterHelper', () => {
     }]);
     const filters = CqlFilterHelper.getFilters([filterGroup]);
     expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('((attribute ILIKE \'%value%\') ' +
-      'AND (attribute2 = true) ' +
-      'AND (attribute3 BETWEEN 2020-01-01T00:00:00.000Z AND 2020-01-01T23:59:59.999Z) ' +
-      'AND (attribute4 IS NOT NULL))');
+      'AND (attribute2 = TRUE) ' +
+      'AND (attribute3 >= 2020-01-01T00:00:00.000Z AND attribute3 <= 2020-01-01T23:59:59.999Z) ' +
+      'AND (NOT (attribute4 IS NULL)))');
   });
 
   test('should create a CQL filter for a tree of filters', () => {
@@ -382,9 +238,9 @@ describe('CQLFilterHelper', () => {
     const filters = CqlFilterHelper.getFilters([filterGroup]);
     expect(filters.get('1')?.size).toBe(2);
     expect(filters.get('1')?.get(FeaturesFilterHelper.DEFAULT_FEATURE_TYPE_NAME)).toBe('((attribute ILIKE \'%value%\') ' +
-      'AND (attribute2 = true))');
-    expect(filters.get('1')?.get('related')).toBe('((attribute3 BETWEEN 2020-01-01T00:00:00.000Z AND 2020-01-01T23:59:59.999Z) ' +
-      'AND (attribute4 IS NOT NULL))');
+      'AND (attribute2 = TRUE))');
+    expect(filters.get('1')?.get('related')).toBe('((attribute3 >= 2020-01-01T00:00:00.000Z AND attribute3 <= 2020-01-01T23:59:59.999Z) ' +
+      'AND (NOT (attribute4 IS NULL)))');
   });
 
   test('getCqlFilterForLayer returns the layer CQL combined with extra filters', () => {
@@ -395,4 +251,163 @@ describe('CQLFilterHelper', () => {
     expect(CqlFilterHelper.getCqlFilterForLayer(undefined, '1', 'BBOX(geom, 0,0,1,1)')).toBe('BBOX(geom, 0,0,1,1)');
     expect(CqlFilterHelper.getCqlFilterForLayer(groups, '3')).toBeUndefined();
   });
+});
+
+const ALL_FILTERABLE: Cql2TextFilterCapabilities = { filterableAttributes: [ 'attribute', 'naam', 'code' ], caseInsensitiveFilter: true };
+
+const attributeFilter = (filter: Partial<AttributeFilterModel>): FilterGroupModel<AttributeFilterModel> => {
+  const group = getFilterGroup();
+  return { ...group, filters: [{ ...group.filters[0], ...filter }] };
+};
+
+const toCql2 = (filter: Partial<AttributeFilterModel>, capabilities: Cql2TextFilterCapabilities = ALL_FILTERABLE) =>
+  CqlFilterHelper.getCql2TextFilterForLayer([attributeFilter(filter)], '1', capabilities);
+
+describe('CqlFilterHelper CQL2 text', () => {
+
+  test('string conditions', () => {
+    const string = (condition: FilterConditionEnum, caseSensitive = true) => toCql2({ condition, value: ['Am'], caseSensitive });
+    expect(string(FilterConditionEnum.STRING_EQUALS_KEY)).toBe('(attribute = \'Am\')');
+    expect(string(FilterConditionEnum.STRING_EQUALS_KEY, false)).toBe('(CASEI(attribute) = CASEI(\'Am\'))');
+    expect(string(FilterConditionEnum.STRING_LIKE_KEY)).toBe('(attribute LIKE \'%Am%\')');
+    expect(string(FilterConditionEnum.STRING_STARTS_WITH_KEY)).toBe('(attribute LIKE \'Am%\')');
+    expect(string(FilterConditionEnum.STRING_ENDS_WITH_KEY)).toBe('(attribute LIKE \'%Am\')');
+    expect(string(FilterConditionEnum.STRING_STARTS_WITH_KEY, false)).toBe('(CASEI(attribute) LIKE CASEI(\'Am%\'))');
+  });
+
+  test('a case-insensitive string filter is sent case-sensitive when the service does not support CASEI', () => {
+    expect(toCql2({ condition: FilterConditionEnum.STRING_STARTS_WITH_KEY, value: ['Am'], caseSensitive: false }, { ...ALL_FILTERABLE, caseInsensitiveFilter: false }))
+      .toBe('(attribute LIKE \'Am%\')');
+  });
+
+  test('a string filter without a value filters nothing', () => {
+    expect(toCql2({ value: [] })).toBeNull();
+  });
+
+  test('escapes quotes in values', () => {
+    expect(toCql2({ condition: FilterConditionEnum.STRING_EQUALS_KEY, value: ['O\'Brien'], caseSensitive: true }))
+      .toBe('(attribute = \'O\'\'Brien\')');
+  });
+
+  test('leaves out filters on attributes that are not filterable, and everything when no attribute is filterable', () => {
+    const groups = [
+      attributeFilter({ attribute: 'naam', condition: FilterConditionEnum.NULL_KEY, value: [] }),
+      { ...attributeFilter({ attribute: 'code', condition: FilterConditionEnum.NULL_KEY, value: [] }), id: '2' },
+    ];
+    expect(CqlFilterHelper.getCql2TextFilterForLayer(groups, '1', { filterableAttributes: ['naam'], caseInsensitiveFilter: true }))
+      .toBe('(naam IS NULL)');
+    expect(CqlFilterHelper.getCql2TextFilterForLayer(groups, '1', { filterableAttributes: [], caseInsensitiveFilter: true })).toBeNull();
+  });
+
+  test('number conditions', () => {
+    const number = (condition: FilterConditionEnum, value: string[], invertCondition = false) =>
+      toCql2({ attributeType: AttributeType.INTEGER, condition, value, invertCondition });
+    expect(number(FilterConditionEnum.NUMBER_EQUALS_KEY, ['1'])).toBe('(attribute = 1)');
+    expect(number(FilterConditionEnum.NUMBER_NOT_EQUALS_KEY, ['1'])).toBe('(attribute <> 1)');
+    expect(number(FilterConditionEnum.NUMBER_LARGER_THAN_KEY, ['1'])).toBe('(attribute > 1)');
+    expect(number(FilterConditionEnum.NUMBER_SMALLER_THAN_KEY, ['1.5'])).toBe('(attribute < 1.5)');
+    expect(number(FilterConditionEnum.NUMBER_LARGER_EQUALS_THAN_KEY, ['-1'])).toBe('(attribute >= -1)');
+    expect(number(FilterConditionEnum.NUMBER_SMALLER_EQUALS_THAN_KEY, ['1'])).toBe('(attribute <= 1)');
+    expect(number(FilterConditionEnum.NUMBER_BETWEEN_KEY, [ '0', '1' ])).toBe('(attribute BETWEEN 0 AND 1)');
+    expect(number(FilterConditionEnum.NUMBER_BETWEEN_KEY, [ '0', '1' ], true)).toBe('(NOT (attribute BETWEEN 0 AND 1))');
+    expect(number(FilterConditionEnum.NUMBER_SMALLER_THAN_KEY, ['1'], true)).toBe('(NOT (attribute < 1))');
+  });
+
+  test('a number filter without a valid number filters nothing', () => {
+    expect(toCql2({ attributeType: AttributeType.DOUBLE, condition: FilterConditionEnum.NUMBER_EQUALS_KEY, value: [] })).toBeNull();
+    expect(toCql2({ attributeType: AttributeType.DOUBLE, condition: FilterConditionEnum.NUMBER_EQUALS_KEY, value: ['1 OR 1=1'] })).toBeNull();
+  });
+
+  test('boolean conditions', () => {
+    expect(toCql2({ attributeType: AttributeType.BOOLEAN, condition: FilterConditionEnum.BOOLEAN_TRUE_KEY, value: [] }))
+      .toBe('(attribute = TRUE)');
+    expect(toCql2({ attributeType: AttributeType.BOOLEAN, condition: FilterConditionEnum.BOOLEAN_FALSE_KEY, value: [] }))
+      .toBe('(attribute = FALSE)');
+    expect(toCql2({ attributeType: AttributeType.BOOLEAN, condition: FilterConditionEnum.BOOLEAN_FALSE_KEY, value: [], invertCondition: true }))
+      .toBe('(NOT (attribute = FALSE))');
+  });
+
+  test('unique values with IN', () => {
+    expect(toCql2({ condition: FilterConditionEnum.UNIQUE_VALUES_KEY, value: [ 'a', 'O\'Brien' ] }))
+      .toBe('(attribute IN (\'a\', \'O\'\'Brien\'))');
+    expect(toCql2({ attributeType: AttributeType.INTEGER, condition: FilterConditionEnum.UNIQUE_VALUES_KEY, value: [ '1', '2' ], invertCondition: true }))
+      .toBe('(NOT (attribute IN (1, 2)))');
+    expect(toCql2({ condition: FilterConditionEnum.UNIQUE_VALUES_KEY, value: [] })).toBeNull();
+  });
+
+  describe('dates', () => {
+    const date = (attributeType: AttributeType, condition: FilterConditionEnum, value: string[], invertCondition = false) =>
+      toCql2({ attributeType, condition, value, invertCondition });
+
+    test('timestamp attributes compare with whole days in UTC', () => {
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_ON_KEY, ['2020-01-01']))
+        .toBe('(attribute >= TIMESTAMP(\'2020-01-01T00:00:00.000Z\') AND attribute <= TIMESTAMP(\'2020-01-01T23:59:59.999Z\'))');
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_AFTER_KEY, ['2020-01-01']))
+        .toBe('(attribute > TIMESTAMP(\'2020-01-01T23:59:59.999Z\'))');
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_BEFORE_KEY, ['2020-01-01']))
+        .toBe('(attribute < TIMESTAMP(\'2020-01-01T00:00:00.000Z\'))');
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_BETWEEN_KEY, [ '2020-01-01', '2020-01-31' ]))
+        .toBe('(attribute >= TIMESTAMP(\'2020-01-01T00:00:00.000Z\') AND attribute <= TIMESTAMP(\'2020-01-31T23:59:59.999Z\'))');
+    });
+
+    test('date attributes compare with DATE literals', () => {
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_ON_KEY, ['2020-01-01']))
+        .toBe('(attribute >= DATE(\'2020-01-01\') AND attribute <= DATE(\'2020-01-01\'))');
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_AFTER_KEY, ['2020-01-01'])).toBe('(attribute > DATE(\'2020-01-01\'))');
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_BEFORE_KEY, ['2020-01-01'])).toBe('(attribute < DATE(\'2020-01-01\'))');
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_BETWEEN_KEY, [ '2020-01-01', '2020-01-31' ]))
+        .toBe('(attribute >= DATE(\'2020-01-01\') AND attribute <= DATE(\'2020-01-31\'))');
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_ON_KEY, ['2020-01-01T12:00:00Z']))
+        .toBe('(attribute >= DATE(\'2020-01-01\') AND attribute <= DATE(\'2020-01-01\'))');
+    });
+
+    test('inverted date conditions are wrapped in NOT, also AFTER', () => {
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_AFTER_KEY, ['2020-01-01'], true))
+        .toBe('(NOT (attribute > TIMESTAMP(\'2020-01-01T23:59:59.999Z\')))');
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_ON_KEY, ['2020-01-01'], true))
+        .toBe('(NOT (attribute >= DATE(\'2020-01-01\') AND attribute <= DATE(\'2020-01-01\')))');
+    });
+
+    test('a value with a time part is converted to UTC', () => {
+      const after = (value: string) => date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_AFTER_KEY, [value]);
+      expect(after('2020-01-01T12:00:00')).toBe('(attribute > TIMESTAMP(\'2020-01-01T12:00:00Z\'))');
+      expect(after('2020-01-01T12:00:00.250Z')).toBe('(attribute > TIMESTAMP(\'2020-01-01T12:00:00.250Z\'))');
+      expect(after('2020-01-01T12:00:00+01:00')).toBe('(attribute > TIMESTAMP(\'2020-01-01T11:00:00Z\'))');
+    });
+
+    test('an invalid date or a between without an end filters nothing', () => {
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_AFTER_KEY, ['not a date'])).toBeNull();
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_AFTER_KEY, ['2020-13-01'])).toBeNull();
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_BETWEEN_KEY, ['2020-01-01'])).toBeNull();
+      expect(date(AttributeType.DATE, FilterConditionEnum.DATE_AFTER_KEY, ['2020-01'])).toBeNull();
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_AFTER_KEY, ['2020-01'])).toBeNull();
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_AFTER_KEY, ['20200101'])).toBeNull();
+      expect(date(AttributeType.TIMESTAMP, FilterConditionEnum.DATE_AFTER_KEY, ['20200101T120000Z'])).toBeNull();
+    });
+  });
+
+  test('combines groups with AND and filters in a group with the group operator, leaving out other layers, spatial and disabled filters', () => {
+    const naam = attributeFilter({ attribute: 'naam', condition: FilterConditionEnum.STRING_EQUALS_KEY, value: ['A'], caseSensitive: true });
+    const orGroup: FilterGroupModel<AttributeFilterModel> = {
+      ...naam,
+      id: 'or',
+      operator: 'OR',
+      filters: [
+        { ...naam.filters[0], id: 'a', attribute: 'code', attributeType: AttributeType.INTEGER, condition: FilterConditionEnum.NUMBER_EQUALS_KEY, value: ['1'] },
+        { ...naam.filters[0], id: 'b', attribute: 'code', attributeType: AttributeType.INTEGER, condition: FilterConditionEnum.NUMBER_EQUALS_KEY, value: ['2'] },
+        { ...naam.filters[0], id: 'c', disabled: true },
+      ],
+    };
+    const otherLayer = { ...attributeFilter({ condition: FilterConditionEnum.NULL_KEY, value: [] }), id: 'other', layerIds: ['2'] };
+    const groups = [ naam, orGroup, otherLayer, { ...getSpatialFilterGroup(['POINT(1 2)']), id: 'spatial' }];
+    expect(CqlFilterHelper.getCql2TextFilterForLayer(groups, '1', ALL_FILTERABLE)).toBe('((naam = \'A\') AND ((code = 1) OR (code = 2)))');
+    expect(CqlFilterHelper.getCql2TextFilterForLayer([{ ...getSpatialFilterGroup(['POINT(1 2)']), id: 'spatial' }], '1', ALL_FILTERABLE)).toBeNull();
+    expect(CqlFilterHelper.getCql2TextFilterForLayer([], '1', ALL_FILTERABLE)).toBeNull();
+  });
+
+  test('NULL', () => {
+    expect(toCql2({ condition: FilterConditionEnum.NULL_KEY, value: [] })).toBe('(attribute IS NULL)');
+    expect(toCql2({ condition: FilterConditionEnum.NULL_KEY, value: [], invertCondition: true })).toBe('(NOT (attribute IS NULL))');
+  });
+
 });

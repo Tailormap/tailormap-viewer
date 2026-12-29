@@ -4,7 +4,7 @@ import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import {
   FilterTypeEnum, getAppLayerModel, getFeaturesResponseModel, getServiceModel, HiddenLayerFunctionality, TAILORMAP_API_V1_SERVICE, TailormapApiConstants,
 } from '@tailormap-viewer/api';
-import { firstValueFrom, of, toArray } from 'rxjs';
+import { firstValueFrom, of, throwError, toArray } from 'rxjs';
 import { selectViewerId } from '../../state/core.selectors';
 import { selectEnabledFilterGroups } from '../../state/filter-state/filter.selectors';
 import { selectVisibleLayersWithAttributes, selectVisibleWMSLayersWithoutAttributes } from '../../map/state/map.selectors';
@@ -16,6 +16,7 @@ import { initialFilterState } from '../../state';
 import { DataSourceManagerService } from '../../services/data-source-manager.service';
 import { DataSourceLayerModel, DEFAULT_DATA_SOURCE_ID } from '../../models/data-source.model';
 import { loadFeatureInfo } from './state/feature-info.actions';
+import { DataSourceError } from '../../models/data-source-error.model';
 
 describe('FeatureInfoService', () => {
 
@@ -173,6 +174,22 @@ describe('FeatureInfoService', () => {
       const featureInfo = await firstValueFrom(service.getFeaturesForLayer$([ 1, 2 ], dataSourceLayer.id));
       expect(featureInfo?.layerId).toEqual(dataSourceLayer.id);
       expect(dataLoader.getFeatures$).toHaveBeenCalledWith(expect.objectContaining({ layerId: dataSourceLayer.id, x: 1, y: 2, filterGroups }));
+    });
+
+    test('shows the message of a DataSourceError for that layer', async () => {
+      const { dataLoader } = addSources();
+      dataLoader.getFeatures$.mockReturnValue(throwError(() => new DataSourceError('The feature service could not be reached.')));
+      const featureInfo = await firstValueFrom(service.getFeaturesForLayer$([ 1, 2 ], dataSourceLayer.id));
+      expect(featureInfo?.layerId).toEqual(dataSourceLayer.id);
+      expect(featureInfo?.features).toEqual([]);
+      expect(featureInfo?.error).toEqual('The feature service could not be reached.');
+    });
+
+    test('shows the general message for another error of a data source', async () => {
+      const { dataLoader } = addSources();
+      dataLoader.getFeatures$.mockReturnValue(throwError(() => new Error('Internal detail')));
+      const featureInfo = await firstValueFrom(service.getFeaturesForLayer$([ 1, 2 ], dataSourceLayer.id));
+      expect(featureInfo?.error).toEqual('Could not load feature info');
     });
 
   });

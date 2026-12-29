@@ -62,7 +62,12 @@
 
   @if (showCaseSensitiveInput()) {
     <div class="checkbox-margin">
-      <mat-checkbox i18n="@@core.filter.case-sensitive" formControlName="caseSensitive">Case sensitive</mat-checkbox>
+      <mat-checkbox i18n="@@core.filter.case-sensitive"
+                    formControlName="caseSensitive"
+                    [aria-describedby]="caseInsensitiveSupported() ? '' : caseSensitiveHintId">Case sensitive</mat-checkbox>
+      @if (!caseInsensitiveSupported()) {
+        <div [id]="caseSensitiveHintId" class="hint" i18n="@@core.filter.case-sensitive-only">This layer's feature service only supports case-sensitive matching.</div>
+      }
     </div>
   }
 

@@ -6,6 +6,21 @@ import { FilterTypeHelper } from './filter-type.helper';
 import { CqlSpatialFilterHelper } from './cql-spatial-filter.helper';
 import { FeaturesFilters, FeatureTypeName, LayerFeaturesFilters } from '../models/feature-filter.model';
 import { FeaturesFilterHelper } from './features-filter.helper';
+import { DateTime } from 'luxon';
+
+export interface Cql2TextFilterCapabilities {
+  /** Filters on other attributes are left out. */
+  filterableAttributes: string[];
+  /** When false, case-insensitive filters are sent case-sensitive. */
+  caseInsensitiveFilter: boolean;
+}
+
+interface CqlOptions {
+  dialect: 'ecql' | 'cql2-text';
+  /** Null when all attributes can be filtered. */
+  filterableAttributes: string[] | null;
+  caseInsensitiveFilter: boolean;
+}
 
 /**
  * What {@link CqlFilterHelper.traverseFilterGroups} builds: how to convert one filter, and how to combine several outputs.
@@ -17,27 +32,22 @@ export interface FilterGroupOutput<T> {
   combine: (outputs: T[], operator: 'AND' | 'OR') => T | null;
 }
 
+/**
+ * Turns filter groups into ECQL (for the tailormap-api and the `CQL_FILTER` of a WMS) or into CQL2 text (for an OGC API - Features
+ * service). Spatial filters are ECQL only.
+ */
 export class CqlFilterHelper {
 
-  public static INVERSE_NUMBER_CONDITIONS: Map<FilterConditionEnum, FilterConditionEnum> = new Map([
-    [ FilterConditionEnum.NUMBER_EQUALS_KEY, FilterConditionEnum.NUMBER_NOT_EQUALS_KEY ],
-    [ FilterConditionEnum.NUMBER_LARGER_THAN_KEY, FilterConditionEnum.NUMBER_SMALLER_EQUALS_THAN_KEY ],
-    [ FilterConditionEnum.NUMBER_SMALLER_THAN_KEY, FilterConditionEnum.NUMBER_LARGER_EQUALS_THAN_KEY ],
-    [ FilterConditionEnum.NUMBER_LARGER_EQUALS_THAN_KEY, FilterConditionEnum.NUMBER_SMALLER_THAN_KEY ],
-    [ FilterConditionEnum.NUMBER_SMALLER_EQUALS_THAN_KEY, FilterConditionEnum.NUMBER_LARGER_THAN_KEY ],
+  private static readonly NUMBER_OPERATORS = new Set<FilterConditionEnum>([
+    FilterConditionEnum.NUMBER_EQUALS_KEY,
+    FilterConditionEnum.NUMBER_NOT_EQUALS_KEY,
+    FilterConditionEnum.NUMBER_LARGER_THAN_KEY,
+    FilterConditionEnum.NUMBER_SMALLER_THAN_KEY,
+    FilterConditionEnum.NUMBER_LARGER_EQUALS_THAN_KEY,
+    FilterConditionEnum.NUMBER_SMALLER_EQUALS_THAN_KEY,
   ]);
 
-  /**
-   * Turns filters into CQL, see {@link CqlFilterHelper.traverseFilterGroups}.
-   * Group results are only kept when they are not empty.
-   */
-  private static CQL_OUTPUT: FilterGroupOutput<string> = {
-    convert: (filter, layerId) => CqlFilterHelper.convertFilterToQuery(filter, layerId),
-    combine: (cqlFilters, operator) => {
-      const cql = CqlFilterHelper.wrapFilters(cqlFilters, operator);
-      return cql && cql !== '()' ? cql : null;
-    },
-  };
+  private static readonly ECQL_OUTPUT = CqlFilterHelper.getOutput({ dialect: 'ecql', filterableAttributes: null, caseInsensitiveFilter: true });
 
   public static getFilters(filterGroups: FilterGroupModel[]): FeaturesFilters {
     const result: FeaturesFilters = new Map();
@@ -56,7 +66,7 @@ export class CqlFilterHelper {
   }
 
   public static getFilterForLayer(filterGroups: FilterGroupModel[], layerId: string): LayerFeaturesFilters {
-    return CqlFilterHelper.traverseFilterGroups(filterGroups, layerId, CqlFilterHelper.CQL_OUTPUT);
+    return CqlFilterHelper.traverseFilterGroups(filterGroups, layerId, CqlFilterHelper.ECQL_OUTPUT);
   }
 
   /**
@@ -76,8 +86,14 @@ export class CqlFilterHelper {
     return filters.map(f => `(${f})`).join(' AND ');
   }
 
+  /** Returns null when nothing is filtered. */
+  public static getCql2TextFilterForLayer(filterGroups: FilterGroupModel[], layerId: string, capabilities: Cql2TextFilterCapabilities): string | null {
+    const output = CqlFilterHelper.getOutput({ dialect: 'cql2-text', ...capabilities });
+    return FeaturesFilterHelper.getFilter(CqlFilterHelper.traverseFilterGroups(filterGroups.filter(g => g.layerIds.includes(layerId)), layerId, output));
+  }
+
   public static getFilterForGroup(filterGroup: FilterGroupModel, allFilterGroups: FilterGroupModel[], layerId: string): LayerFeaturesFilters {
-    return CqlFilterHelper.traverseFilterGroup(filterGroup, allFilterGroups, layerId, CqlFilterHelper.CQL_OUTPUT);
+    return CqlFilterHelper.traverseFilterGroup(filterGroup, allFilterGroups, layerId, CqlFilterHelper.ECQL_OUTPUT);
   }
 
   /**
@@ -175,133 +191,180 @@ export class CqlFilterHelper {
     return result;
   }
 
-  private static convertFilterToQuery(filter: BaseFilterModel, layerId: string): string | null {
-    if (FilterTypeHelper.isAttributeFilter(filter)) {
-      return CqlFilterHelper.convertAttributeFilterToQuery(filter, layerId);
-    }
-    if (FilterTypeHelper.isSpatialFilter(filter)) {
-      return CqlSpatialFilterHelper.convertSpatialFilterToQuery(filter, layerId);
-    }
-    return null;
+  private static getOutput(options: CqlOptions): FilterGroupOutput<string> {
+    return {
+      convert: (filter, layerId) => CqlFilterHelper.convertFilter(filter, layerId, options),
+      combine: (filters, operator) => filters.length > 1 ? `(${filters.join(` ${operator} `)})` : filters[0] ?? null,
+    };
   }
 
-  private static convertAttributeFilterToQuery(filter: AttributeFilterModel, _layerId: string): string | null {
-    if (filter.condition === FilterConditionEnum.UNIQUE_VALUES_KEY) {
-      if (filter.value.length === 0) {
-        return null;
-      }
-      const uniqueValList = filter.value.map(v => CqlFilterHelper.getExpression(v, filter.attributeType)).join(',');
-      return CqlFilterHelper.wrapFilter(`${filter.attribute}${filter.invertCondition ? ' NOT' : ''} IN (${uniqueValList})`);
+  private static convertFilter(filter: BaseFilterModel, layerId: string, options: CqlOptions): string | null {
+    if (FilterTypeHelper.isSpatialFilter(filter)) {
+      return options.dialect === 'ecql' ? CqlSpatialFilterHelper.convertSpatialFilterToQuery(filter, layerId) : null;
     }
+    if (!FilterTypeHelper.isAttributeFilter(filter)
+      || (options.filterableAttributes !== null && !options.filterableAttributes.includes(filter.attribute))) {
+      return null;
+    }
+    const condition = CqlFilterHelper.getCondition(filter, options);
+    if (condition === null) {
+      return null;
+    }
+    return filter.invertCondition ? `(NOT (${condition}))` : `(${condition})`;
+  }
+
+  private static getCondition(filter: AttributeFilterModel, options: CqlOptions): string | null {
+    const attribute = filter.attribute;
     if (filter.condition === FilterConditionEnum.NULL_KEY) {
-      return CqlFilterHelper.wrapFilter(`${filter.attribute} IS${filter.invertCondition ? ' NOT' : ''} NULL`);
+      return `${attribute} IS NULL`;
     }
-    if (CqlFilterHelper.isNumeric(filter.attributeType)
-      && filter.condition === FilterConditionEnum.NUMBER_BETWEEN_KEY
-      && filter.value.length > 1) {
-      return CqlFilterHelper.wrapFilter(`${filter.attribute}${filter.invertCondition ? ' NOT' : ''} BETWEEN ${filter.value[0]} AND ${filter.value[1]}`);
+    if (filter.condition === FilterConditionEnum.UNIQUE_VALUES_KEY) {
+      const literals = filter.value.map(value => CqlFilterHelper.getLiteral(value, filter.attributeType, options));
+      return literals.length === 0 || literals.includes(null) ? null : `${attribute} IN (${literals.join(', ')})`;
     }
     if (CqlFilterHelper.isNumeric(filter.attributeType)) {
-      return CqlFilterHelper.wrapFilter(CqlFilterHelper.getQueryForNumber(filter));
+      return CqlFilterHelper.getNumberCondition(filter, attribute);
     }
     if (filter.attributeType === AttributeType.STRING) {
-      if (filter.value.length === 0) {
-        return null;
-      }
-      return CqlFilterHelper.wrapFilter(CqlFilterHelper.getQueryForString(filter));
+      return CqlFilterHelper.getStringCondition(filter, attribute, options);
     }
     if (CqlFilterHelper.isDate(filter.attributeType)) {
-      const cql = CqlFilterHelper.getQueryForDate(filter);
-      return cql ? CqlFilterHelper.wrapFilter(cql) : null;
+      return CqlFilterHelper.getDateCondition(filter, attribute, options);
     }
     if (filter.attributeType === AttributeType.BOOLEAN) {
-      const isTrue = filter.condition === FilterConditionEnum.BOOLEAN_TRUE_KEY ||
-        (filter.condition === FilterConditionEnum.BOOLEAN_FALSE_KEY && filter.invertCondition);
-      return CqlFilterHelper.wrapFilter(`${filter.attribute} = ${isTrue ? 'true' : 'false'}`);
+      if (filter.condition === FilterConditionEnum.BOOLEAN_TRUE_KEY) {
+        return `${attribute} = TRUE`;
+      }
+      return filter.condition === FilterConditionEnum.BOOLEAN_FALSE_KEY ? `${attribute} = FALSE` : null;
     }
     return null;
   }
 
-  private static wrapFilter(cql: string) {
-    return `(${cql})`;
+  private static getNumberCondition(filter: AttributeFilterModel, attribute: string): string | null {
+    const from = CqlFilterHelper.getNumberLiteral(filter.value[0]);
+    if (from === null) {
+      return null;
+    }
+    if (filter.condition === FilterConditionEnum.NUMBER_BETWEEN_KEY) {
+      const until = CqlFilterHelper.getNumberLiteral(filter.value[1]);
+      return until === null ? null : `${attribute} BETWEEN ${from} AND ${until}`;
+    }
+    return CqlFilterHelper.NUMBER_OPERATORS.has(filter.condition) ? `${attribute} ${filter.condition} ${from}` : null;
   }
 
-  public static wrapFilters(cqlFilters: string[], operator: 'AND' | 'OR') {
-    if (cqlFilters.length === 0) {
-      return '';
+  /**
+   * Compares with whole days in UTC, unless the value has a time part: `ON` and `BETWEEN` include the days, `AFTER` and `BEFORE` exclude
+   * the day. Doesn't use the ECQL temporal operators, because the tailormap-api doesn't apply them correctly for a WFS feature source.
+   */
+  private static getDateCondition(filter: AttributeFilterModel, attribute: string, options: CqlOptions): string | null {
+    const start = CqlFilterHelper.getDateLiteral(filter.value[0], filter.attributeType, true, options);
+    const end = CqlFilterHelper.getDateLiteral(
+      filter.condition === FilterConditionEnum.DATE_BETWEEN_KEY ? filter.value[1] : filter.value[0],
+      filter.attributeType,
+      false,
+      options,
+    );
+    if (start === null || end === null) {
+      return null;
     }
-    return cqlFilters.length === 1
-      ? cqlFilters[0]
-      : CqlFilterHelper.wrapFilter(cqlFilters.join(` ${operator} `));
+    switch (filter.condition) {
+      case FilterConditionEnum.DATE_ON_KEY:
+      case FilterConditionEnum.DATE_BETWEEN_KEY:
+        return `${attribute} >= ${start} AND ${attribute} <= ${end}`;
+      case FilterConditionEnum.DATE_AFTER_KEY:
+        return `${attribute} > ${end}`;
+      case FilterConditionEnum.DATE_BEFORE_KEY:
+        return `${attribute} < ${start}`;
+      default:
+        return null;
+    }
   }
 
-  private static getQueryForString(filter: AttributeFilterModel) {
-    const query: string[] = [filter.attribute];
-    const value = filter.value[0];
-    if (filter.invertCondition) {
-      query.push('NOT');
+  /**
+   * Null when the value isn't a date. ECQL always uses a timestamp, because GeoTools doesn't match a `date` attribute with a date literal.
+   * `isStart` selects the start or the end of the day for a value without a time part.
+   */
+  private static getDateLiteral(value: string | undefined, attributeType: AttributeType, isStart: boolean, options: CqlOptions): string | null {
+    if (options.dialect === 'cql2-text' && attributeType === AttributeType.DATE) {
+      const day = (value ?? '').split('T')[0];
+      return CqlFilterHelper.isIsoDate(day) ? `DATE('${day}')` : null;
     }
-    query.push(filter.caseSensitive ? 'LIKE' : 'ILIKE');
-    if (filter.condition === FilterConditionEnum.STRING_EQUALS_KEY) {
-      query.push(CqlFilterHelper.getExpression(`${value}`, AttributeType.STRING));
-    }
-    if (filter.condition === FilterConditionEnum.STRING_LIKE_KEY) {
-      query.push(CqlFilterHelper.getExpression(`%${value}%`, AttributeType.STRING));
-    }
-    if (filter.condition === FilterConditionEnum.STRING_STARTS_WITH_KEY) {
-      query.push(CqlFilterHelper.getExpression(`${value}%`, AttributeType.STRING));
-    }
-    if (filter.condition === FilterConditionEnum.STRING_ENDS_WITH_KEY) {
-      query.push(CqlFilterHelper.getExpression(`%${value}`, AttributeType.STRING));
-    }
-    return `${query.join(' ')}`;
+    const timestamp = CqlFilterHelper.getUtcTimestamp(value, isStart);
+    return timestamp === null || options.dialect === 'ecql' ? timestamp : `TIMESTAMP('${timestamp}')`;
   }
 
-  private static getQueryForDate(filter: AttributeFilterModel) {
-    const query: string[] = [filter.attribute];
-    const isTimestampOnDate = filter.condition === FilterConditionEnum.DATE_ON_KEY;
-    if ((filter.condition === FilterConditionEnum.DATE_BETWEEN_KEY && filter.value.length > 1) || isTimestampOnDate) {
-      const dateFrom = filter.value[0];
-      const dateUntil = isTimestampOnDate ? filter.value[0] : filter.value[1];
-      if (filter.invertCondition) {
-        query.push('NOT');
-      }
-      query.push('BETWEEN');
-      query.push(`${CqlFilterHelper.addTimePartToDate(dateFrom, true)} AND ${CqlFilterHelper.addTimePartToDate(dateUntil, false)}`);
-      return `${query.join(' ')}`;
-    }
-    const cond = filter.condition === FilterConditionEnum.DATE_ON_KEY
-      ? (filter.invertCondition ? '!=' : '=')
-      : (filter.condition === 'AFTER' || filter.invertCondition) ? 'AFTER' : 'BEFORE';
-    query.push(cond);
-    const value = CqlFilterHelper.addTimePartToDate(filter.value[0], cond !== 'AFTER');
-    query.push(value);
-    return query.join(' ');
+  private static isIsoDate(value: string): boolean {
+    return DateTime.fromFormat(value, 'yyyy-MM-dd').isValid;
   }
 
-  private static addTimePartToDate(filterValue: string, isStart: boolean): string {
-    if (filterValue.includes('T')) {
-      const hasTimezoneOffset = /[+-]\d{2}(:?\d{2})?$/.test(filterValue);
-      return (filterValue.endsWith('Z') || hasTimezoneOffset) ? filterValue : `${filterValue}Z`;
+  /** Null when the value isn't a date. A value with a time part but without an offset is taken as UTC. */
+  private static getUtcTimestamp(value: string | undefined, isStart: boolean): string | null {
+    const text = value ?? '';
+    const dateTime = DateTime.fromISO(text, { zone: 'utc' });
+    if (!dateTime.isValid || !CqlFilterHelper.isIsoDate(text.split('T')[0])) {
+      return null;
     }
-    return isStart ? `${filterValue}T00:00:00.000Z` : `${filterValue}T23:59:59.999Z`;
+    if (!text.includes('T')) {
+      return `${text}${isStart ? 'T00:00:00.000Z' : 'T23:59:59.999Z'}`;
+    }
+    return dateTime.toISO({ suppressMilliseconds: true });
   }
 
-  private static getQueryForNumber(filter: AttributeFilterModel) {
-    if (filter.invertCondition && CqlFilterHelper.INVERSE_NUMBER_CONDITIONS.get(filter.condition)) {
-      return `${filter.attribute} ${CqlFilterHelper.INVERSE_NUMBER_CONDITIONS.get(filter.condition)} ${filter.value[0]}`;
+  /**
+   * Uses `=` for equals, because some CQL2 services (such as PDOK) reject a `LIKE` pattern without a wildcard. ECQL uses `ILIKE` for a
+   * case-insensitive equals, so there `%` and `_` in the value are wildcards.
+   */
+  private static getStringCondition(filter: AttributeFilterModel, attribute: string, options: CqlOptions): string | null {
+    if (filter.value.length === 0) {
+      return null;
     }
-    return `${filter.attribute} ${filter.condition} ${filter.value[0]}`;
+    const operator = filter.condition === FilterConditionEnum.STRING_EQUALS_KEY ? '=' : 'LIKE';
+    const pattern = operator === '=' ? filter.value[0] : CqlFilterHelper.getLikePattern(filter.condition, filter.value[0]);
+    if (pattern === null) {
+      return null;
+    }
+    const literal = CqlFilterHelper.getStringLiteral(pattern);
+    if (filter.caseSensitive || !options.caseInsensitiveFilter) {
+      return `${attribute} ${operator} ${literal}`;
+    }
+    return options.dialect === 'ecql' ? `${attribute} ILIKE ${literal}` : `CASEI(${attribute}) ${operator} CASEI(${literal})`;
   }
 
-  public static getExpression(value: string | number | boolean, attributeType: AttributeType): string {
-    if (attributeType === AttributeType.STRING || CqlFilterHelper.isDate(attributeType)) {
-      if (typeof value === 'string') {
-        value = value.replace(/'/g, '\'\'');
-      }
-      return `'${value}'`;
+  private static getLikePattern(condition: FilterConditionEnum, value: string): string | null {
+    switch (condition) {
+      case FilterConditionEnum.STRING_LIKE_KEY: return `%${value}%`;
+      case FilterConditionEnum.STRING_STARTS_WITH_KEY: return `${value}%`;
+      case FilterConditionEnum.STRING_ENDS_WITH_KEY: return `%${value}`;
+      default: return null;
     }
-    return `${value}`;
+  }
+
+  private static getLiteral(value: string, attributeType: AttributeType, options: CqlOptions): string | null {
+    if (CqlFilterHelper.isNumeric(attributeType)) {
+      return CqlFilterHelper.getNumberLiteral(value);
+    }
+    if (attributeType === AttributeType.BOOLEAN) {
+      return value.toLowerCase() === 'true' ? 'TRUE' : 'FALSE';
+    }
+    if (CqlFilterHelper.isDate(attributeType)) {
+      return CqlFilterHelper.getDateLiteral(value, attributeType, true, options);
+    }
+    return CqlFilterHelper.getStringLiteral(value);
+  }
+
+  private static getNumberLiteral(value: string | undefined): string | null {
+    const number = CqlFilterHelper.parseNumber(value);
+    return number === null ? null : `${number}`;
+  }
+
+  public static parseNumber(value: string | undefined): number | null {
+    const text = (value ?? '').trim();
+    const number = Number(text);
+    return text !== '' && Number.isFinite(number) ? number : null;
+  }
+
+  private static getStringLiteral(value: string): string {
+    return `'${value.replaceAll('\'', '\'\'')}'`;
   }
 
   public static isNumeric(attributeType: AttributeType) {

@@ -1,9 +1,11 @@
 import { describe, test, expect, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideStore, Store } from '@ngrx/store';
-import { FeatureTypeModel, getFeatureSource, getFeatureType, TailormapAdminApiV1Service } from '@tailormap-admin/admin-api';
+import {
+  FeatureSourceProtocolEnum, FeatureTypeModel, getFeatureSource, getFeatureType, getFeatureTypeSummary, getGeoServiceLayer, TailormapAdminApiV1Service,
+} from '@tailormap-admin/admin-api';
 import { LoadingStateEnum } from '@tailormap-viewer/shared';
-import { throwError } from 'rxjs';
+import { firstValueFrom, throwError } from 'rxjs';
 import { FeatureSourceService } from './feature-source.service';
 import { CatalogService } from './catalog.service';
 import { AdminSnackbarService } from '../../shared/services/admin-snackbar.service';
@@ -11,6 +13,8 @@ import { AdminSseService } from '../../shared/services/admin-sse.service';
 import { catalogReducer } from '../state/catalog.reducer';
 import { catalogStateKey, CatalogState, initialCatalogState } from '../state/catalog.state';
 import { loadDraftFeatureSourceSuccess, updateFeatureType } from '../state/catalog.actions';
+import { CatalogExtendedTypeEnum } from '../models/catalog-extended.model';
+import { ExtendedGeoServiceLayerModel } from '../models/extended-geo-service-layer.model';
 
 const setup = (catalogState: Partial<CatalogState>, adminApiService: Partial<TailormapAdminApiV1Service> = {}, useRealCatalogService = false) => {
   const loadDraftFeatureSource = vi.fn();
@@ -110,6 +114,43 @@ describe('FeatureSourceService', () => {
     expect(getFeatureSource$).toHaveBeenCalledTimes(1);
     expect(emitted).toEqual([null]);
     subscription.unsubscribe();
+  });
+
+  test.each([
+    { protocol: FeatureSourceProtocolEnum.OGC_API_FEATURES, expected: [ 'known', 'unknown' ] },
+    { protocol: FeatureSourceProtocolEnum.WFS, expected: ['known'] },
+  ])('getGeoServiceLayersUsingFeatureSource$ gives the layers $expected for a $protocol source', async ({ protocol, expected }) => {
+    const getLayer = (id: string, featureSourceId: number, featureTypeName: string): ExtendedGeoServiceLayerModel => ({
+      ...getGeoServiceLayer({ id }),
+      type: CatalogExtendedTypeEnum.SERVICE_LAYER_TYPE,
+      originalId: id,
+      layerTitle: id,
+      catalogNodeId: '',
+      serviceId: 's1',
+      layerSettings: { featureType: { featureSourceId, featureTypeName } },
+    });
+    const { service } = setup({
+      featureSources: [{
+        ...getFeatureSource({ id: '1', protocol }),
+        type: CatalogExtendedTypeEnum.FEATURE_SOURCE_TYPE,
+        catalogNodeId: '',
+        featureTypesIds: [],
+        featureTypeOriginalIds: [],
+      }],
+      // An OGC API - Features source has no feature types
+      featureTypes: protocol === FeatureSourceProtocolEnum.OGC_API_FEATURES ? [] : [{
+        ...getFeatureTypeSummary({ name: 'ft_1' }),
+        id: '1_ft_1',
+        originalId: 'ft_1',
+        type: CatalogExtendedTypeEnum.FEATURE_TYPE_TYPE,
+        catalogNodeId: '',
+        featureSourceId: '1',
+        featureSourceProtocol: protocol,
+      }],
+      geoServiceLayers: [ getLayer('known', 1, 'ft_1'), getLayer('unknown', 1, 'ft_2'), getLayer('other-source', 2, 'ft_1') ],
+    });
+    const layers = await firstValueFrom(service.getGeoServiceLayersUsingFeatureSource$('1'));
+    expect(layers.map(l => l.id)).toEqual(expected);
   });
 
 });

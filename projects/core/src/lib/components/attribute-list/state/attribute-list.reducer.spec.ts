@@ -283,9 +283,10 @@ describe('AttributeListReducer', () => {
       expect(result.data[0].loadedPageIndex).toBe(3);
     });
 
-    test('uses loaded columns only when data has no existing columns', () => {
-      const existingColumns = [createColumn({ id: 'col-existing' })];
-      const loadedColumns = [createColumn({ id: 'col-loaded' })];
+    test('keeps the existing columns and adds loaded columns that are new', () => {
+      const existingColumns = [ createColumn({ id: 'col-2', visible: false }), createColumn({ id: 'col-1' }) ];
+      const newColumn = createColumn({ id: 'col-3' });
+      const loadedColumns = [ createColumn({ id: 'col-1' }), createColumn({ id: 'col-2' }), newColumn ];
       const state = createState({
         tabs: [createTab({ id: 'tab-1' })],
         data: [createData({ id: 'data-1', tabId: 'tab-1', columns: existingColumns })],
@@ -294,7 +295,7 @@ describe('AttributeListReducer', () => {
         tabId: 'tab-1',
         data: { id: 'data-1', success: true, totalCount: 0, columns: loadedColumns, rows: [], pageSize: 10 },
       }));
-      expect(result.data[0].columns).toEqual(existingColumns);
+      expect(result.data[0].columns).toEqual([ ...existingColumns, newColumn ]);
     });
 
     test('sets loaded columns when data has no existing columns', () => {
