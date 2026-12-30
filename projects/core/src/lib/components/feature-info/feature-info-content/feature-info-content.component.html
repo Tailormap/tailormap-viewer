@@ -6,7 +6,7 @@
     <div class="feature-info" [class.attributes-collapsed]="attributesCollapsed()">
       <div class="feature-info-wrapper">
         @if (description(); as description) {
-          <div class="row">
+          <div class="row description">
             <tm-feature-info-template-renderer [template]="description" [feature]="feature"></tm-feature-info-template-renderer>
           </div>
           <button type="button" class="toggle" [attr.aria-expanded]="!attributesCollapsed()" (click)="toggleAttributes()">
