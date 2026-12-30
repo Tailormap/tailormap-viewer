@@ -56,9 +56,11 @@ export class FeatureInfoContentComponent {
   public editFeature = output<void>();
 
   public description = computed(() => this.selectedLayer()?.template?.trim() || null);
-  /** The choices of the user by layer id. A layer without a choice starts as configured. */
+
+  // The choices of the user by layer id. A layer without a choice starts as configured.
   private attributesCollapsedChoices = signal<ReadonlyMap<string, boolean>>(new Map());
-  /** Never true without a description, because the panel would be empty. */
+
+  // Never true without a description, because the panel would be empty.
   public attributesCollapsed = computed(() => {
     const layer = this.selectedLayer();
     if (!layer || !this.description()) {
@@ -71,8 +73,6 @@ export class FeatureInfoContentComponent {
   public attachmentsToggleIcon = computed(() => this.attachmentsCollapsed() ? 'chevron_bottom' : 'chevron_top');
 
   constructor() {
-    // This component can outlive the closed panel. The choices are cleared on opening instead of closing, so the list
-    // doesn't change during the closing animation.
     effect(() => {
       if (this.panelOpen()) {
         this.attributesCollapsedChoices.set(new Map());
