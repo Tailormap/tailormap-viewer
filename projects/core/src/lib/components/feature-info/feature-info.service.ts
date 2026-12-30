@@ -211,6 +211,7 @@ export class FeatureInfoService {
       columnMetadata: (response.columnMetadata || []).map(metadata => ({ ...metadata, layerId })),
       attachmentMetadata: (response.attachmentMetadata || []).map(metadata => ({ ...metadata, layerId })),
       template: response.template,
+      attributesCollapsed: response.attributesCollapsed,
       layerId,
     };
   }

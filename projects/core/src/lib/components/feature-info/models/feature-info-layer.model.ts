@@ -8,4 +8,5 @@ export interface FeatureInfoLayerModel {
   totalCount?: number;
   selectedFeatureId?: string;
   template?: string | null;
+  attributesCollapsed?: boolean;
 }

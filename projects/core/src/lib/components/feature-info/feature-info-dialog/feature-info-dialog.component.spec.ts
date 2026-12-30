@@ -45,8 +45,14 @@ const getLayer = (overrides?: Partial<FeatureInfoLayerModel>): FeatureInfoLayerM
   return { id: '1', title: 'test', loading: LoadingStateEnum.LOADED, ...overrides };
 };
 
-const setup = async (withState = false, layer = getLayer(), feature = getFeatureInfo()) => {
-  const mockMobileLayoutService = { isMobileLayoutEnabled$: of(false) };
+interface StateOptions {
+  layer?: FeatureInfoLayerModel;
+  feature?: FeatureInfoModel;
+  mobile?: boolean;
+}
+
+const setup = async (withState = false, { layer = getLayer(), feature = getFeatureInfo(), mobile = false }: StateOptions = {}) => {
+  const mockMobileLayoutService = { isMobileLayoutEnabled$: of(mobile) };
   const mockFeatureSelectionBookmarkService = { getFidSelectionUrl$: () => of(null) };
   return await render(FeatureInfoDialogComponent, {
     imports: [
@@ -132,7 +138,7 @@ describe('FeatureInfoDialogComponent', () => {
   });
 
   test('shows the attributes below a description and toggles them with the keyboard', async () => {
-    await setup(true, getLayer({ template: 'Some description' }));
+    await setup(true, { layer: getLayer({ template: 'Some description' }) });
     expect(await screen.findByText('Some description')).toBeVisible();
     const toggle = screen.getByRole('button', { name: 'Attributes' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -159,10 +165,12 @@ describe('FeatureInfoDialogComponent', () => {
       fileName: 'photo.jpg',
       mimeType: 'image/jpeg',
     };
-    await setup(true, getLayer(), {
-      ...getFeatureInfo(),
-      attachmentCount: 1,
-      sortedAttachmentsByAttribute: [{ attributeName: 'photos', attachments: [attachment] }],
+    await setup(true, {
+      feature: {
+        ...getFeatureInfo(),
+        attachmentCount: 1,
+        sortedAttachmentsByAttribute: [{ attributeName: 'photos', attachments: [attachment] }],
+      },
     });
     const toggle = await screen.findByRole('button', { name: /^Attachments\s\(1\)$/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -182,6 +190,73 @@ describe('FeatureInfoDialogComponent', () => {
     await setup(true);
     expect(await screen.findByText('another test')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Attributes' })).not.toBeInTheDocument();
+  });
+
+  test.each([ false, true ])('starts with collapsed attributes when configured (mobile layout: %s)', async mobile => {
+    await setup(true, { layer: getLayer({ template: 'Some description', attributesCollapsed: true }), mobile });
+    expect(await screen.findByText('Some description')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Attributes' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('another test')).not.toBeVisible();
+  });
+
+  test.each([ undefined, null, ' \n' ])('shows the attributes when they start collapsed but there is no description (%j)', async template => {
+    await setup(true, { layer: getLayer({ template, attributesCollapsed: true }) });
+    expect(await screen.findByText('another test')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Attributes' })).not.toBeInTheDocument();
+  });
+
+  test('keeps the choice of the user for the next feature', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await setup(true, { layer: getLayer({ template: 'Some description', attributesCollapsed: true }) });
+    await userEvent.click(await screen.findByRole('button', { name: 'Attributes' }));
+    expect(screen.getByText('another test')).toBeVisible();
+
+    const store = TestBed.inject(MockStore);
+    store.overrideSelector(selectCurrentlySelectedFeature, getFeatureInfo(true));
+    store.refreshState();
+    expect(await screen.findByText('another test updated')).toBeVisible();
+  });
+
+  test('starts each layer as configured and keeps the choice of the user per layer', async () => {
+    const collapsedLayer = getLayer({ id: '1', template: 'First description', attributesCollapsed: true });
+    const expandedLayer = getLayer({ id: '2', template: 'Second description', attributesCollapsed: false });
+    await setup(true, { layer: collapsedLayer });
+    const store = TestBed.inject(MockStore);
+    const selectLayer = async (layer: FeatureInfoLayerModel) => {
+      store.overrideSelector(selectSelectedFeatureInfoLayer, layer);
+      store.refreshState();
+      await screen.findByText(layer.template ?? '');
+      return screen.getByRole('button', { name: 'Attributes' });
+    };
+
+    let toggle = await selectLayer(collapsedLayer);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    toggle = await selectLayer(expandedLayer);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    expect(await selectLayer(collapsedLayer)).toHaveAttribute('aria-expanded', 'true');
+    expect(await selectLayer(expandedLayer)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('starts as configured again after closing and reopening the panel', async () => {
+    const { detectChanges } = await setup(true, { layer: getLayer({ template: 'Some description', attributesCollapsed: true }) });
+    const store = TestBed.inject(MockStore);
+    await userEvent.click(await screen.findByRole('button', { name: 'Attributes' }));
+    expect(screen.getByRole('button', { name: 'Attributes' })).toHaveAttribute('aria-expanded', 'true');
+
+    store.overrideSelector(selectFeatureInfoDialogVisible, false);
+    store.refreshState();
+    detectChanges();
+    expect(screen.queryByRole('button', { name: 'Attributes' })).not.toBeInTheDocument();
+
+    store.overrideSelector(selectFeatureInfoDialogVisible, true);
+    store.refreshState();
+    expect(await screen.findByRole('button', { name: 'Attributes' })).toHaveAttribute('aria-expanded', 'false');
   });
 
 });

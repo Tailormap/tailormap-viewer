@@ -23,12 +23,15 @@ describe('FeatureInfoReducer', () => {
       features: [{ ...getFeatureModel(), layerId: '1' }],
       columnMetadata: [{ ...getColumnMetadataModel(), layerId: '1' }],
       attachmentMetadata: [],
+      template: 'Description',
+      attributesCollapsed: true,
       layerId: '1',
     };
     const action = FeatureInfoActions.featureInfoLoaded({ featureInfo });
     const updatedState = featureInfoReducer(state, action);
     expect(updatedState.features).toEqual(featureInfo.features);
     expect(updatedState.columnMetadata).toEqual(featureInfo.columnMetadata);
+    expect(updatedState.layers[0]).toEqual(expect.objectContaining({ template: 'Description', attributesCollapsed: true }));
   });
 
   test('handles HideFeatureInfoDialog', () => {

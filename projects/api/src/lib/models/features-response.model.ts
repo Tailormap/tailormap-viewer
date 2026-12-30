@@ -7,6 +7,8 @@ export interface FeaturesResponseModel {
   columnMetadata: ColumnMetadataModel[];
   attachmentMetadata?: AttachmentAttributeModel[];
   template: string | null;
+  /** Whether the attributes below the template start collapsed; not set by older APIs and most extensions. */
+  attributesCollapsed?: boolean;
   total: number | null;
   page: number | null;
   pageSize: number | null;

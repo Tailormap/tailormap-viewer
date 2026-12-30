@@ -1,6 +1,11 @@
 @defer {
   <tm-markdown-editor [content]="templateContent()"
                       [uploadService$]="uploadImage$"
-                      (contentChanged)="templateChanged($event)"
+                      (contentChanged)="updateTemplate({ template: $event })"
                       [templatePicklistConfig]="templatePicklistConfig()"></tm-markdown-editor>
 }
+<mat-checkbox color="primary"
+              [checked]="attributesCollapsed()"
+              [disabled]="!hasTemplate()"
+              (change)="updateTemplate({ attributesCollapsed: $event.checked })"
+              i18n="@@admin-core.catalog.feature-info-attributes-collapsed">Collapse the attribute list in feature info by default</mat-checkbox>

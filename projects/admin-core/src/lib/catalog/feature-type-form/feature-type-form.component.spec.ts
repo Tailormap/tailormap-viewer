@@ -2,6 +2,7 @@ import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { provideEnvironmentInitializer } from '@angular/core';
+import { DeferBlockBehavior } from '@angular/core/testing';
 import { FeatureTypeFormComponent } from './feature-type-form.component';
 import { of } from 'rxjs';
 import {
@@ -58,6 +59,7 @@ const setup = async (
     initialState: { [catalogStateKey]: { ...initialCatalogState, featureSources, draftFeatureSource } },
   });
   const { fixture } = await render(FeatureTypeFormComponent, {
+    deferBlockBehavior: DeferBlockBehavior.Playthrough,
     imports: [],
     inputs: {
       featureType: featureTypeModel,
@@ -151,6 +153,77 @@ describe('FeatureTypeFormComponent', () => {
     settingsService.updateSettings({ hideAttributes: ['a'] });
     expect(await screen.findByRole('button', { name: 'Save' })).toBeEnabled();
     expect(settingsService.validationErrors()).toEqual([]);
+  });
+
+  describe('option to start with collapsed attributes', () => {
+
+    const template = { template: 'Some description', markupLanguage: 'markdown', templateLanguage: 'simple' };
+
+    const setupTemplate = async (settings: FeatureTypeSettingsModel) => {
+      // The visual editor does not run in jsdom
+      vi.spyOn(window.localStorage, 'getItem').mockReturnValue('source');
+      const result = await setup(undefined, settings, ['template']);
+      const checkbox = await screen.findByRole('checkbox', { name: 'Collapse the attribute list in feature info by default' });
+      const editor = await screen.findByRole('textbox');
+      const save = async () => await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      return { ...result, checkbox, editor, save };
+    };
+
+    test('is off by default and saved with the template', async () => {
+      const { checkbox, save, featureSourceService } = await setupTemplate({ template });
+      expect(checkbox).toBeEnabled();
+      expect(checkbox).not.toBeChecked();
+      await userEvent.click(checkbox);
+      expect(checkbox).toBeChecked();
+      await save();
+      expect(featureSourceService.updateFeatureType$).toHaveBeenCalledWith('1_ft_1', {
+        settings: { template: { ...template, attributesCollapsed: true } },
+      });
+    });
+
+    test('shows the saved value and can be turned off', async () => {
+      const { checkbox, save, featureSourceService } = await setupTemplate({ template: { ...template, attributesCollapsed: true } });
+      expect(checkbox).toBeChecked();
+      await userEvent.click(checkbox);
+      await save();
+      expect(featureSourceService.updateFeatureType$).toHaveBeenCalledWith('1_ft_1', {
+        settings: { template: { ...template, attributesCollapsed: false } },
+      });
+    });
+
+    test('is disabled while there is no template', async () => {
+      const { checkbox, editor } = await setupTemplate({});
+      expect(checkbox).toBeDisabled();
+      await userEvent.type(editor, 'Text');
+      await vi.waitFor(() => expect(checkbox).toBeEnabled());
+    });
+
+    test('is kept when changing or clearing the template text', async () => {
+      const { checkbox, editor, save, featureSourceService } = await setupTemplate({ template: { ...template, attributesCollapsed: true } });
+      await userEvent.clear(editor);
+      await vi.waitFor(() => expect(checkbox).toBeDisabled());
+      expect(checkbox).toBeChecked();
+      expect(screen.getByRole('button', { name: /Feature info template/ })).toHaveTextContent('Not set');
+      await userEvent.type(editor, 'Changed');
+      await vi.waitFor(() => expect(checkbox).toBeEnabled());
+      expect(checkbox).toBeChecked();
+      await save();
+      expect(featureSourceService.updateFeatureType$).toHaveBeenCalledWith('1_ft_1', {
+        settings: { template: { ...template, template: 'Changed', attributesCollapsed: true } },
+      });
+    });
+
+    test('keeps changed template text', async () => {
+      const { checkbox, editor, save, featureSourceService } = await setupTemplate({ template });
+      await userEvent.type(editor, ' changed');
+      await userEvent.click(checkbox);
+      expect(editor).toHaveValue('Some description changed');
+      await save();
+      expect(featureSourceService.updateFeatureType$).toHaveBeenCalledWith('1_ft_1', {
+        settings: { template: { ...template, template: 'Some description changed', attributesCollapsed: true } },
+      });
+    });
+
   });
 
 });

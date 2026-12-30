@@ -36,6 +36,7 @@ const onFeatureInfoLoaded = (
       totalCount: payload.featureInfo.features.length,
       error: payload.featureInfo.error,
       template: payload.featureInfo.template,
+      attributesCollapsed: payload.featureInfo.attributesCollapsed,
       selectedFeatureId: payload.featureInfo.features.length > 0
         ? payload.featureInfo.features[0].__fid
         : undefined,

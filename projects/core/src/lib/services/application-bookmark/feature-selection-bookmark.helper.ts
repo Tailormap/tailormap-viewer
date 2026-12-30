@@ -109,6 +109,7 @@ export class FeatureSelectionBookmarkHelper {
       columnMetadata: (response.columnMetadata || []).map(cm => ({ ...cm, layerId })),
       attachmentMetadata: (response.attachmentMetadata || []).map(am => ({ ...am, layerId })),
       template: response.template || null,
+      attributesCollapsed: response.attributesCollapsed,
       layerId,
     };
   }
