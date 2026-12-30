@@ -55,9 +55,9 @@ export class FeatureInfoContentComponent {
   public editFeature = output<void>();
 
   public attributesCollapsed = signal<boolean>(false);
-  public attributesToggleIcon = computed(() => this.attributesCollapsed() ? 'chevron_top' : 'chevron_bottom');
+  public attributesToggleIcon = computed(() => this.attributesCollapsed() ? 'chevron_bottom' : 'chevron_top');
   public attachmentsCollapsed = signal<boolean>(false);
-  public attachmentsToggleIcon = computed(() => this.attachmentsCollapsed() ? 'chevron_top' : 'chevron_bottom');
+  public attachmentsToggleIcon = computed(() => this.attachmentsCollapsed() ? 'chevron_bottom' : 'chevron_top');
 
   public next() {
     if (!this.isNextButtonDisabled()) {

@@ -557,6 +557,9 @@
       <trans-unit id="core.feature-bookmark.no-layers" datatype="html">
         <source>No layers specified in Feature Selection Bookmark</source>
       </trans-unit>
+      <trans-unit id="core.feature-info.attributes" datatype="html">
+        <source>Attributes</source>
+      </trans-unit>
       <trans-unit id="core.feature-info.collapse-layer-list" datatype="html">
         <source>Collapse layer list</source>
       </trans-unit>

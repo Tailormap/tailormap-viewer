@@ -89,8 +89,6 @@ export class FeatureInfoDialogComponent {
 
   public isWideScreen = signal<boolean>(false);
   public expandedList = signal<boolean>(false);
-  public attributesCollapsed = signal<boolean>(false);
-  public attachmentsCollapsed = signal<boolean>(false);
 
   constructor() {
     this.dialogOpen$ = this.store$.select(selectFeatureInfoDialogVisible);
@@ -182,14 +180,6 @@ export class FeatureInfoDialogComponent {
 
   public getLayerListItem(layer: FeatureInfoLayerModel): FeatureInfoLayerListItemModel {
     return { ...layer, selected: false, disabled: FeatureInfoHelper.isLayerDisabled(layer) };
-  }
-
-  public toggleAttributes() {
-    this.attributesCollapsed.set(!this.attributesCollapsed());
-  }
-
-  public toggleAttachments() {
-    this.attachmentsCollapsed.set(!this.attachmentsCollapsed());
   }
 
   public editFeature() {

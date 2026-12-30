@@ -6,10 +6,13 @@
     <div class="feature-info" [class.attributes-collapsed]="attributesCollapsed() && !!layer.template">
       <div class="feature-info-wrapper">
         @if (layer.template) {
-          <div class="row template-row">
+          <div class="row">
             <tm-feature-info-template-renderer [template]="layer.template" [feature]="feature"></tm-feature-info-template-renderer>
           </div>
-          <div class="toggle attributes-toggle" (click)="toggleAttributes()"><mat-icon [svgIcon]="attributesToggleIcon()"></mat-icon></div>
+          <button type="button" class="toggle" [attr.aria-expanded]="!attributesCollapsed()" (click)="toggleAttributes()">
+            <span i18n="@@core.feature-info.attributes">Attributes</span>
+            <mat-icon [svgIcon]="attributesToggleIcon()"></mat-icon>
+          </button>
         }
         <div class="content attributes-list">
           @for (att of feature.sortedAttributes; track att) {
@@ -43,12 +46,10 @@
           }
         </div>
         @if(feature.attachmentCount > 0) {
-          <div class="toggle attachments-toggle" (click)="toggleAttachments()">
-            <div class="label">
-              <span i18n="@@core.edit.attachments">Attachments</span>&nbsp;({{feature.attachmentCount}})
-            </div>
+          <button type="button" class="toggle" [attr.aria-expanded]="!attachmentsCollapsed()" (click)="toggleAttachments()">
+            <span><span i18n="@@core.edit.attachments">Attachments</span>&nbsp;({{feature.attachmentCount}})</span>
             <mat-icon [svgIcon]="attachmentsToggleIcon()"></mat-icon>
-          </div>
+          </button>
           <div class="attachments-list" [class.attachments-collapsed]="attachmentsCollapsed()">
             @for(attachmentsForAttribute of feature.sortedAttachmentsByAttribute; track attachmentsForAttribute) {
               <div class="attachment-attribute">{{attachmentsForAttribute.attributeName}} ({{attachmentsForAttribute.attachments.length}})</div>

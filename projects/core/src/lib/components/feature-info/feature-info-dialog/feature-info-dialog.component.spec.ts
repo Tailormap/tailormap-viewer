@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
 import { FeatureInfoDialogComponent } from './feature-info-dialog.component';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { featureInfoStateKey, initialFeatureInfoState } from '../state/feature-info.state';
@@ -8,15 +9,18 @@ import {
   selectCurrentlySelectedFeature, selectFeatureInfoDialogVisible, selectFeatureInfoMetadata, selectIsNextButtonDisabled,
   selectIsPrevButtonDisabled, selectSelectedFeatureInfoLayer,
 } from '../state/feature-info.selectors';
-import { AuthenticatedUserService, getAppLayerModel, TAILORMAP_API_V1_SERVICE, TailormapApiV1MockService } from '@tailormap-viewer/api';
+import {
+  AttachmentMetadataModel, AuthenticatedUserService, getAppLayerModel, TAILORMAP_API_V1_SERVICE, TailormapApiV1MockService,
+} from '@tailormap-viewer/api';
 import { TestBed } from '@angular/core/testing';
 import { FeatureInfoModel } from '../models/feature-info.model';
+import { FeatureInfoLayerModel } from '../models/feature-info-layer.model';
 import { showNextFeatureInfoFeature, showPreviousFeatureInfoFeature } from '../state/feature-info.actions';
 import { ViewerLayoutService } from '../../../services/viewer-layout/viewer-layout.service';
 import { of } from 'rxjs';
 import {
   selectActiveFilterGroups,
-  selectAllFilterGroupsForLayerId, selectAllFiltersForAttribute, selectComponentsConfig, selectViewerLoadingState,
+  selectAllFilterGroupsForLayerId, selectAllFiltersForAttribute, selectComponentsConfig, selectViewerId, selectViewerLoadingState,
 } from '../../../state';
 import { selectIn3dView } from '../../../map/state/map.selectors';
 import { MobileLayoutService } from '../../../services/viewer-layout/mobile-layout.service';
@@ -37,7 +41,11 @@ const getFeatureInfo = (updated?: boolean): FeatureInfoModel => {
   };
 };
 
-const setup = async (withState = false) => {
+const getLayer = (overrides?: Partial<FeatureInfoLayerModel>): FeatureInfoLayerModel => {
+  return { id: '1', title: 'test', loading: LoadingStateEnum.LOADED, ...overrides };
+};
+
+const setup = async (withState = false, layer = getLayer(), feature = getFeatureInfo()) => {
   const mockMobileLayoutService = { isMobileLayoutEnabled$: of(false) };
   const mockFeatureSelectionBookmarkService = { getFidSelectionUrl$: () => of(null) };
   return await render(FeatureInfoDialogComponent, {
@@ -48,9 +56,10 @@ const setup = async (withState = false) => {
       provideMockStore({
         initialState: { [featureInfoStateKey]: { ...initialFeatureInfoState } },
         selectors: withState ? [
-          { selector: selectSelectedFeatureInfoLayer, value: { id: '1', title: 'test', loading: LoadingStateEnum.LOADED } },
-          { selector: selectCurrentlySelectedFeature, value: getFeatureInfo() },
+          { selector: selectSelectedFeatureInfoLayer, value: layer },
+          { selector: selectCurrentlySelectedFeature, value: feature },
           { selector: selectFeatureInfoDialogVisible, value: true },
+          { selector: selectViewerId, value: 'viewer' },
           { selector: selectIsPrevButtonDisabled, value: false },
           { selector: selectIsNextButtonDisabled, value: false },
           { selector: selectViewerLoadingState, value: LoadingStateEnum.LOADED },
@@ -120,6 +129,59 @@ describe('FeatureInfoDialogComponent', () => {
     store.refreshState();
     expect(await screen.findByText('another test updated')).toBeInTheDocument();
     expect((screen.getByText(/fid/)).nextSibling?.textContent?.trim()).toEqual('6');
+  });
+
+  test('shows the attributes below a description and toggles them with the keyboard', async () => {
+    await setup(true, getLayer({ template: 'Some description' }));
+    expect(await screen.findByText('Some description')).toBeVisible();
+    const toggle = screen.getByRole('button', { name: 'Attributes' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('another test')).toBeVisible();
+
+    toggle.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('another test')).not.toBeVisible();
+
+    await userEvent.keyboard(' ');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('another test')).toBeVisible();
+  });
+
+  test('toggles the attachments with the keyboard', async () => {
+    const attachment: AttachmentMetadataModel = {
+      attachmentId: 'a1',
+      attachmentSize: 1024,
+      attributeName: 'photos',
+      createdAt: '2026-01-01T12:00:00Z',
+      createdBy: 'admin',
+      description: null,
+      fileName: 'photo.jpg',
+      mimeType: 'image/jpeg',
+    };
+    await setup(true, getLayer(), {
+      ...getFeatureInfo(),
+      attachmentCount: 1,
+      sortedAttachmentsByAttribute: [{ attributeName: 'photos', attachments: [attachment] }],
+    });
+    const toggle = await screen.findByRole('button', { name: /^Attachments\s\(1\)$/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('photo.jpg')).toBeVisible();
+
+    toggle.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('photo.jpg')).not.toBeVisible();
+
+    await userEvent.keyboard(' ');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('photo.jpg')).toBeVisible();
+  });
+
+  test('shows the attributes without a toggle for a layer without a description', async () => {
+    await setup(true);
+    expect(await screen.findByText('another test')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Attributes' })).not.toBeInTheDocument();
   });
 
 });
