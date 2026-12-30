@@ -33,7 +33,7 @@ export class FeatureTypeTemplateComponent implements OnInit {
   @Input()
   public set featureTypeSettings(featureTypeSettings: FeatureTypeSettingsModel | null | undefined) {
     this._featureTypeSettings = featureTypeSettings;
-    this.templateContent.set(featureTypeSettings?.template?.template);
+    this.templateContent.set(featureTypeSettings?.template?.template ?? '');
     this.attributesCollapsed.set(featureTypeSettings?.template?.attributesCollapsed ?? false);
     this.updateAttributes();
   }
@@ -43,8 +43,8 @@ export class FeatureTypeTemplateComponent implements OnInit {
 
   public templatePicklistConfig = signal<TemplatePicklistConfig | undefined>(undefined);
 
-  public templateContent = signal<string | undefined>('');
-  public hasTemplate = computed(() => !!this.templateContent()?.trim());
+  public templateContent = signal('');
+  public hasTemplate = computed(() => !!this.templateContent().trim());
   public attributesCollapsed = signal(false);
 
   public uploadImage$ = (file: File): Observable<ImageUploadResult | null> => {
@@ -73,13 +73,12 @@ export class FeatureTypeTemplateComponent implements OnInit {
     });
   }
 
-  public updateTemplate(update: Partial<FeatureTypeTemplateModel>) {
+  public updateTemplate(template: string, attributesCollapsed: boolean) {
     this.templateUpdated.emit({
-      template: '',
-      ...this._featureTypeSettings?.template,
+      template,
       markupLanguage: 'markdown',
       templateLanguage: 'simple',
-      ...update,
+      attributesCollapsed,
     });
   }
 
