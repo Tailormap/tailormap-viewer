@@ -6,6 +6,7 @@
       </div>
       <tm-feature-info-content class="feature-info-content--mobile"
                                [selectedLayer]="selectedLayer$ | async"
+                               [panelOpen]="(dialogOpen$ | async) ?? false"
                                [currentFeature]="currentFeature()"
                                [isPrevButtonDisabled]="(isPrevButtonDisabled$ | async) ?? false"
                                [isNextButtonDisabled]="(isNextButtonDisabled$ | async) ?? false"
@@ -60,6 +61,7 @@
       }
       <tm-feature-info-content
         [selectedLayer]="selectedLayer$ | async"
+        [panelOpen]="(dialogOpen$ | async) ?? false"
         [currentFeature]="currentFeature()"
         [isPrevButtonDisabled]="(isPrevButtonDisabled$ | async) ?? false"
         [isNextButtonDisabled]="(isNextButtonDisabled$ | async) ?? false"

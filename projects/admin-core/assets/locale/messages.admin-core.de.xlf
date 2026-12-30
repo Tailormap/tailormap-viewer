@@ -1078,6 +1078,10 @@
         <source>Error while updating geo service: </source>
         <target>Fehler beim Aktualisieren des Geo-Services:</target>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.feature-info-attributes-collapsed" datatype="html">
+        <source>Collapse the attribute list in feature info by default</source>
+        <target>Attributliste in den Feature-Informationen standardmäßig einklappen</target>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.feature-source" datatype="html">
         <source>Feature Source</source>
         <target>Feature-Quelle</target>

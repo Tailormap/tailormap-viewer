@@ -2,6 +2,7 @@ import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { provideEnvironmentInitializer } from '@angular/core';
+import { DeferBlockBehavior } from '@angular/core/testing';
 import { FeatureTypeFormComponent } from './feature-type-form.component';
 import { of } from 'rxjs';
 import {
@@ -58,6 +59,7 @@ const setup = async (
     initialState: { [catalogStateKey]: { ...initialCatalogState, featureSources, draftFeatureSource } },
   });
   const { fixture } = await render(FeatureTypeFormComponent, {
+    deferBlockBehavior: DeferBlockBehavior.Playthrough,
     imports: [],
     inputs: {
       featureType: featureTypeModel,
@@ -151,6 +153,21 @@ describe('FeatureTypeFormComponent', () => {
     settingsService.updateSettings({ hideAttributes: ['a'] });
     expect(await screen.findByRole('button', { name: 'Save' })).toBeEnabled();
     expect(settingsService.validationErrors()).toEqual([]);
+  });
+
+  test('saves changes to both the template text and the option to start with collapsed attributes', async () => {
+    // The visual editor does not run in jsdom
+    vi.spyOn(window.localStorage, 'getItem').mockReturnValue('source');
+    const template = { template: 'Some', markupLanguage: 'markdown', templateLanguage: 'simple' };
+    const { featureSourceService } = await setup(undefined, { template }, ['template']);
+    const editor = await screen.findByRole('textbox');
+    await userEvent.type(editor, ' changed');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Collapse the attribute list in feature info by default' }));
+    await userEvent.type(editor, ' text');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(featureSourceService.updateFeatureType$).toHaveBeenCalledWith('1_ft_1', {
+      settings: { template: { ...template, template: 'Some changed text', attributesCollapsed: true } },
+    });
   });
 
 });

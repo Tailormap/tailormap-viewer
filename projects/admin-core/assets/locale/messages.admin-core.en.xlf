@@ -809,6 +809,9 @@
       <trans-unit id="admin-core.catalog.error-updating-service" datatype="html">
         <source>Error while updating geo service: </source>
       </trans-unit>
+      <trans-unit id="admin-core.catalog.feature-info-attributes-collapsed" datatype="html">
+        <source>Collapse the attribute list in feature info by default</source>
+      </trans-unit>
       <trans-unit id="admin-core.catalog.feature-source" datatype="html">
         <source>Feature Source</source>
       </trans-unit>

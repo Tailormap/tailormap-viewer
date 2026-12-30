@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, signal, computed, inject, output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, signal, computed, inject, output, effect } from '@angular/core';
 import { FeatureInfoLayerModel, FeatureInfoModel } from '../models';
 import { AttachmentService } from '../../../services';
 import { FeatureSelectionBookmarkService } from '../../../services/application-bookmark/feature-selection-bookmark.service';
@@ -49,15 +49,36 @@ export class FeatureInfoContentComponent {
   public isNextButtonDisabled = input<boolean>(false);
   public isEditPossible = input<boolean>(false);
   public hideEmptyValues = input<boolean>(false);
+  public panelOpen = input<boolean>(false);
 
   public showNextFeatureInfoFeature = output<void>();
   public showPreviousFeatureInfoFeature = output<void>();
   public editFeature = output<void>();
 
-  public attributesCollapsed = signal<boolean>(false);
-  public attributesToggleIcon = computed(() => this.attributesCollapsed() ? 'chevron_top' : 'chevron_bottom');
+  public description = computed(() => this.selectedLayer()?.template?.trim() || null);
+
+  // The choices of the user by layer id. A layer without a choice starts as configured.
+  private attributesCollapsedChoices = signal<ReadonlyMap<string, boolean>>(new Map());
+
+  // Never true without a description, because the panel would be empty.
+  public attributesCollapsed = computed(() => {
+    const layer = this.selectedLayer();
+    if (!layer || !this.description()) {
+      return false;
+    }
+    return this.attributesCollapsedChoices().get(layer.id) ?? layer.attributesCollapsed ?? false;
+  });
+  public attributesToggleIcon = computed(() => this.attributesCollapsed() ? 'chevron_bottom' : 'chevron_top');
   public attachmentsCollapsed = signal<boolean>(false);
-  public attachmentsToggleIcon = computed(() => this.attachmentsCollapsed() ? 'chevron_top' : 'chevron_bottom');
+  public attachmentsToggleIcon = computed(() => this.attachmentsCollapsed() ? 'chevron_bottom' : 'chevron_top');
+
+  constructor() {
+    effect(() => {
+      if (this.panelOpen()) {
+        this.attributesCollapsedChoices.set(new Map());
+      }
+    });
+  }
 
   public next() {
     if (!this.isNextButtonDisabled()) {
@@ -76,7 +97,12 @@ export class FeatureInfoContentComponent {
   }
 
   public toggleAttributes() {
-    this.attributesCollapsed.set(!this.attributesCollapsed());
+    const layerId = this.selectedLayer()?.id;
+    if (!layerId) {
+      return;
+    }
+    const collapsed = !this.attributesCollapsed();
+    this.attributesCollapsedChoices.update(choices => new Map(choices).set(layerId, collapsed));
   }
 
   public toggleAttachments() {

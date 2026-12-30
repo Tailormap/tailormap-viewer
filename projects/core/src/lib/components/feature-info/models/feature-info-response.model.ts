@@ -7,6 +7,7 @@ export interface FeatureInfoResponseModel {
   columnMetadata: FeatureInfoColumnMetadataModel[];
   attachmentMetadata: FeatureInfoAttachmentAttributeMetadata[];
   template?: string | null;
+  attributesCollapsed?: boolean;
   layerId: string;
   error?: string;
 }

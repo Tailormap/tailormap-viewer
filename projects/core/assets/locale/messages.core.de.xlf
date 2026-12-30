@@ -746,6 +746,10 @@
         <source>No layers specified in Feature Selection Bookmark</source>
         <target>Keine Layer im Feature Selection Bookmark angegeben</target>
       </trans-unit>
+      <trans-unit id="core.feature-info.attributes" datatype="html">
+        <source>Attributes</source>
+        <target>Attribute</target>
+      </trans-unit>
       <trans-unit id="core.feature-info.collapse-layer-list" datatype="html">
         <source>Collapse layer list</source>
         <target>Ebenenliste einklappen</target>

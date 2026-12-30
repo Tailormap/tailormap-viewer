@@ -7,7 +7,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  max-height: 100%;
 }
 
 tm-error-message {
@@ -15,7 +14,6 @@ tm-error-message {
 }
 
 .content {
-  min-height: 150px;
   /* The 48px touch target of the filter button on the last row sticks out a few px below the list, which would make
      the wrapper scrollable even when all attributes fit. Clip vertically only so nothing is cut off horizontally. */
   overflow-y: clip;
@@ -34,6 +32,10 @@ tm-error-message {
   padding: 10px 14px;
   word-break: normal;
   overflow-wrap: break-word;
+}
+
+.description {
+  overflow: auto;
 }
 
 .row-content {
@@ -112,33 +114,28 @@ tm-error-message {
   max-height: 200px;
 }
 
-.template-row {
-  max-height: 50%;
-  overflow: auto;
-}
-
-.attributes-toggle {
-  padding: 3px 10px;
+.toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 3px 10px 3px 14px;
+  border: 0 none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
   cursor: pointer;
 }
 
-.attributes-collapsed .template-row {
-  max-height: none;
+.toggle:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
 }
 
 .attributes-collapsed .attributes-list {
   display: none;
-}
-
-.attachments-toggle {
-  justify-content: space-between;
-  align-items: center;
-  padding: 3px 10px;
-  cursor: pointer;
-}
-
-.attachments-toggle .label {
-  font-weight: bold;
 }
 
 .attachments-collapsed {
@@ -147,7 +144,7 @@ tm-error-message {
 
 .attachments-list {
   overflow: auto;
-  padding: 10px;
+  padding: 10px 14px;
 }
 
 .attachment-row,
@@ -175,5 +172,7 @@ tm-error-message {
 }
 
 .feature-info-wrapper {
+  flex: 1 1 auto;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }

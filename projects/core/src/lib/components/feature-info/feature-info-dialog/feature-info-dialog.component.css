@@ -3,7 +3,6 @@
   right: var(--body-margin);
   top: var(--body-margin);
   bottom: auto;
-  min-height: 40vh;
   max-height: var(--max-control-height);
 }
 
@@ -58,7 +57,7 @@ tm-feature-info-layer-dropdown {
 .mobile-feature-info-dialog {
   display: flex;
   flex-direction: column;
-  max-height: 100%;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -66,12 +65,8 @@ tm-feature-info-layer-dropdown {
   flex: 0 0 auto;
 }
 
-.mobile-feature-info-dialog tm-feature-info-content {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
 tm-feature-info-content {
+  flex: 1 1 auto;
   overflow: hidden;
 }
 

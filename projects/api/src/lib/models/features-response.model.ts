@@ -7,6 +7,7 @@ export interface FeaturesResponseModel {
   columnMetadata: ColumnMetadataModel[];
   attachmentMetadata?: AttachmentAttributeModel[];
   template: string | null;
+  attributesCollapsed?: boolean;
   total: number | null;
   page: number | null;
   pageSize: number | null;

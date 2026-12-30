@@ -1,8 +1,9 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, OnInit, signal, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter, OnInit, signal, inject, computed } from '@angular/core';
 import {
   AttributeDescriptorModel, FeatureTypeSettingsModel, FeatureTypeTemplateModel } from '@tailormap-admin/admin-api';
 import { ArrayHelper, TemplatePicklistConfig, MarkdownEditorComponent } from '@tailormap-viewer/shared';
 import { AttributeTypeHelper } from '@tailormap-viewer/api';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { Observable } from 'rxjs';
 import { ImageUploadResult, AdminImageUploadService } from '../../shared/services/admin-image-upload.service';
 
@@ -13,6 +14,7 @@ import { ImageUploadResult, AdminImageUploadService } from '../../shared/service
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
         MarkdownEditorComponent,
+        MatCheckbox,
     ],
 })
 export class FeatureTypeTemplateComponent implements OnInit {
@@ -31,7 +33,8 @@ export class FeatureTypeTemplateComponent implements OnInit {
   @Input()
   public set featureTypeSettings(featureTypeSettings: FeatureTypeSettingsModel | null | undefined) {
     this._featureTypeSettings = featureTypeSettings;
-    this.templateContent.set(featureTypeSettings?.template?.template);
+    this.templateContent.set(featureTypeSettings?.template?.template ?? '');
+    this.attributesCollapsed.set(featureTypeSettings?.template?.attributesCollapsed ?? false);
     this.updateAttributes();
   }
 
@@ -40,7 +43,9 @@ export class FeatureTypeTemplateComponent implements OnInit {
 
   public templatePicklistConfig = signal<TemplatePicklistConfig | undefined>(undefined);
 
-  public templateContent = signal<string | undefined>('');
+  public templateContent = signal('');
+  public hasTemplate = computed(() => !!this.templateContent().trim());
+  public attributesCollapsed = signal(false);
 
   public uploadImage$ = (file: File): Observable<ImageUploadResult | null> => {
     return this.adminImageUploadService.uploadImage$(file);
@@ -68,11 +73,12 @@ export class FeatureTypeTemplateComponent implements OnInit {
     });
   }
 
-  public templateChanged($event: string) {
+  public updateTemplate(template: string, attributesCollapsed: boolean) {
     this.templateUpdated.emit({
-      template: $event,
+      template,
       markupLanguage: 'markdown',
       templateLanguage: 'simple',
+      attributesCollapsed,
     });
   }
 

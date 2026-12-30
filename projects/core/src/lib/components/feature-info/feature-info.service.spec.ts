@@ -178,12 +178,17 @@ describe('FeatureInfoService', () => {
   });
 
   test('maps a features response to a feature info response', () => {
-    const result = FeatureInfoService.featuresResponseToFeatureInfoResponse({ ...response, attachmentMetadata: undefined }, 'layer-1');
+    const result = FeatureInfoService.featuresResponseToFeatureInfoResponse({
+      ...response,
+      attachmentMetadata: undefined,
+      attributesCollapsed: true,
+    }, 'layer-1');
     expect(result).toEqual({
       features: response.features.map(f => ({ ...f, layerId: 'layer-1' })),
       columnMetadata: response.columnMetadata.map(m => ({ ...m, layerId: 'layer-1' })),
       attachmentMetadata: [],
       template: response.template,
+      attributesCollapsed: true,
       layerId: 'layer-1',
     });
   });

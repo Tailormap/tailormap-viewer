@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
 import { FeatureInfoDialogComponent } from './feature-info-dialog.component';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { featureInfoStateKey, initialFeatureInfoState } from '../state/feature-info.state';
@@ -11,6 +12,7 @@ import {
 import { AuthenticatedUserService, getAppLayerModel, TAILORMAP_API_V1_SERVICE, TailormapApiV1MockService } from '@tailormap-viewer/api';
 import { TestBed } from '@angular/core/testing';
 import { FeatureInfoModel } from '../models/feature-info.model';
+import { FeatureInfoLayerModel } from '../models/feature-info-layer.model';
 import { showNextFeatureInfoFeature, showPreviousFeatureInfoFeature } from '../state/feature-info.actions';
 import { ViewerLayoutService } from '../../../services/viewer-layout/viewer-layout.service';
 import { of } from 'rxjs';
@@ -37,7 +39,11 @@ const getFeatureInfo = (updated?: boolean): FeatureInfoModel => {
   };
 };
 
-const setup = async (withState = false) => {
+const getLayer = (overrides?: Partial<FeatureInfoLayerModel>): FeatureInfoLayerModel => {
+  return { id: '1', title: 'test', loading: LoadingStateEnum.LOADED, ...overrides };
+};
+
+const setup = async (withState = false, layer = getLayer()) => {
   const mockMobileLayoutService = { isMobileLayoutEnabled$: of(false) };
   const mockFeatureSelectionBookmarkService = { getFidSelectionUrl$: () => of(null) };
   return await render(FeatureInfoDialogComponent, {
@@ -48,7 +54,7 @@ const setup = async (withState = false) => {
       provideMockStore({
         initialState: { [featureInfoStateKey]: { ...initialFeatureInfoState } },
         selectors: withState ? [
-          { selector: selectSelectedFeatureInfoLayer, value: { id: '1', title: 'test', loading: LoadingStateEnum.LOADED } },
+          { selector: selectSelectedFeatureInfoLayer, value: layer },
           { selector: selectCurrentlySelectedFeature, value: getFeatureInfo() },
           { selector: selectFeatureInfoDialogVisible, value: true },
           { selector: selectIsPrevButtonDisabled, value: false },
@@ -120,6 +126,46 @@ describe('FeatureInfoDialogComponent', () => {
     store.refreshState();
     expect(await screen.findByText('another test updated')).toBeInTheDocument();
     expect((screen.getByText(/fid/)).nextSibling?.textContent?.trim()).toEqual('6');
+  });
+
+  test('shows the attributes when they start collapsed but the description is blank', async () => {
+    await setup(true, getLayer({ template: ' \n', attributesCollapsed: true }));
+    expect(await screen.findByText('another test')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Attributes' })).not.toBeInTheDocument();
+  });
+
+  test('keeps the choice of the user per layer', async () => {
+    const firstLayer = getLayer({ id: '1', template: 'First description', attributesCollapsed: true });
+    const secondLayer = getLayer({ id: '2', template: 'Second description', attributesCollapsed: true });
+    await setup(true, firstLayer);
+    const store = TestBed.inject(MockStore);
+    const selectLayer = async (layer: FeatureInfoLayerModel) => {
+      store.overrideSelector(selectSelectedFeatureInfoLayer, layer);
+      store.refreshState();
+      await screen.findByText(layer.template ?? '');
+    };
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Attributes' }));
+    await selectLayer(secondLayer);
+    expect(screen.getByText('another test')).not.toBeVisible();
+    await selectLayer(firstLayer);
+    expect(screen.getByText('another test')).toBeVisible();
+  });
+
+  test('starts with collapsed attributes when configured, also after reopening the panel', async () => {
+    const { detectChanges } = await setup(true, getLayer({ template: 'Some description', attributesCollapsed: true }));
+    const store = TestBed.inject(MockStore);
+    const toggle = await screen.findByRole('button', { name: 'Attributes' });
+    expect(screen.getByText('another test')).not.toBeVisible();
+    await userEvent.click(toggle);
+    expect(screen.getByText('another test')).toBeVisible();
+
+    store.overrideSelector(selectFeatureInfoDialogVisible, false);
+    store.refreshState();
+    detectChanges();
+    store.overrideSelector(selectFeatureInfoDialogVisible, true);
+    store.refreshState();
+    expect(await screen.findByText('another test')).not.toBeVisible();
   });
 
 });

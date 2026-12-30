@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { FeatureSelectionBookmarkHelper } from './feature-selection-bookmark.helper';
-import { FilterConditionEnum, FilterTypeEnum } from '@tailormap-viewer/api';
+import { FeaturesResponseModel, FilterConditionEnum, FilterTypeEnum } from '@tailormap-viewer/api';
 import { AttributeFilterHelper } from '@tailormap-viewer/shared';
 
 describe('FeatureSelectionBookmarkHelper', () => {
@@ -134,6 +134,20 @@ describe('FeatureSelectionBookmarkHelper', () => {
       expect(result.filters[0].condition).toBe(FilterConditionEnum.STRING_EQUALS_KEY);
     });
 
+  });
+
+  test('featuresToFeatureInfo passes on the template and whether the attributes start collapsed', () => {
+    const response: FeaturesResponseModel = {
+      features: [],
+      columnMetadata: [],
+      template: 'Description',
+      attributesCollapsed: true,
+      total: 0,
+      page: null,
+      pageSize: null,
+    };
+    expect(FeatureSelectionBookmarkHelper.featuresToFeatureInfo(response, 'layer-1'))
+      .toEqual(expect.objectContaining({ layerId: 'layer-1', template: 'Description', attributesCollapsed: true }));
   });
 
 });
