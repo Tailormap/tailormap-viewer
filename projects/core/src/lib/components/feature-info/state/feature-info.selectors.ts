@@ -34,7 +34,7 @@ export const selectFeatureInfoList = createSelector(
       }
       const columnMetadata = metadata.columnMetadata.filter(m => m.layerId === feature.layerId);
       const columnMetadataDict = new Map((columnMetadata || []).map(c => [ c.name, c ]));
-      const attributes: Array<{ label: string; attributeValue: any; key: string }> = [];
+      const attributes: Array<{ label: string; attributeValue: unknown; key: string }> = [];
       Object.keys(feature.attributes).forEach(key => {
         const attMetadata = columnMetadataDict.get(key);
         if (AttributeTypeHelper.isGeometryType(attMetadata?.type)) {

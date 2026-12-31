@@ -107,31 +107,45 @@ export class FeatureInfoContentComponent {
     SnackBarMessageComponent.open$(this.snackBar, config).subscribe();
   }
 
-  public shouldShowAttribute(att: { label: string; attributeValue: any; key: string }) {
+  public shouldShowAttribute(att: { label: string; attributeValue: unknown; key: string }) {
     if (!this.hideEmptyValues()) {
       return true;
     }
     if (att.attributeValue === null) {
       return false;
     }
-    if (typeof att.attributeValue === 'string' && (att.attributeValue as string).trim() === '') {
+    if (typeof att.attributeValue === 'string' && att.attributeValue.trim() === '') {
       return false;
     }
     return true;
   }
 
-  public toggleFilter(att: {attributeValue: any; key: string; label: string}) {
+  /**
+   * An attribute without a value gets no filter button: a filter on it would match nothing.
+   */
+  public hasFilterValue(value: unknown): boolean {
+    return value !== null && value !== undefined;
+  }
+
+  public toggleFilter(att: {attributeValue: unknown; key: string; label: string}) {
     const currentFeature = this.currentFeature();
-    const attributeValueString: string = String(att.attributeValue);
-    this.getExactFilters$(currentFeature?.layer?.id ?? '', att.key, attributeValueString)
+    const layerId = currentFeature?.layer?.id ?? '';
+    combineLatest([
+      this.getExactFilters$(layerId, att.key, att.attributeValue),
+      this.getFilterButtonDisabled$(layerId, att.key, att.attributeValue),
+    ])
       .pipe(take(1))
-      .subscribe(exactFilters => {
+      .subscribe(([ exactFilters, disabled ]) => {
+        // The button stays clickable when disabled, so it can be focused to show why.
+        if (disabled) {
+          return;
+        }
         if (exactFilters && exactFilters.length > 0) {
           for (const exactFilter of exactFilters) {
-            this.simpleAttributeFilterService.removeFilterById("ATTRIBUTE_LIST", currentFeature?.layer?.id ?? '', exactFilter);
+            this.simpleAttributeFilterService.removeFilterById("ATTRIBUTE_LIST", layerId, exactFilter);
           }
         } else {
-          this.createFilterFromFeatureInfo(currentFeature?.layer?.id ?? '', att.key, attributeValueString, att.label);
+          this.createFilterFromFeatureInfo(layerId, att.key, String(att.attributeValue), att.label);
         }
       });
   }
@@ -152,8 +166,10 @@ export class FeatureInfoContentComponent {
       });
   }
 
-  public getExactFilters$(layerId: string, attribute: string, value: string):
+  public getExactFilters$(layerId: string, attribute: string, value: unknown):
     Observable<string[] | null> {
+    // A filter stores its value as a string.
+    const filterValue = String(value);
     return combineLatest([
       this.store$.select(selectAllFiltersForAttribute(layerId, attribute)),
       this.store$.select(selectFeatureInfoMetadata),
@@ -162,14 +178,14 @@ export class FeatureInfoContentComponent {
         const columnMetadata = metadata.columnMetadata
           .find(m => m.layerId === layerId && m.name === attribute);
         const attributeType = columnMetadata?.type ?? AttributeType.STRING;
-        const equalsCondition = FeaturesFilterHelper.getEqualsCondition(attributeType, value);
+        const equalsCondition = FeaturesFilterHelper.getEqualsCondition(attributeType, filterValue);
         const attributeListFilterGroups = groups.filter(group => group.source === 'ATTRIBUTE_LIST');
 
         const exactFilters = FeaturesFilterHelper.findExactFiltersInGroups(
           attributeListFilterGroups,
           attribute,
           attributeType,
-          value,
+          filterValue,
           equalsCondition,
         );
 
@@ -179,7 +195,9 @@ export class FeatureInfoContentComponent {
 
   }
 
-  public otherFilterExistsForAttribute$(layerId: string, attribute: string, value: string): Observable<boolean> {
+  public otherFilterExistsForAttribute$(layerId: string, attribute: string, value: unknown): Observable<boolean> {
+    // A filter stores its value as a string.
+    const filterValue = String(value);
     // Find if other filters exist for this attribute in groups with source 'ATTRIBUTE_LIST'.
     return combineLatest([
       this.store$.select(selectAllFiltersForAttribute(layerId, attribute)),
@@ -189,14 +207,14 @@ export class FeatureInfoContentComponent {
         const columnMetadata = metadata.columnMetadata
           .find(m => m.layerId === layerId && m.name === attribute);
         const attributeType = columnMetadata?.type || AttributeType.STRING;
-        const equalsCondition = FeaturesFilterHelper.getEqualsCondition(attributeType, value);
+        const equalsCondition = FeaturesFilterHelper.getEqualsCondition(attributeType, filterValue);
         const attributeListGroups = groups.filter(group => group.source === 'ATTRIBUTE_LIST');
         return attributeListGroups.some(group =>
           group.filters.some(filter =>
             FilterTypeHelper.isAttributeFilter(filter) &&
             (
               filter.condition !== equalsCondition ||
-              filter.value[0] !== value
+              filter.value[0] !== filterValue
             ),
           ),
         );
@@ -204,7 +222,7 @@ export class FeatureInfoContentComponent {
     );
   }
 
-  public getFilterButtonTooltip$(layerId: string, attribute: string, value: string): Observable<string> {
+  public getFilterButtonTooltip$(layerId: string, attribute: string, value: unknown): Observable<string> {
     return combineLatest([
       this.getExactFilters$(layerId, attribute, value),
       this.otherFilterExistsForAttribute$(layerId, attribute, value),
@@ -221,7 +239,7 @@ export class FeatureInfoContentComponent {
     );
   }
 
-  public getFilterButtonDisabled$(layerId: string, attribute: string, value: string): Observable<boolean> {
+  public getFilterButtonDisabled$(layerId: string, attribute: string, value: unknown): Observable<boolean> {
     return combineLatest([
       this.otherFilterExistsForAttribute$(layerId, attribute, value),
       this.getExactFilters$(layerId, attribute, value),

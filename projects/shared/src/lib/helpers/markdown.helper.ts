@@ -67,7 +67,7 @@ export class MarkdownHelper {
     return MarkdownHelper.replaceWhitespaceInLinks(replacedTemplate);
   }
 
-  public static markdownEscape(str?: string | number | boolean | null): string | null {
+  public static markdownEscape(str?: unknown): string | null {
     // from https://github.com/mattcone/markdown-guide/blob/master/_basic-syntax/escaping-characters.md
     // \ 	backslash
     // ` 	backtick (see also escaping backticks in code)
