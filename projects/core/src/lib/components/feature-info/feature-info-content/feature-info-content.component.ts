@@ -120,9 +120,6 @@ export class FeatureInfoContentComponent {
     return true;
   }
 
-  /**
-   * An attribute without a value gets no filter button: a filter on it would match nothing.
-   */
   public hasFilterValue(value: unknown): boolean {
     return value !== null && value !== undefined;
   }
