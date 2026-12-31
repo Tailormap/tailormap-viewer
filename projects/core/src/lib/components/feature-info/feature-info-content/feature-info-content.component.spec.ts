@@ -1,9 +1,9 @@
 import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/angular';
 import { FeatureInfoContentComponent } from './feature-info-content.component';
-import { LoadingStateEnum } from '@tailormap-viewer/shared';
+import { getFilterGroup, LoadingStateEnum } from '@tailormap-viewer/shared';
 import { FeatureInfoModel } from '../models';
-import { getAppLayerModel } from '@tailormap-viewer/api';
+import { AttributeType, FilterConditionEnum, FilterTypeEnum, getAppLayerModel } from '@tailormap-viewer/api';
 import { AttachmentService } from '../../../services';
 import { of } from 'rxjs';
 import { FeatureSelectionBookmarkService } from '../../../services/application-bookmark/feature-selection-bookmark.service';
@@ -64,6 +64,38 @@ describe('FeatureInfoContentComponent', () => {
     });
     expect((await screen.findByText(/fid/)).nextSibling?.textContent?.trim()).toEqual('1');
     expect((await screen.findByText(/Property 2/)).nextSibling?.textContent?.trim()).toEqual('another test');
+  });
+
+  test('recognises its own filter on a numeric attribute', async () => {
+    const feature: FeatureInfoModel = { ...getFeatureInfo(), sortedAttributes: [{ key: 'id', attributeValue: 697, label: 'ID' }] };
+    const filterGroup = getFilterGroup([{
+      id: 'filter-1',
+      type: FilterTypeEnum.ATTRIBUTE,
+      caseSensitive: true,
+      invertCondition: false,
+      attribute: 'id',
+      attributeType: AttributeType.INTEGER,
+      condition: FilterConditionEnum.NUMBER_EQUALS_KEY,
+      value: ['697'],
+    }]);
+    await render(FeatureInfoContentComponent, {
+      providers: [
+        { provide: AttachmentService, useValue: {} },
+        { provide: FeatureSelectionBookmarkService, useValue: {} },
+        { provide: SimpleAttributeFilterService, useValue: {} },
+        provideMockStore({
+          selectors: [
+            { selector: selectFeatureInfoMetadata, value: { columnMetadata: [{ layerId: '1', name: 'id', type: AttributeType.INTEGER }], attachmentMetadata: [] } },
+            { selector: selectActiveFilterGroups, value: [filterGroup] },
+          ],
+        }),
+      ],
+      inputs: {
+        selectedLayer: { id: '1', title: 'Layer1', loading: LoadingStateEnum.LOADED },
+        currentFeature: feature,
+      },
+    });
+    expect(await screen.findByRole('button', { name: 'Remove filter for 697' })).toBeEnabled();
   });
 
 });
